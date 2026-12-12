@@ -7,7 +7,7 @@ Geltung · Factory und registrierte Projekte
 
 ## Anlass
 
-Benachbarte Projektordner können verschiedenen Personen und Organisationen gehören. Eine globale Identität könnte Änderungen dem falschen Konto zuordnen.
+Auch benachbarte Projekte können verschiedene Inhaber und Git-Konten haben. Eine globale Identität könnte Änderungen dem falschen Konto zuordnen.
 
 ## Entscheidung
 

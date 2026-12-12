@@ -76,8 +76,10 @@ def parser():
     goal.add_argument("--projekt")
     goal.add_argument("--meta", action="store_true")
     access.add_argument("--modus", choices=("rollen", "lokal"), help="lokal erzwingt das lokale Ersatzmodell")
-    access.add_argument("--profil", help="Nur Kürzel, z. B. TEAM_A. Keinen Schlüssel eingeben.")
-    access.add_argument("--kostenstelle", help="Lokale Bezeichnung")
+    access.add_argument("--profil", help="Nur Kürzel, z. B. STUDIO. Keinen Schlüssel eingeben.")
+    label = access.add_mutually_exclusive_group()
+    label.add_argument("--budgetname", metavar="NAME", help="Lokaler Anzeigename, z. B. Studio. Ändert kein API-Konto.")
+    label.add_argument("--kostenstelle", dest="budgetname", help=argparse.SUPPRESS)
     access.add_argument("--anfragen", help="API-Anfragen im UTC-Monat, 0 sperrt, offen hebt die Grenze auf")
     access.add_argument("--rolle", action="append", default=[], metavar="ROLLE=ANZAHL",
                         help="Zusätzliche Rollengrenze oder ROLLE=offen")
@@ -170,7 +172,7 @@ def display(a, result):
         name = "Projekt " + result["projekt"] if result["projekt"] else "Meta"
         def limit(key):
             return result[key] if result[key] is not None else "offen"
-        print(name, "·", result["modus"], "·", "Kostenstelle", result["kostenstelle"] or result["projekt"] or "Meta")
+        print(name, "·", result["modus"], "·", "Budgetname", result["budgetname"] or result["projekt"] or "Meta")
         print("API-Profil", result["profil"], "· Anbieterguthaben", result["anbieter_guthaben"])
         print("API-Anfragen", result["monat"], "UTC · Grenze", limit("anfragen"), "· Rest", limit("rest"))
         print("Ausgabetokens je API-Anfrage ·", limit("ausgabe"))

@@ -1,6 +1,7 @@
 """Meter admission at the real request boundary. No credentials, real models or external HTTP."""
 
 import concurrent.futures
+import hashlib
 import http.client
 import json
 import os
@@ -41,7 +42,7 @@ class Access(Managed):
         before = self.path.read_bytes()
         for change in (["--anfragen", "-1"], ["--rolle", "meta=5"], ["--rolle", "x=offen"],
                        ["--rolle", "entwickler=4", "--rolle", "entwickler=2"],
-                       ["--ausgabe", "0"], ["--profil", "PRIVATE-KEY"], ["--kostenstelle", "a\nb"]):
+                       ["--ausgabe", "0"], ["--profil", "PRIVATE-KEY"], ["--budgetname", "a\nb"]):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 self.update(*change)
         with self.assertRaises(ValueError):
@@ -76,6 +77,39 @@ class Access(Managed):
         self.assertEqual(self.run_hf("zugang", "--projekt", "B")["verbraucht"], {})
         self.assertEqual(self.run_hf("zugang", "--meta")["verbraucht"], {})
         self.assertNotIn("zugang.json", self.tracked())
+
+    def test_existing_label_and_reservations_survive_the_new_name(self):
+        state = json.loads(self.path.read_text())
+        rules = state["regeln"]
+        rules.pop("budgetname")
+        rules.update(kostenstelle="Studio", anfragen=3)
+        state["verbraucht"] = {"entwickler": 1}
+        digest = hashlib.sha256(json.dumps([state["stand"], rules], sort_keys=True).encode()).hexdigest()
+        self.path.write_text(json.dumps(state))
+        before = self.path.read_bytes()
+        view = self.run_hf("zugang", "--projekt", "A")
+        self.assertEqual((view["budgetname"], view["rest"]), ("Studio", 2))
+        self.assertNotIn("kostenstelle", view)
+        self.assertEqual(self.path.read_bytes(), before)
+        ticket = self.get_ticket()
+        self.assertEqual(ticket["rule"], digest)
+        self.assertEqual(budget.check(ticket, reserve=True)["rest"], 1)
+        saved = json.loads(self.path.read_text())["regeln"]
+        self.assertEqual(saved["budgetname"], "Studio")
+        self.assertNotIn("kostenstelle", saved)
+        self.assertEqual(self.update("--kostenstelle", "Kunst")["budgetname"], "Kunst")
+        with self.assertRaisesRegex(ValueError, "geändert"):
+            budget.check(ticket)
+        self.assertEqual(self.update("--budgetname", "Schule")["rest"], 1)
+
+    def test_ambiguous_label_does_not_change_limits(self):
+        state = json.loads(self.path.read_text())
+        state["regeln"].update(kostenstelle="Alt", budgetname="Neu")
+        self.path.write_text(json.dumps(state))
+        before = self.path.read_bytes()
+        with self.assertRaisesRegex(ValueError, "Budgetname doppelt"):
+            self.update("--anfragen", "1")
+        self.assertEqual(before, self.path.read_bytes())
 
     def test_new_limit_counts_earlier_attempts_and_invalidates_old_session(self):
         ticket = self.get_ticket()
@@ -122,7 +156,7 @@ class Access(Managed):
                 budget.check(ticket, reserve=True)
 
     def test_project_profile_never_falls_back_to_shared_host_key(self):
-        self.update("--profil", "TEAM_A", "--kostenstelle", "STUDIO")
+        self.update("--profil", "TEAM_A", "--budgetname", "STUDIO")
         ticket = self.get_ticket()
         env = dict(HF_ANTHROPIC_API_KEY="shared", CLAUDE_CODE_OAUTH_TOKEN="personal")
         with patch.dict(os.environ, env, clear=True):

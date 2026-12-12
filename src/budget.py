@@ -16,7 +16,7 @@ import project_profiles
 import skill_library as library
 from jobs import require
 
-DEFAULTS = dict(modus="rollen", profil="STANDARD", kostenstelle=None, anfragen=None, ausgabe=None, rollen={})
+DEFAULTS = dict(modus="rollen", profil="STANDARD", budgetname=None, anfragen=None, ausgabe=None, rollen={})
 PROFILE = r"[A-Z][A-Z0-9_]{0,31}"
 LIMIT = 10**9
 MISSING = "Zugang fehlt. Vorhandene Sicherung prüfen oder einmalig mit ./hf zugang und --bestaetigt einrichten."
@@ -26,13 +26,22 @@ def folder(board, project):
     return board.home if project is None else project_journal.workspace(board.main, project)
 
 
+def named(data):
+    if not isinstance(data, dict) or "kostenstelle" not in data:
+        return data
+    require("budgetname" not in data, "Budgetname doppelt angegeben.")
+    result = data.copy()
+    result["budgetname"] = result.pop("kostenstelle")
+    return result
+
+
 def validate(rules, project):
     require(isinstance(rules, dict) and rules.keys() == DEFAULTS.keys(), "Unvollständige Zugangsregeln.")
     require(rules["modus"] in ("rollen", "lokal"), "Ungültiger Zugangsmodus.")
     require(isinstance(rules["profil"], str) and re.fullmatch(PROFILE, rules["profil"]), "Profil als Kurzname angeben.")
-    label = rules["kostenstelle"]
+    label = rules["budgetname"]
     require(label is None or re.fullmatch(r"[\w. -]{1,60}", jobs.line(label, 60)) and label == label.strip(),
-            "Kostenstelle als kurzes Kürzel angeben.")
+            "Budgetname mit höchstens 60 Zeichen angeben.")
     for key in ("anfragen", "ausgabe"):
         v = rules[key]
         require(v is None or type(v) is int and (0 if key == "anfragen" else 1) <= v <= LIMIT,
@@ -63,6 +72,7 @@ def locked(area, project, create=False):
                 and state["projekt"] == project, "Budget gehört nicht zu diesem Projekt.")
         require(isinstance(state["stand"], str) and re.fullmatch("[0-9a-f]{32}", state["stand"]),
                 "Unklarer Stand der Zugangsregeln.")
+        state["regeln"] = named(state["regeln"])
         validate(state["regeln"], project)
         counts(state["verbraucht"], project, 10**15)
         require(isinstance(state["monat"], str) and re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", state["monat"])
@@ -133,7 +143,10 @@ def remaining(state, role=None):
 
 
 def fingerprint(state):
-    config = json.dumps([state["stand"], state["regeln"]], sort_keys=True).encode()
+    # Keep the original digest for existing approvals when only the field spelling changes.
+    rules = named(state["regeln"]).copy()
+    rules["kostenstelle"] = rules.pop("budgetname")
+    config = json.dumps([state["stand"], rules], sort_keys=True).encode()
     return hashlib.sha256(config).hexdigest()
 
 
@@ -149,7 +162,7 @@ def plan_for(board, project, plan):
         provider = "openai" if plan["kind"] == "codex" else (model or "").partition("/")[0]
         local = provider in ("local", "lokal", "ollama")
         access = dict(projekt=project, art="lokal" if local else "API", anbieter=provider or "offen",
-                      profil=None if local else rules["profil"], kostenstelle=rules["kostenstelle"] or project or "Meta",
+                      profil=None if local else rules["profil"], budgetname=rules["budgetname"] or project or "Meta",
                       monat=state["monat"], rest=None if local else remaining(state, role),
                       ausgabe=None if local else rules["ausgabe"],
                       anbieter_guthaben="entfällt" if local else "unbekannt")
@@ -204,6 +217,8 @@ def check_session(session):
 
 
 def current(session):
+    if session.get("zugang"):
+        session = dict(session, zugang=named(session["zugang"]))
     a = live(session)
     return session if not a else dict(session, budget_prozent=a["prozent"],
                                       zugang=session["zugang"] | {"rest": a["rest"], "monat": a["monat"]})
@@ -226,11 +241,11 @@ def visible(board, leader, project):
 
 
 def describe(plan):
-    a = plan.get("zugang")
+    a = named(plan.get("zugang"))
     if not a:
         return ""
     items = [plan["role"], plan["kind"], plan["resolved"] or "Modell fehlt", "Denkstufe " + plan["denkstufe"],
-             a["art"], "Kostenstelle " + a["kostenstelle"]]
+             a["art"], "Budgetname " + a["budgetname"]]
     if a["art"] == "API":
         rest = "unbegrenzt" if a["rest"] is None else str(a["rest"])
         items += ["Profil " + a["profil"], f"API-Anfragen übrig {rest} ({a['monat']} UTC)",

@@ -7,7 +7,7 @@ Ersetzt · ADR-0001
 
 ## Anlass
 
-Projektordner können verschiedenen Personen und Organisationen gehören. Eine zentrale Historie mit sämtlichen Übergaben verteilt Projektwissen zusammen mit der Software. Ein Wechsel des Code-Commits bei jeder Übergabe würde die Prüfbasis verändern.
+Jedes Projekt kann einen anderen Inhaber und ein eigenes Git-Konto haben. Eine zentrale Historie mit sämtlichen Übergaben verteilt Projektwissen zusammen mit der Software. Ein Wechsel des Code-Commits bei jeder Übergabe würde die Prüfbasis verändern.
 
 ## Entscheidung
 

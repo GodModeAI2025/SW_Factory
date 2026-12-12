@@ -24,9 +24,9 @@ class ApprovedRoutes(DeskBase):
         first = self.run_hf("vorschlaege")[0]
         self.assertIn("Denkstufe medium", first["start"])
         self.assertIn("unbekannt", first["start"])
-        self.config("--profil", "ALPHA", "--anfragen", "5", "--rolle", "entwickler=4", "--kostenstelle", "Nord")
+        self.config("--profil", "ALPHA", "--anfragen", "5", "--rolle", "entwickler=4", "--budgetname", "Nord")
         second = self.run_hf("vorschlaege")[0]
-        for word in ("Nord", "ALPHA", "übrig 4"):
+        for word in ("Budgetname Nord", "ALPHA", "übrig 4"):
             self.assertIn(word, second["start"])
         self.assertNotEqual(first["code"], second["code"])
         self.run_hf("modelle", "--denkstufe", "entwickler=high")
