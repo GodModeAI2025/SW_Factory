@@ -7,46 +7,62 @@ import re
 import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import budget
 import meter
 import protocol_lines
 from jobs import require
+from skill_library import EFFORTS
 
 LIMIT = 16 * 1024 * 1024
 
 
-def route(kind, model):
+def route(kind, model, ticket=None):
     require(
         kind in ("codex", "opencode") and model,
         "Ein Modell festlegen. Für Codex ./hf modelle --codex mit den OpenCode-IDs verwenden.",
     )
     provider, name = ("openai", model) if kind == "codex" else (model.partition("/")[0], model.partition("/")[2])
+    profile = ticket["profil"] if ticket else "STANDARD"
+    effort = ticket["effort"] if ticket else "standard"
     require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._:+@-]{0,150}", name), "Unzulässige Modell-ID.")
     if provider in ("local", "lokal", "ollama"):
+        require(not ticket or profile is None and effort in EFFORTS and effort != "max", "Abweichender lokaler Zugang.")
         port = os.environ.get("HF_LOKAL_PORT", "")
         require(
             re.fullmatch(r"[1-9][0-9]{3,4}", port) and 1024 <= int(port) <= 65535,
             "Freigegebenen Modellport HF_LOKAL_PORT an 127.0.0.1 setzen.",
         )
         return dict(
-            kind=kind, provider=provider, host="127.0.0.1", port=int(port), path="/v1/chat/completions", model=name
+            kind=kind, provider=provider, host="127.0.0.1", port=int(port), path="/v1/chat/completions",
+            model=name, ticket=ticket,
         )
     require(provider in ("openai", "anthropic"), "Kein freigegebener Modellweg für diesen Anbieter.")
-    key = "HF_" + provider.upper() + "_API_KEY"
+    require(profile and re.fullmatch(budget.PROFILE, profile), "API-Profil fehlt.")
+    require(effort in EFFORTS and not (provider == "openai" and effort == "max"),
+            "Denkstufe für diesen Zugang nicht verfügbar.")
+    key = "HF_" + ("" if profile == "STANDARD" else profile + "_") + provider.upper() + "_API_KEY"
+    value = os.environ.get(key, "")
     require(
-        re.fullmatch(r"[!-~]{1,2048}", os.environ.get(key, "")),
+        re.fullmatch(r"[!-~]{1,2048}", value)
+        and not value.startswith(("sk-ant-oat", "sk-ant-sid", "sk-ant-admin"))
+        and value != os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"),
         f"Modellzugang fehlt. {key} im Herdr-Startprofil freigeben. API-Kosten möglich.",
     )
     path = "/v1/messages" if provider == "anthropic" else "/v1/responses"
-    return dict(kind=kind, provider=provider, host="api." + provider + ".com", port=443, path=path, model=name, key=key)
+    return dict(kind=kind, provider=provider, host="api." + provider + ".com", port=443, path=path, model=name,
+                key=key, ticket=ticket)
 
 
 def client(dest, env, home, port, channel, cwd):
     base = f"http://127.0.0.1:{port}/{channel}/v1"
+    effort = (dest.get("ticket") or {}).get("effort", "standard")
     if dest["kind"] == "codex":
         folder = home / ".codex"
         folder.mkdir(exist_ok=True, mode=0o700)
         env.update(CODEX_HOME=str(folder), HF_MODEL_TICKET="session")
         with (folder / "config.toml").open("x", encoding="utf-8") as file:
+            if effort != "standard":
+                file.write(f'model_reasoning_effort = "{effort}"\n')
             file.write(f'''model_provider = "hf"
 cli_auth_credentials_store = "file"
 check_for_update_on_startup = false
@@ -65,6 +81,9 @@ trust_level = "untrusted"
         return
     provider, model = dest["provider"], dest["model"]
     cfg = dict(options=dict(baseURL=base, apiKey="session"), models={model: {"name": model}})
+    if effort != "standard" and "key" in dest:
+        option = "effort" if provider == "anthropic" else "reasoningEffort"
+        cfg["models"][model]["options"] = {option: effort}
     if "key" not in dest:
         cfg.update(npm="@ai-sdk/openai-compatible", name="Lokales Modell")
     env["OPENCODE_CONFIG_CONTENT"] = json.dumps(
@@ -142,6 +161,20 @@ def check_body(dest, raw):
     require(data.get("store", False) is False and data.get("background", False) is False, "Keine Speicherung.")
     if dest["provider"] == "openai":
         data["store"] = False
+    ticket = dest.get("ticket")
+    if ticket and "key" not in dest and ticket["effort"] != "standard":
+        data["reasoning_effort"] = ticket["effort"]
+    if ticket and "key" in dest:
+        anthropic = dest["provider"] == "anthropic"
+        if ticket["effort"] != "standard":
+            settings = data.setdefault("output_config" if anthropic else "reasoning", {})
+            require(isinstance(settings, dict), "Ungültige Modelloptionen.")
+            settings["effort"] = ticket["effort"]
+        if cap := ticket["output"]:
+            key = "max_tokens" if anthropic else "max_output_tokens"
+            requested = data.get(key, cap)
+            require(type(requested) is int and requested > 0, "Ungültiges Ausgabelimit.")
+            data[key] = min(requested, cap)
     _tools(data.get("tools", []))
     _local_data(data.get("input", []))
     _local_data(data.get("messages", []))
@@ -207,9 +240,18 @@ class Handler(BaseHTTPRequestHandler):
         capture = protocol_lines.Capture(*self.server.protocol) if self.server.protocol else None
         measure = meter.Part(self.server.counter, capture)
         started = False
+        if self.server.counter and self.server.counter.blocked.is_set():
+            return self.send_error(402)
+        if dest.get("ticket"):
+            try:
+                budget.check(dest["ticket"], reserve=True)
+            except (OSError, ValueError, TypeError, KeyError, RecursionError):
+                return self.send_error(402)
         try:
             conn, resp = upstream(dest, body)
             if resp.status != 200:
+                if self.server.counter and meter.billing_stop(dest["provider"], resp):
+                    self.server.counter.blocked.set()
                 return self.send_error(resp.status if 400 <= resp.status < 600 else 502)
             mime = resp.headers.get_content_type()
             if mime not in ("text/event-stream", "application/json"):

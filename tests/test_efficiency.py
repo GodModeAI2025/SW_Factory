@@ -84,8 +84,8 @@ class Overview(DeskBase):
         self.assertNotIn("issue", rows[0])
 
     def test_long_inbox_can_open_with_pending_question_first(self):
-        work = [dict(id=str(n), status="BEREIT", titel="🔵" * 4000) for n in range(34)]
-        work.append(dict(id="konkrete Frage", status="WARTET", frage="Farbe?", optionen=["Rot", "Gelb"]))
+        work = [dict(projekt="A", id=str(n), status="BEREIT", titel="🔵" * 4000) for n in range(34)]
+        work.append(dict(projekt="B", id="konkrete Frage", status="WARTET", frage="Farbe?", optionen=["Rot", "Gelb"]))
         with patch("control.summary", return_value=work):
             self.run_hf("meta", "--bestaetigt")
         text = self.prompts[-1][1]

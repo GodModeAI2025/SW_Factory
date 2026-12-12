@@ -5,6 +5,7 @@ import os
 import secrets
 import shutil
 
+import budget
 import decisions
 import herdr_link as link
 import jobs as f
@@ -85,12 +86,20 @@ def summary(board, project=None):
         current = t.get("session")
         latest = current or (t.get("sessions") or [{}])[-1]
         values = usage.read(current, {}) if current and current.get("runner") else latest.get("messwerte", {})
+        if current and current.get("zugang"):
+            try:
+                counters = budget.live(current)
+                if counters.get("rest") is not None:
+                    values.update(api_anfragen_rest=counters["rest"], budget_prozent=counters["prozent"])
+            except (ValueError, KeyError, TypeError, OSError):
+                values["zugang_gesperrt"] = True
         rows.append(
             dict(
                 projekt=name,
                 messwerte=values,
                 letzte_rolle=latest.get("role"),
                 modell=latest.get("resolved"),
+                denkstufe=latest.get("denkstufe"),
                 id=t["id"],
                 titel=t["title"],
                 status=t["status"],
@@ -101,6 +110,8 @@ def summary(board, project=None):
         )
         if question := t.get("pending"):
             rows[-1].update(frage_id=question["key"], optionen=question["options"])
+            if question.get("persoenlich"):
+                rows[-1]["frage"] = "Persönliche Entscheidung ausstehend. Keine Antwort vorschlagen."
         if t.get("history"):
             last = t["history"][-1]
             rows[-1].update(beantwortet=last["key"], entscheidung=last["answer"])
@@ -131,7 +142,7 @@ def guarded(board, t=None):
         return board.admit(t)
 
 
-def lead(board, project=None, *, confirm=False, end=False, t=None):
+def lead(board, project=None, *, confirm=False, end=False, t=None, expected=None):
     definition, path = location(board, project)
     role = "orchestrator" if project is not None else "meta"
     if t:
@@ -151,8 +162,16 @@ def lead(board, project=None, *, confirm=False, end=False, t=None):
             ledger.write(path, "null\n")
             return dict(abgemeldet=role, projekt=project)
         rows = summary(board, project)
+        plan = budget.current(old) if old else budget.plan_for(board, project, library.select([], "LEITUNG", role))
+        budget.confirm(plan, expected)
+        if not project:
+            allowed = {p.stem for p in ledger.safe(board.main, ".herdr-factory/projekte").glob("*.json")
+                       if budget.visible(board, plan, p.stem)}
+            f.require(not t or t["profile"]["name"] in allowed, "Dieses Projekt nur einer lokalen Meta melden.")
+            rows = [r for r in rows if r.get("projekt") in allowed]
         if not confirm:
-            return dict(rolle=role, aktiv=bool(old), projekt=project, pane=(old or {}).get("pane"), auftraege=rows)
+            return dict(rolle=role, aktiv=bool(old), projekt=project, pane=(old or {}).get("pane"),
+                        start=budget.describe(plan), auftraege=rows)
         f.require(not old or t, "Leitung bereits reserviert. Sitzung prüfen.")
         f.require(project is not None or not t or old, "Meta zuerst starten.")
         assigned = t if project else None
@@ -168,17 +187,15 @@ def lead(board, project=None, *, confirm=False, end=False, t=None):
             projekt=project, anlass=label, auftraege=rows if t else [notice(r) for r in rows[:30]], gesamt=len(rows)
         )
         if not project and not t:
-            payload["projekte"] = [
-                p.stem for p in sorted(ledger.safe(board.main, ".herdr-factory/projekte").glob("*.json"))
-            ]
+            payload["projekte"] = sorted(allowed)
         if old:
             link.follow(old, label + data_prompt(payload))
             return old
-        plan = library.select([], "LEITUNG", role)
+        ticket = budget.ticket(board, project, plan)
         f.require(plan["resolved"], "Opus-Modell fehlt. Zuerst ./hf modelle oder ./hf einrichten verwenden.")
         f.require(not definition.is_symlink() and definition.is_file(), "Leitungsdefinition fehlt.")
         ledger.check_rules(board.main, plan)
-        session_runner.preflight(plan["kind"], plan["resolved"])
+        session_runner.preflight(plan["kind"], plan["resolved"], ticket)
         if project:
             journal.check(board.main, profiles.load(board.main, project))
         import proposals
@@ -238,6 +255,7 @@ def lead(board, project=None, *, confirm=False, end=False, t=None):
             session_dir=folder.parent,
             channel=channel,
             role=role,
+            ticket=ticket,
             on_target=record,
             before_prompt=lambda: guarded(board, assigned),
         )

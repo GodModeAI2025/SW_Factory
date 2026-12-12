@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import skill_library as library
+import budget
 from jobs import question_text
 
 
@@ -29,6 +30,7 @@ def parser():
         group = lead.add_mutually_exclusive_group()
         group.add_argument("--bestaetigt", action="store_true", help="kostenpflichtiger Start möglich")
         group.add_argument("--beendet", action="store_true", help="nach Sitzungsende abmelden")
+        group.add_argument("--startinfo", action="store_true", help="Nur Zugang und Budget anzeigen")
     for action, desc in [
         ("delegieren", "Aktiven Auftrag an Projektleitung geben"),
         ("melden", "Projektstand an Meta melden"),
@@ -55,6 +57,8 @@ def parser():
     alt = cmd("ersatz", "Alternative Modelle für bestätigte Übernahmen einrichten")
     for name in ("openai", "lokal", "codex"):
         alt.add_argument("--" + name)
+    alt.add_argument("--denkstufe", action="append", default=[], metavar="WEG=STUFE",
+                     help="Je Ersatzweg rolle, standard, low, medium, high oder xhigh")
     cmd("sichern", "Zentrale Regeln oder eine Projektleitung sichern").add_argument("--projekt")
     journal = cmd("journal", "Journalzweig und lokale Ansicht überprüfen", "projekt")
     journal.add_argument("--wiederherstellen", action="store_true", help="Fehlende Dateien ergänzen")
@@ -63,8 +67,22 @@ def parser():
     cmd("skills", "Zentrale Bibliothek prüfen und anzeigen")
     m = cmd("modelle", "OpenCode-IDs und Codex-Modell zentral setzen")
     m.add_argument("--codex", help="Modell-ID für Prüfung und Codex-Übernahmen")
-    m.add_argument("--opus", required=True)
-    m.add_argument("--sonnet", required=True)
+    m.add_argument("--opus")
+    m.add_argument("--sonnet")
+    m.add_argument("--denkstufe", action="append", default=[], metavar="ROLLE=STUFE",
+                   help="Mehrfach möglich. Stufen " + ", ".join(library.EFFORTS))
+    access = cmd("zugang", "Modellweg und monatliches API-Budget prüfen oder mit --bestaetigt setzen")
+    goal = access.add_mutually_exclusive_group(required=True)
+    goal.add_argument("--projekt")
+    goal.add_argument("--meta", action="store_true")
+    access.add_argument("--modus", choices=("rollen", "lokal"), help="lokal erzwingt das lokale Ersatzmodell")
+    access.add_argument("--profil", help="Nur Kürzel, z. B. TEAM_A. Keinen Schlüssel eingeben.")
+    access.add_argument("--kostenstelle", help="Lokale Bezeichnung")
+    access.add_argument("--anfragen", help="API-Anfragen im UTC-Monat, 0 sperrt, offen hebt die Grenze auf")
+    access.add_argument("--rolle", action="append", default=[], metavar="ROLLE=ANZAHL",
+                        help="Zusätzliche Rollengrenze oder ROLLE=offen")
+    access.add_argument("--ausgabe", help="Höchstens so viele Ausgabetokens je API-Anfrage oder offen")
+    access.add_argument("--bestaetigt", action="store_true")
     pr = cmd("projekt", "Direkten Projektordner registrieren", "name")
     pr.add_argument("--autor", required=True)
     pr.add_argument("--email", required=True)
@@ -75,7 +93,7 @@ def parser():
         "--journal-uebernehmen", action="store_true", help="Geprüften Journalzweig bei Erstregistrierung einbinden"
     )
     pr.add_argument("--neu", action="store_true")
-    cmd("doctor", "Versionen und Umgebung ohne Kontoprüfung")
+    cmd("doctor", "Versionen und Umgebung ohne Kontoprüfung").add_argument("--projekt")
     demo = cmd("demo", "Lokaler Probelauf mit zwei Aufgaben, Test und Übergabe")
     demo.add_argument("--wahl", choices=["1", "2"], default="1")
     demo.add_argument("--interaktiv", action="store_true")
@@ -101,6 +119,9 @@ def parser():
     cmd("pause", "Arbeitsplatz freigeben, Klon beibehalten", "key")
     q = cmd("frage", "Eine fachliche Entscheidung anfordern", "key", "text")
     q.add_argument("--option", action="append", default=[])
+    personal = cmd("persoenlich", "Eigene Rückfrage zum manuellen Weitergeben vorbereiten, ohne Modellstart", "key")
+    personal.add_argument("--frage", help="Nur den beabsichtigten Fragetext angeben. Ohne Option offene Frage anzeigen.")
+    personal.add_argument("--bestaetigt", action="store_true", help="Frage im Projekt speichern und Auftrag anhalten")
     cmd("antwort", "Genau eine offene Frage lokal beantworten", "key", "text")
     s = cmd("senden", "Rückfrage explizit als GitHub-Kommentar veröffentlichen", "key", "repo")
     s.add_argument("issue", type=int)
@@ -113,12 +134,10 @@ def parser():
     for action in (preview, l):
         action.add_argument("--rolle", choices=[r for r in library.MODES if r not in library.LEADERS])
         action.add_argument("--skill", action="append", default=[])
-    l.add_argument(
-        "--uebernehmen",
-        choices=["codex", "openai", "lokal"],
-        help="Letzte Rolle mit anderer CLI oder anderem Modell fortsetzen",
-    )
+        action.add_argument("--uebernehmen", choices=["codex", "openai", "lokal"],
+                            help="Letzte Rolle mit anderer CLI oder anderem Modell fortsetzen")
     l.add_argument("--bestaetigt", action="store_true", required=True)
+    l.add_argument("--grund", help="Grund für einen Modellwechsel, ohne Zugangsdaten")
     end = cmd("abmelden", "Nach manuellem Sitzungsende Reservierung lösen", "key")
     end.add_argument("--beendet", action="store_true", required=True)
     end.add_argument("--notiz")
@@ -138,13 +157,26 @@ def parser():
 
 
 def show_role(task):
-    print(task["role"], "·", task["kind"], "·", task["resolved"] or task["model"] or "Modell fehlt")
+    print(budget.describe(task) or " · ".join((task["role"], task["kind"], task["resolved"] or "Modell fehlt")))
     print("Skills   ", ", ".join(task["skills"]))
 
 
 def display(a, result):
     if a.json or a.action == "zeige":
         print(json.dumps(result, ensure_ascii=False, indent=2))
+    elif getattr(a, "startinfo", False):
+        print(result["start"])
+    elif a.action == "zugang":
+        name = "Projekt " + result["projekt"] if result["projekt"] else "Meta"
+        def limit(key):
+            return result[key] if result[key] is not None else "offen"
+        print(name, "·", result["modus"], "·", "Kostenstelle", result["kostenstelle"] or result["projekt"] or "Meta")
+        print("API-Profil", result["profil"], "· Anbieterguthaben", result["anbieter_guthaben"])
+        print("API-Anfragen", result["monat"], "UTC · Grenze", limit("anfragen"), "· Rest", limit("rest"))
+        print("Ausgabetokens je API-Anfrage ·", limit("ausgabe"))
+        for role in sorted(set(result["rollen"]) | set(result["verbraucht"])):
+            left = result["rollen_rest"].get(role, result["rest"])
+            print(role, "· verwendet", result["verbraucht"].get(role, 0), "· Rest", left if left is not None else "offen")
     elif a.action == "demo":
         print("  Patch       ", result["patch"])
         print("  Kartei      ", result["kartei"])
@@ -154,9 +186,11 @@ def display(a, result):
     elif a.action == "rollen":
         for role, r in result["rollen"].items():
             model = r["modell"] or "Modell fehlt"
-            print(f"{role:14} {r['cli']:10} {model:16} {', '.join(result['immer'] + r['skills'])}")
+            print(f"{role:14} {r['cli']:10} {model:16} {r.get('denkstufe', 'standard'):9} {', '.join(result['immer'] + r['skills'])}")
         print("OpenCode      ", result["modelle"])
-    elif a.action in ("statistik", "leitstand", "projekte"):
+        print("Ersatzmodelle ", result["ersatz"])
+        print("Denkstufen    ", result.get("ersatz_denkstufe", {}))
+    elif a.action in ("statistik", "leitstand", "projekte", "vorschlaege"):
         for item in result:
             print(" · ".join(f"{key}={value}" for key, value in item.items()))
         if not result:

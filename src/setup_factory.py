@@ -25,6 +25,7 @@ MODULES = (
     "ledger",
     "journal_git",
     "model_bridge",
+    "budget",
     "proposals",
     "meter",
     "protocol_lines",
@@ -64,6 +65,7 @@ def install(target):
     target = target.resolve()
     check_root(target)
     import capacity
+    import budget
     import decisions
     import skill_library as library
 
@@ -160,6 +162,7 @@ def install(target):
                 "docs/GITHUB.md",
                 "docs/PRUEFUNG.md",
                 "docs/QUELLEN.md",
+                "docs/ZUGAENGE.md",
                 "Einrichten.command",
                 "Demo starten.command",
             )
@@ -167,6 +170,7 @@ def install(target):
         ]
         to_track += [p.relative_to(target) for p in (target / "tests").glob("test_*.py")]
     ledger.initialize(target, to_track)
+    budget.initialize(meta / "zustand", None)
     print(f"Hauptordner eingerichtet unter {target}", flush=True)
     return target / "hf"
 

@@ -151,11 +151,13 @@ class Board:
             t.update(status="AKTIV", tested=None)
             return self.save(t, "Arbeitsplatz reserviert")
 
-    def question(self, t, text, options):
+    def question(self, t, text, options, *, personal=False):
         require(t["status"] in ("BEREIT", "AKTIV", "GETESTET", "GEPRUEFT"), "Keine weitere Frage möglich.")
         require(not options or 2 <= len(options) <= 4, "Zwei bis vier Optionen oder Freitext angeben.")
         key = t["id"] + "-Q" + str(len(t["history"]) + 1)
         q = dict(key=key, text=line(text), options=[line(o, 500) for o in options])
+        if personal:
+            q["persoenlich"] = True
         t.update(status="WARTET", pending=q, tested=None, review=None)
         return self.save(t, "Rückfrage " + key)
 
@@ -274,6 +276,8 @@ class Board:
         for n, q in enumerate(info["history"] + ([info["pending"]] if info["pending"] else []), 1):
             require(q["key"] == f"{t['id']}-Q{n}" and isinstance(q["options"], list), "Ungültige Frage.")
             item = dict(key=q["key"], text=line(q["text"]), options=[line(x, 500) for x in q["options"]])
+            if q.get("persoenlich") is True:
+                item["persoenlich"] = True
             if n <= len(info["history"]):
                 t["history"].append(dict(item, answer=line(q["answer"]), author=line(q["author"]), at=line(q["at"])))
             else:

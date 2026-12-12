@@ -41,5 +41,12 @@ jobs:
           test "$(git rev-parse 'HEAD^{tree}')" = "$(git -C "$package" rev-parse 'HEAD^{tree}')"
       - name: Archify-Export und Versionsbezug prüfen
         run: python3 -B tools/docs.py --check --require-history
+      - name: Modellzugang, Freigaben und Budget ohne Cloud-Konto prüfen
+        run: |
+          python3 -B -m unittest discover -s tests -p test_budget.py -v
+          python3 -B -m unittest discover -s tests -p test_access_flow.py -v
+          python3 -B -m unittest discover -s tests -p test_personal.py -v
+          python3 -B -m unittest discover -s tests -p test_model_bridge.py -v
+          python3 -B -m unittest discover -s tests -p test_meter.py -v
       - name: Links, Rollen und Beispiele prüfen
         run: python3 -B -m unittest discover -s tests -p test_documentation.py -v

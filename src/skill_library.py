@@ -20,6 +20,7 @@ MODES = {
     "reviewer": ("codex", "review"),
 }
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+EFFORTS = ("standard", "low", "medium", "high", "xhigh", "max")
 
 
 def require(ok, message):
@@ -54,10 +55,20 @@ def valid_models(mapping):
             )
 
 
-def models(folder, opus, sonnet, codex=None):
+def models(folder, opus=None, sonnet=None, codex=None, efforts=()):
     cfg = read_config(folder)
-    cfg["modelle"] = dict(opus=opus, sonnet=sonnet)
+    require(any((opus, sonnet, codex, efforts)), "Modell oder Denkstufe angeben.")
+    for family, value in (("opus", opus), ("sonnet", sonnet)):
+        if value is not None:
+            cfg["modelle"][family] = value
     valid_models(cfg["modelle"])
+    assigned = {}
+    for item in efforts:
+        role, _, level = item.partition("=")
+        require(role in MODES and role not in assigned and level in EFFORTS, "Denkstufe als rolle=stufe angeben.")
+        if MODES[role][0] == "codex":
+            require(level != "max", "Für Codex höchstens xhigh konfigurieren.")
+        cfg["rollen"][role]["denkstufe"] = assigned[role] = level
     if codex is not None:
         validate_replacement("codex", codex)
         for role in ("tester", "reviewer"):
@@ -67,7 +78,7 @@ def models(folder, opus, sonnet, codex=None):
         json.dump(cfg, out, ensure_ascii=False, indent=2)
         out.write("\n")
     os.replace(out.name, folder / "rollen.json")
-    return cfg["modelle"]
+    return cfg["modelle"] | ({"denkstufen": assigned} if assigned else {})
 
 
 def read_skill(folder, name):
@@ -118,6 +129,8 @@ def select(files, status, role=None, extra=(), directory=None):
     require((r["cli"], r["modus"]) == (kind, mode), f"Ungültige CLI oder Modus für {role}.")
     require((role != "reviewer" if state == "AKTIV" else kind == "codex"), "Rolle passt nicht zum Auftragsstand.")
     model = r["modell"]
+    effort = r.get("denkstufe", "standard")
+    require(effort in EFFORTS and not (kind == "codex" and effort == "max"), "Ungültige Denkstufe für " + role)
     if kind == "opencode":
         require(model in cfg["modelle"], "Unbekannte Modellfamilie.")
         resolved = cfg["modelle"][model]
@@ -152,6 +165,7 @@ def select(files, status, role=None, extra=(), directory=None):
         kind=kind,
         mode=mode,
         model=model,
+        denkstufe=effort,
         resolved=resolved,
         skills=list(snapshot),
         digest=checksum.hexdigest(),
@@ -189,10 +203,18 @@ def stage(plan, target):
     return target
 
 
-def replacements(folder, lokal=None, openai=None, codex=None):
+def replacements(folder, lokal=None, openai=None, codex=None, efforts=()):
     cfg = read_config(folder)
     data = cfg["ersatz"]
-    require(any((lokal, openai, codex)), "Mindestens ein Ersatzmodell angeben.")
+    require(any((lokal, openai, codex, efforts)), "Ersatzmodell oder Denkstufe angeben.")
+    levels = cfg.setdefault("ersatz_denkstufe", {"lokal": "standard", "openai": "rolle", "codex": "rolle"})
+    changed = set()
+    for pair in efforts:
+        key, _, level = pair.partition("=")
+        require(key in levels and key not in changed, "Denkstufe als weg=stufe angeben.")
+        changed.add(key)
+        require(level in (*EFFORTS, "rolle") and level != "max", "Unzulässige Denkstufe für den Ersatzweg.")
+        levels[key] = level
     for key, value in {"lokal": lokal, "openai": openai, "codex": codex}.items():
         if value is not None:
             validate_replacement(key, value)
@@ -200,7 +222,7 @@ def replacements(folder, lokal=None, openai=None, codex=None):
     import ledger
 
     ledger.write(folder / "rollen.json", ledger.text(cfg))
-    return data
+    return data | ({"denkstufen": levels} if changed else {})
 
 
 def validate_replacement(key, value):
@@ -213,15 +235,35 @@ def validate_replacement(key, value):
     )
 
 
+def replacement_effort(cfg, provider, plan):
+    level = cfg.get("ersatz_denkstufe", {}).get(provider, "standard" if provider == "lokal" else "rolle")
+    if level == "rolle":
+        level = plan["denkstufe"]
+    require(level in EFFORTS and level != "max", "Ersatzweg unterstützt hier maximal xhigh. Denkstufe prüfen.")
+    return level
+
+
+def local(plan):
+    cfg = read_config(DEFAULT)
+    value = cfg["ersatz"]["lokal"]
+    validate_replacement("lokal", value)
+    return dict(plan, kind="opencode", mode="build" if plan["role"] == "entwickler" else "plan",
+                model="lokal", resolved=value, denkstufe=replacement_effort(cfg, "lokal", plan))
+
+
 def takeover(plan, provider):
     require(provider in ("lokal", "openai", "codex") and plan["role"] not in LEADERS, "Ungültiger Ersatzweg.")
-    value = read_config(DEFAULT)["ersatz"][provider]
+    if provider == "lokal":
+        return dict(local(plan), replacement=provider)
+    cfg = read_config(DEFAULT)
+    value = cfg["ersatz"][provider]
     validate_replacement(provider, value)
     return dict(
         plan,
         kind="codex" if provider == "codex" else "opencode",
         mode="build" if plan["role"] == "entwickler" else "plan",
         model=provider,
+        denkstufe=replacement_effort(cfg, provider, plan),
         resolved=value,
         replacement=provider,
     )

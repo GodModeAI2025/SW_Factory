@@ -170,6 +170,8 @@ def public(t):
                 "role",
                 "kind",
                 "resolved",
+                "denkstufe",
+                "wechsel",
                 "skills",
                 "digest",
                 "head",
@@ -193,10 +195,16 @@ def projections(t):
         next_step = (t.get("pending") or {}).get("text") or t.get("nacharbeit")
         last = (t.get("notes") or ["Noch keine fachliche Rückmeldung."])[-1]
         answer = t["history"][-1]["answer"] if t["history"] else "Noch keine Entscheidung."
+        last_session = doc["sitzungen"][-1] if doc["sitzungen"] else {}
+        detail = "Denkstufe · " + last_session["denkstufe"] + "\n\n" if "denkstufe" in last_session else ""
+        if change := last_session.get("wechsel"):
+            detail += (f"Wechsel von {change['cli']} · {change['von']} · {change['grund']} · "
+                       f"Freigabe {change['freigabe']}\n\n")
         files[f"Handoffs/{t['id']}.md"] = (
             f"# {t['id']} · {t['title']}\n\nProjekt · {doc['projekt']}\n\nZiel · {t['goal']}\n\n"
             f"Stand · {h['at']} · {h['reason']}\n\n"
             f"Rolle · {h['role']} über {h['cli']} · {h['modell'] or 'Modell unbekannt'}\n\n"
+            f"{detail}"
             f"Commit · `{h['head']}` · {'offene Änderungen im lokalen Klon' if h['offen'] else 'Arbeitskopie sauber'}\n\n"
             f"Letzte Rückmeldung · {last}\n\nLetzte Entscheidung · {answer}\n\n"
             f"Nächster Schritt · {next_step or 'Änderungen und Prüfergebnis anhand des Ziels prüfen.'}\n\n"

@@ -14,13 +14,42 @@ from pathlib import Path
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import budget
 import ledger
 import model_bridge as mb
 import process_guard as guard
-from jobs import require
+from jobs import SLOTS, require
 
 
-def diagnosis():
+def doctor(main, project):
+    tools = diagnosis(main, project)
+    for program in ("git", "herdr", "opencode", "codex", "gh"):
+        if not shutil.which(program):
+            tools[program] = "nicht im Suchpfad"
+            continue
+        try:
+            p = sp.run([program, "--version"], capture_output=True, timeout=8)
+            tools[program] = (
+                p.stdout.decode(errors="replace").strip().splitlines()[0] if p.returncode == 0 else "prüfen"
+            )
+        except (OSError, sp.TimeoutExpired, IndexError):
+            tools[program] = "Version unklar"
+    if shutil.which("herdr"):
+        from herdr_link import protocol
+
+        try:
+            tools["herdr_schema"] = "Protokoll " + str(protocol()) + " · Antwortfelder vorhanden"
+        except RuntimeError as err:
+            tools["herdr_schema"] = str(err)
+    return dict(
+        python=sys.version.split()[0],
+        **tools,
+        in_herdr=bool(os.getenv("HERDR_ENV") == "1" and os.getenv("HERDR_PANE_ID")),
+        slots=SLOTS,
+    )
+
+
+def diagnosis(main=None, project=None):
     """Configuration only. Do not send a request or read a personal CLI profile."""
     import skill_library as library
 
@@ -30,27 +59,44 @@ def diagnosis():
         checks["Prozessschutz"] = "macOS-Werkzeug vorhanden. Wirksamkeit wird beim Start geprüft."
     except RuntimeError as err:
         checks["Prozessschutz"] = str(err)
-    for role in ("meta", "entwickler", "tester"):
+    board = None
+    if main and (project or (main / ".herdr-factory/zustand/zugang.json").is_file()):
+        from board import Board
+        import project_profiles
+
+        board = Board(main / ".herdr-factory/zustand", main)
+        if project:
+            project_profiles.load(main, project)
+    for role in (("orchestrator", "architekt", "entwickler", "tester", "reviewer")
+                 if project else ("meta", "entwickler", "tester")):
         try:
-            plan = library.select([], "LEITUNG" if role == "meta" else "AKTIV", role)
+            plan = library.select([], "LEITUNG" if role in library.LEADERS else
+                                  "GETESTET" if role == "reviewer" else "AKTIV", role)
+            ticket = None
+            if board and (project or role == "meta"):
+                plan = budget.plan_for(board, project, plan)
+                ticket = budget.ticket(board, project, plan)
             if not plan["resolved"]:
                 checks[role] = "Modell fehlt. Mit ./hf modelle einrichten."
                 continue
-            dest = mb.route(plan["kind"], plan["resolved"])
+            dest = mb.route(plan["kind"], plan["resolved"], ticket)
             checks[role] = dest["provider"] + " konfiguriert. Kein Modellaufruf."
         except (ValueError, TypeError, KeyError, OSError) as exc:
             checks[role] = "Konfiguration prüfen · " + str(exc)
     return checks
 
 
-def preflight(kind, model):
+def preflight(kind, model, ticket=None):
     guard.available()
-    return mb.route(kind, model)
+    if ticket:
+        budget.available(ticket)
+    return mb.route(kind, model, ticket)
 
 
-def prepare(folder, cwd, target, role, options, identity, model, channel=None):
+def prepare(folder, cwd, target, role, options, identity, model, channel=None, ticket=None):
     kind = target["agent"]
-    dest = preflight(kind, model)
+    require(not ticket or ticket["role"] == role, "Budgetrolle stimmt nicht überein.")
+    dest = preflight(kind, model, ticket)
     require(
         folder.resolve() == folder and folder.name == "session-" + target["name"] and folder.is_dir(),
         "Falsche Sitzung.",
@@ -67,6 +113,7 @@ def prepare(folder, cwd, target, role, options, identity, model, channel=None):
         "args": options,
         "model": model,
         "dest": dest,
+        "ticket": ticket,
         "identity": {k: identity[k] for k in ("author", "email")} if identity else None,
     }
     cmd = shlex.join(["exec", sys.executable, "-I", "-S", "-B", str(Path(__file__).resolve()), str(path)])
@@ -190,7 +237,12 @@ def enter(path):
     child = None
     try:
         require(not (folder / "stopp").exists(), "Bereits beendet.")
-        dest = preflight(target["agent"], values["model"])
+        dest = preflight(target["agent"], values["model"], values.get("ticket"))
+        ticket = values.get("ticket")
+        require("key" not in dest or ticket, "API-Start ohne Budgetbindung abgelehnt.")
+        if ticket:
+            require(ticket["area"] == str(folder.parent) and ticket["role"] == values["role"],
+                    "Budget und Sitzungsbereich stimmen nicht überein.")
         require(dest == values["dest"], "Modellweg im neuen Terminal abweichend.")
         home = folder / "home"
         home.mkdir(mode=0o700, exist_ok=True)

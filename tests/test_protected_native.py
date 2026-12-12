@@ -14,6 +14,7 @@ from unittest.mock import patch
 import _paths  # noqa: F401
 import test_streams
 
+import budget
 import meter
 import model_bridge as mb
 import process_guard as guard
@@ -41,6 +42,7 @@ class Native(unittest.TestCase):
 
     def endpoint(self, dest, body):
         self.calls.append((dest, json.loads(body)["model"]))
+        self.payload = json.loads(body)
 
         if getattr(self, "success", False):
             return None, test_streams.response(dest)
@@ -81,7 +83,17 @@ class Native(unittest.TestCase):
         library.stage(plan, self.home if takeover else self.skills or self.cwd)
         self.role = role
         self.kind = plan["kind"]
-        self.server = mb.Server(mb.route(self.kind, model), session)
+        ticket = None
+        if getattr(self, "success", False):
+            budget.initialize(area, "Zwei Projekte")
+            with budget.locked(area, "Zwei Projekte") as (path, limits):
+                limits["regeln"].update(anfragen=10, ausgabe=2048)
+                path.write_text(json.dumps(limits))
+            local = model.startswith("local/")
+            ticket = dict(area=str(area), rule=budget.fingerprint(limits), project="Zwei Projekte", role=role,
+                          profil=None if local else "STANDARD", effort="standard" if local else plan["denkstufe"],
+                          output=None if local else 2048)
+        self.server = mb.Server(mb.route(self.kind, model, ticket), session)
         self.addCleanup(self.server.server_close)
         self.server.timeout = 0.1
         self.thread = threading.Thread(target=self.server.serve_forever, args=(0.05,), daemon=True)
@@ -133,6 +145,14 @@ class Native(unittest.TestCase):
             raw = self.cli("exec", "--model", model, "--sandbox", "read-only", "--json", "probe")
         self.assertIn("HFOK", raw, (self.err, raw[-700:]))
         self.assertTrue(self.calls)
+        ticket = self.server.dest["ticket"]
+        if ticket["profil"]:
+            claude = model.startswith("anthropic/")
+            self.assertEqual(self.payload["output_config" if claude else "reasoning"]["effort"], ticket["effort"])
+            self.assertLessEqual(self.payload["max_tokens" if claude else "max_output_tokens"], 2048)
+            self.assertEqual(budget.check(ticket)["rest"], 10 - len(self.calls))
+        else:
+            self.assertEqual(budget.check(ticket), {})
         totals = meter.read({"runner": str(self.home.parent)})
         self.assertEqual(totals["input_tokens"], 10 * len(self.calls))
         self.assertEqual(totals["output_tokens"], 2 * len(self.calls))
@@ -145,7 +165,7 @@ class Native(unittest.TestCase):
         self.check_reply("entwickler", "local/fixture")
 
     def test_opencode_anthropic_stream_to_completion_and_count(self):
-        self.check_reply("entwickler", "anthropic/claude-sonnet-4-5")
+        self.check_reply("entwickler", "anthropic/claude-sonnet-4-6")
 
     def test_opencode_openai_stream_to_completion_and_count(self):
         self.check_reply("architekt", "openai/gpt-5.4")

@@ -1,14 +1,15 @@
 {
   "modelle": {"opus": null, "sonnet": null},
   "ersatz": {"codex": null, "openai": null, "lokal": null},
+  "ersatz_denkstufe": {"codex": "rolle", "openai": "rolle", "lokal": "standard"},
   "standard": {"AKTIV": "entwickler", "GETESTET": "tester"},
   "rollen": {
-    "meta": {"cli": "opencode", "modell": "opus", "modus": "plan", "skills": ["hf-meta"]},
-    "orchestrator": {"cli": "opencode", "modell": "opus", "modus": "plan", "skills": ["hf-orchestrator"]},
-    "architekt": {"cli": "opencode", "modell": "opus", "modus": "plan", "skills": ["hf-architektur"]},
-    "entwickler": {"cli": "opencode", "modell": "sonnet", "modus": "build", "skills": ["hf-entwicklung"]},
-    "tester": {"cli": "codex", "modell": null, "modus": "test", "skills": ["hf-tests"]},
-    "reviewer": {"cli": "codex", "modell": null, "modus": "review", "skills": ["hf-review"]}
+    "meta": {"cli": "opencode", "modell": "opus", "denkstufe": "high", "modus": "plan", "skills": ["hf-meta"]},
+    "orchestrator": {"cli": "opencode", "modell": "opus", "denkstufe": "high", "modus": "plan", "skills": ["hf-orchestrator"]},
+    "architekt": {"cli": "opencode", "modell": "opus", "denkstufe": "high", "modus": "plan", "skills": ["hf-architektur"]},
+    "entwickler": {"cli": "opencode", "modell": "sonnet", "denkstufe": "medium", "modus": "build", "skills": ["hf-entwicklung"]},
+    "tester": {"cli": "codex", "modell": null, "denkstufe": "high", "modus": "test", "skills": ["hf-tests"]},
+    "reviewer": {"cli": "codex", "modell": null, "denkstufe": "high", "modus": "review", "skills": ["hf-review"]}
   },
   "immer": ["hf-basis"],
   "dateitypen": {

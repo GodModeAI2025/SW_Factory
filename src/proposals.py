@@ -7,11 +7,14 @@ import select
 import sys
 import time
 
+import budget
 import control
 import herdr_link as link
 import jobs
 import ledger
 import project_profiles
+import skill_library as library
+import workers
 from jobs import require
 
 GUIDE = """
@@ -21,7 +24,8 @@ neue aufsteigende ganze Zahl ab 1. Kein Markdown. Nach der Zeile auf Rückmeldun
 NEU erwartet ["Projekt","Titel","Ziel",["pfad/datei"],["simulator","port:9000"]]. Nenne alle geteilten Ressourcen, sonst [].
 START und HANDOFF erwarten nur die Auftragskennung. Die Meta kann DELEGIEREN mit der Auftragskennung vorschlagen.
 ARBEIT erwartet die Kennung und eine Rolle aus architekt, entwickler, tester, reviewer.
-WECHSEL erwartet die Kennung und codex, lokal oder openai nach gesicherter Übergabe.
+WECHSEL erwartet die Kennung, codex, lokal oder openai und einen kurzen Grund nach gesicherter Übergabe.
+Keine Logins, Tokens oder Kontowechsel anfordern. Bei einer Sperre den Stand sichern und auf Freigabe warten.
 FRAGE und FESTHALTEN erwarten Kennung und Text. ANTWORT erwartet die vollständige Fragekennung und den Antworttext.
 Freigabe, Prüfung der Lanes, I/O und Ausführung liegen ausschließlich beim Leitstand. Nur übermittelte Daten verwenden.
 Sitzungscode """
@@ -73,11 +77,15 @@ def parse(board, s, text):
         args = ["handoff", key, "--anfordern", "--bestaetigt"]
     elif action == "ARBEIT" and value in ("architekt", "entwickler", "tester", "reviewer"):
         args = ["sitzung", key, "--rolle", value, "--bestaetigt"]
-    elif action == "WECHSEL" and value in ("codex", "openai", "lokal"):
-        args = ["sitzung", key, "--uebernehmen", value, "--bestaetigt"]
+    elif action == "WECHSEL":
+        way, _, reason = value.partition(" ")
+        require(way in ("codex", "openai", "lokal"), "Ungültiger Ersatzweg.")
+        args = ["sitzung", key, "--uebernehmen", way, "--bestaetigt"]
+        if reason:
+            args.append("--grund=" + jobs.line(reason, 240))
     elif action in ("FESTHALTEN", "FRAGE", "ANTWORT"):
         if action == "ANTWORT":
-            jobs.waiting(t, key)
+            require(not jobs.waiting(t, key).get("persoenlich"), "Diese Frage entscheidet die Person selbst.")
         args = [action.lower(), key, jobs.line(value)]
     else:
         raise ValueError("Keine zulässige Leitungsanfrage.")
@@ -85,6 +93,22 @@ def parse(board, s, text):
     if t["clone"]:
         binding.append(jobs.head(board.checked(t)))
     return name, args, binding
+
+
+def preview(board, name, args):
+    if args[0] == "delegieren":
+        current = control.read(control.location(board, name)[1])
+        if current:
+            return budget.current(current)
+        return budget.plan_for(board, name, library.select([], "LEITUNG", "orchestrator"))
+    if args[0] in ("sitzung", "handoff"):
+        t = board.get(args[1])
+        if args[0] == "handoff":
+            require(t["session"], "Keine aktive Sitzung.")
+            return budget.current(t["session"])
+        if args[2] == "--rolle":
+            return workers.plan_for(board, t, args[3])
+        return workers.plan_for(board, t, replacement=args[3])
 
 
 def requests(board):
@@ -95,15 +119,26 @@ def requests(board):
                 continue
             counter, text = row
             name, args, scope = parse(board, session, text)
+            require(budget.visible(board, session, name), "Dieses Projekt nur über lokale Leitung bearbeiten.")
+            plan = preview(board, name, args)
+            expected = budget.binding(plan) if plan else None
+            if expected:
+                scope.append(expected)
             value = [session["name"], counter, args, scope, jobs.head(board.main)]
             code = hashlib.sha256(ledger.text(value).encode()).hexdigest()[:12]
             data = dict(projekt=name, leitung=session["role"], vorschlag=text, code=code)
-            if args[0] in ("sitzung", "delegieren", "handoff"):
-                data["hinweis"] = "Modellkosten möglich. Codex nur eingeschränkt öffnen."
-            yield session, counter, args, data
+            if plan:
+                data["start"] = budget.describe(plan)
+                if plan["zugang"]["rest"] == 0:
+                    data["hinweis"] = "Budget erschöpft. Kein weiterer API-Aufruf."
+                    data.pop("code")
+                elif plan["zugang"]["art"] == "API":
+                    data["hinweis"] = "Modellkosten möglich."
+            yield session, counter, args, expected, data
         except (ValueError, RuntimeError, OSError, TypeError, KeyError, RecursionError):
             yield (
                 session,
+                None,
                 None,
                 None,
                 dict(leitung=session["name"], hinweis="Leitungsanfrage nicht eindeutig. Keine Freigabe."),
@@ -121,7 +156,7 @@ def approve(board, code, accept):
     with jobs.lock(board.home / "leitung.lock"):
         found = [x for x in requests(board) if x[-1].get("code") == code]
         require(len(found) == 1, "Vorschlag abgelaufen, unbekannt oder bereits entschieden.")
-        leader, index, args, _ = found[0]
+        leader, index, args, expected, _ = found[0]
         path = control.location(board, leader["project"])[1]
         leader["processed"] = index
         ledger.write(path, ledger.text(leader))
@@ -132,6 +167,8 @@ def approve(board, code, accept):
         request = factory.parser().parse_args(["--hauptordner", str(board.main), *args])
     except SystemExit:
         raise ValueError("Unzulässige Felder im Vorschlag.") from None
+    request.freigabe = code
+    request.erwartet = expected
     return factory.run(request)
 
 

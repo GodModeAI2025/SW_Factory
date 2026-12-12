@@ -132,8 +132,10 @@ def register(
     profile = _profile(repo, author, email, login, local)
     file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     import project_journal
+    import budget
 
     project_journal.create(root, profile, adopt)
+    budget.initialize(project_journal.workspace(root, name), name)
     with file.open("x", encoding="utf-8") as stream:
         json.dump(profile, stream, ensure_ascii=False, indent=2)
     return profile

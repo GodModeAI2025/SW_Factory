@@ -1,3 +1,5 @@
+import io
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -47,6 +49,24 @@ class Readings(unittest.TestCase):
         self.assertEqual(data["limit_prozent"], 100)
         self.assertEqual(data["anfragen"], 1)
         self.assertNotIn("input_tokens", data)
+
+    def test_distinguishes_rate_limits_billing_and_input_errors(self):
+        for provider, status, error, expected in (
+            ("openai", 429, {"code": "project_spend_limit_exceeded"}, True),
+            ("openai", 429, {"code": "api_key_spend_limit_exceeded"}, True),
+            ("openai", 429, {"code": "credit_balance_exhausted"}, True),
+            ("openai", 429, {"code": "rate_limit_exceeded"}, False),
+            ("openai", 400, {"code": "project_spend_limit_exceeded"}, False),
+            ("anthropic", 400, {"type": "invalid_request_error",
+                                "message": "You have reached your specified workspace API usage limits. Test."}, True),
+            ("anthropic", 400, {"type": "invalid_request_error", "message": "Invalid effort"}, False),
+            ("anthropic", 402, {"type": "billing_error"}, True),
+            ("local", 402, {"type": "billing_error"}, False),
+        ):
+            with self.subTest(provider=provider, status=status):
+                response = io.BytesIO(json.dumps({"error": error}).encode())
+                response.status = status
+                self.assertEqual(meter.billing_stop(provider, response), expected)
 
     def test_json_response_unknown_header_and_excess_input(self):
         part = meter.Part(self.counter)

@@ -23,8 +23,29 @@ def read(session):
         return {}
     values = json.loads(file.read_text(encoding="utf-8"))
     return {
-        k: v for k, v in values.items() if k in FIELDS | {"anfragen", "limit_prozent"} and type(v) is int and v >= 0
+        k: v for k, v in values.items()
+        if k in FIELDS | {"anfragen", "limit_prozent", "anbieter_stopp"} and type(v) is int and v >= 0
     }
+
+
+def billing_stop(provider, response):
+    """Match documented billing errors without logging the response or treating every 429 as a spend limit."""
+    if provider not in ("anthropic", "openai") or response.status not in (400, 402, 429):
+        return False
+    if response.status == 402:
+        return True
+    try:
+        error = json.loads(response.read(16384))["error"]
+        if provider == "anthropic":
+            return (response.status == 400 and error["type"] == "invalid_request_error"
+                    and error["message"].startswith(("You have reached your specified API usage limits",
+                                                     "You have reached your specified workspace API usage limits")))
+        return response.status == 429 and error.get("code") in (
+            "organization_usage_limit_exceeded", "organization_spend_limit_exceeded", "project_spend_limit_exceeded",
+            "api_key_spend_limit_exceeded", "credit_balance_exhausted", "insufficient_quota"
+        )
+    except (OSError, KeyError, TypeError, ValueError, AttributeError, RecursionError):
+        return False
 
 
 def remaining(status, headers):
@@ -48,13 +69,16 @@ class Counter:
         self.path = folder / "zahlen.json"
         self.lock = threading.Lock()
         self.totals = {"anfragen": 0}
+        self.blocked = threading.Event()
 
     def add(self, values, status, headers):
         with self.lock:
             self.totals["anfragen"] += 1
             for key, number in values.items():
                 self.totals[key] = self.totals.get(key, 0) + number
-            rate = remaining(status, headers)
+            rate = None if self.blocked.is_set() else remaining(status, headers)
+            if self.blocked.is_set():
+                self.totals["anbieter_stopp"] = 1
             self.totals.pop("limit_prozent", None)
             if rate is not None:
                 self.totals["limit_prozent"] = rate

@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 import protocol_lines
+import budget
 import session_runner as runner
 from herdr_start import bind_agent
 
@@ -57,6 +58,7 @@ def launch(
     session_dir=None,
     role=None,
     channel=None,
+    ticket=None,
 ) -> str:
     """Return the new pane ID only after one acknowledged prompt submission."""
     if os.getenv("HERDR_ENV") != "1" or not os.getenv("HERDR_PANE_ID", "").strip():
@@ -122,7 +124,7 @@ def launch(
             for key in ("author", "email")
         ):
             raise ValueError("Unvollständige Git-Identität.")
-    runner.preflight(kind, model)
+    runner.preflight(kind, model, ticket)
     created = _call(
         "workspace_created",
         "workspace",
@@ -151,13 +153,15 @@ def launch(
             on_pane(pane)
         except Exception:
             raise RuntimeError("Pane-ID konnte nicht gesichert werden. Agent nicht gestartet.") from None
-    cmd = runner.prepare(session_dir, cwd, target, role, options, identity, model, channel)
+    cmd = runner.prepare(session_dir, cwd, target, role, options, identity, model, channel, ticket)
     _call("silent", "pane", "run", pane, cmd)
     runner.check(session_dir, target, options)
     bind_agent(target, cwd, session_dir, options)
     runner.check(session_dir, target, options, wait=0)
     if before_prompt:
         before_prompt()
+    if ticket:
+        budget.available(ticket)
     runner.check(session_dir, target, options, wait=0)
     receipt = _call("agent_prompted", "agent", "prompt", name, prompt).get("agent")
     if not isinstance(receipt, dict) or not target.items() <= receipt.items():
@@ -236,6 +240,7 @@ def ready(info):
 
 
 def follow(s, prompt, *, working=False):
+    budget.check_session(s)
     if not prompt.strip() or len(prompt.encode()) >= 60000 or re.search(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]", prompt):
         raise ValueError("Unzulässige oder zu lange Meldung.")
     info = inspect(s)

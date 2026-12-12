@@ -3,7 +3,6 @@
 
 import json
 import os
-import shutil
 import subprocess as sp
 import sys
 import time
@@ -13,11 +12,13 @@ if sys.version_info < (3, 10):
     sys.exit("Python ab 3.10 erforderlich.")
 sys.dont_write_bytecode = True
 
+import budget
 import control
 import ledger
 import project_journal as journal
 import project_profiles as profiles
 import proposals
+import session_runner
 import skill_library as library
 import supervision
 import watch
@@ -25,7 +26,6 @@ from board import Board
 from interface import display, parser
 from issue_ops import github, poll, send
 from jobs import (
-    SLOTS,
     TestFailed,
     checkout,
     clean,
@@ -38,39 +38,9 @@ from jobs import (
 )
 from ledger import git
 from setup_factory import ROOT as HERE
-from workers import brief, launch
+from workers import brief, launch, plan_for
 
 __all__ = ["Board", "TestFailed", "clean", "checkout", "git", "head", "brief", "require", "run", "parser", "display"]
-
-
-def doctor():
-    import session_runner
-
-    tools = session_runner.diagnosis()
-    for program in ("git", "herdr", "opencode", "codex", "gh"):
-        if not shutil.which(program):
-            tools[program] = "nicht im Suchpfad"
-            continue
-        try:
-            p = sp.run([program, "--version"], capture_output=True, timeout=8)
-            tools[program] = (
-                p.stdout.decode(errors="replace").strip().splitlines()[0] if p.returncode == 0 else "prüfen"
-            )
-        except (OSError, sp.TimeoutExpired, IndexError):
-            tools[program] = "Version unklar"
-    if shutil.which("herdr"):
-        from herdr_link import protocol
-
-        try:
-            tools["herdr_schema"] = "Protokoll " + str(protocol()) + " · Antwortfelder vorhanden"
-        except RuntimeError as err:
-            tools["herdr_schema"] = str(err)
-    return dict(
-        python=sys.version.split()[0],
-        **tools,
-        in_herdr=bool(os.getenv("HERDR_ENV") == "1" and os.getenv("HERDR_PANE_ID")),
-        slots=SLOTS,
-    )
 
 
 def scan(folder):
@@ -111,6 +81,8 @@ def run(a):
         "statistik",
         "handoff",
         "ersatz",
+        "zugang",
+        "persoenlich",
         "sichern",
         "journal",
         "projekte",
@@ -156,11 +128,13 @@ def run(a):
                 )
         return profile
     if op == "ersatz":
-        models = library.replacements(library.DEFAULT, a.lokal, a.openai, a.codex)
+        models = library.replacements(library.DEFAULT, a.lokal, a.openai, a.codex, a.denkstufe)
         ledger.commit(main, ["00-Skills/rollen.json"], "Ersatzmodelle eingerichtet")
         return models
+    if op == "zugang":
+        return budget.configure(b, a)
     if op == "modelle":
-        models = library.models(library.DEFAULT, a.opus, a.sonnet, a.codex)
+        models = library.models(library.DEFAULT, a.opus, a.sonnet, a.codex, a.denkstufe)
         ledger.commit(main, ["00-Skills/rollen.json"], "Modelle eingerichtet")
         return models
     if op in ("rollen", "skills", "sichern"):
@@ -184,7 +158,7 @@ def run(a):
 
         return demo(sys.modules[__name__], a.wahl, a.interaktiv and not a.json, a.json)
     if op == "doctor":
-        return doctor()
+        return session_runner.doctor(main, a.projekt)
     if op == "scan":
         return scan(a.ordner)
     if not b:
@@ -243,13 +217,17 @@ def run(a):
     with lock(b.home / (key + ".lock")):
         t = b.get(key)
         if op in ("melden", "delegieren"):
-            return control.lead(b, t["profile"]["name"] if op == "delegieren" else None, confirm=True, t=t)
+            return control.lead(b, t["profile"]["name"] if op == "delegieren" else None, confirm=True, t=t,
+                                expected=getattr(a, "erwartet", None))
         if op == "handoff":
             require(not a.anfordern or a.bestaetigt, "Anfrage mit --bestaetigt bestätigen.")
+            if getattr(a, "erwartet", None):
+                require(t["session"], "Sitzung beendet.")
+                budget.confirm(budget.current(t["session"]), a.erwartet)
             return supervision.handoff(b, t, "Manueller Stand", a.notiz, a.anfordern)
         if op == "brief":
             b.profile(t)
-            return brief(t, a.rolle, a.skill)
+            return brief(t, plan=plan_for(b, t, a.rolle, a.skill, a.uebernehmen)) if main else brief(t, a.rolle, a.skill)
         if op == "abmelden":
             return supervision.finish(b, t, a.notiz)
         require(not t["session"], "Sitzung und Pane prüfen, nach Ende mit abmelden --beendet freigeben.")
@@ -264,10 +242,16 @@ def run(a):
             t.update(status="BEREIT", tested=None, review=None)
             return b.save(t, "Pausiert")
         if op == "sitzung":
-            return launch(b, t, a.rolle, a.skill, a.uebernehmen)
+            return launch(b, t, a.rolle, a.skill, a.uebernehmen,
+                          reason=a.grund, approval=getattr(a, "freigabe", None), expected=getattr(a, "erwartet", None))
         if op == "frage":
             return b.question(t, a.text, a.option)
+        if op == "persoenlich":
+            return supervision.personal(b, t, a.frage, a.bestaetigt)
         if op == "antwort":
+            if (t["pending"] or {}).get("persoenlich"):
+                require(not hasattr(a, "freigabe"), "Persönliche Frage selbst mit ./hf antwort entscheiden.")
+                supervision.shareable(a.text)
             return b.answer(t, a.key, a.text)
         if op == "senden":
             return send(b, t, a)

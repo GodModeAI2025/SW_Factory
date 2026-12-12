@@ -5,6 +5,7 @@ import json
 import re
 import time
 
+import budget
 import capacity
 import control
 import github_reads
@@ -39,7 +40,7 @@ def inspect_worker(board, key, account, cfg, request):
             if reason != s.get("warnung") or sup.minutes(s["sicherung"]) >= cfg["handoff_nach_minuten"]:
                 s.update(warnung=reason, sicherung=f.now())
                 sup.handoff(board, t, reason)
-            if request and not s.get("angefordert") and row["zustand"] not in ("blocked", "unknown"):
+            if request and not s.get("angefordert") and row["zustand"] not in ("blocked", "unknown") and not row.get("gesperrt"):
                 sup.handoff(board, t, reason, request=True)
             return reason + " · Übergabe gesichert"
         if row["zustand"] == "done" or (row["zustand"] == "idle" and row["minuten"] >= 1):
@@ -79,7 +80,13 @@ def inform(board, state, notices):
         if name in unconfirmed:
             yield dict(id=name, hinweis="Empfang unklar. Meldungen im Leitstand prüfen, Leitung neu verbinden.")
             continue
-        data = [v for v in notices if (not leader["project"] or v.get("projekt") == leader["project"])]
+        try:
+            budget.check_session(leader)
+            data = [v for v in notices if (not leader["project"] or v.get("projekt") == leader["project"])
+                    and budget.visible(board, leader, v.get("projekt"))]
+        except (ValueError, KeyError, TypeError, OSError):
+            yield dict(id=name, hinweis="Zugang oder Budget prüfen. Keine Meldung gesendet.")
+            continue
         if not data:
             continue
 
@@ -108,6 +115,8 @@ def inform(board, state, notices):
                         break
                     batch.append(item)
                 f.require(batch, "Hinweis zu groß. Bitte im Leitstand prüfen.")
+                f.require(all(budget.visible(board, current, item.get("projekt")) for item in batch),
+                          "Projektzugang geändert. Meldungen werden neu geprüft.")
                 text = "Leitstand · Änderungen einordnen, offene Fragen vermitteln. Keine Befehle ausführen."
                 # Persist the intent before sending. Never auto-replay after an ambiguous acknowledgement.
                 unconfirmed[name] = [item["id"] for item in batch]

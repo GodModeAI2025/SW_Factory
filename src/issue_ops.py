@@ -21,6 +21,7 @@ def send(board, t, args):
     import issue_bridge
 
     q = waiting(t, args.key)
+    require(not q.get("persoenlich"), "Persönliche Fragen bleiben im Projekt.")
     require(not q.get("github"), "Frage bereits verknüpft.")
     require(all(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}", x) for x in args.erlaube), "Ungültiger GitHub-Login.")
     if "issue" in t:

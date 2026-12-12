@@ -2,8 +2,10 @@
 
 import hashlib
 import os
+import re
 from datetime import datetime, timezone
 
+import budget
 import control
 import herdr_link as link
 import jobs as f
@@ -11,6 +13,37 @@ import project_journal
 import session_runner
 import usage
 from usage import codex_quota
+
+
+def shareable(text):
+    text = f.line(text)
+    f.require(not re.search(r"(?i)(?:\b(?:bearer\s+|sk-|gh[pousr]_|github_pat_|eyJ[\w-]+\.)|"
+                            r"(?:token|passwort|password|api[_ -]?key)\s*[:=]|-----BEGIN .*PRIVATE KEY)", text),
+              "Mögliche Zugangsdaten. Text ohne Geheimnisse eingeben.")
+    return text
+
+
+def personal(board, t, question, confirm):
+    project = board.profile(t)["name"]
+    with budget.locked(board.workspace(t), project) as (_, state):
+        f.require(state["regeln"]["modus"] != "lokal", "Kein externer Austausch im lokalen Modellmodus.")
+    if question is None:
+        f.require(not confirm and t["status"] == "WARTET" and (t["pending"] or {}).get("persoenlich"),
+                  "Offene persönliche Frage fehlt. Mit --frage erst eine Vorschau erstellen.")
+        q = t["pending"]
+    else:
+        f.require(t["status"] in ("BEREIT", "AKTIV", "GETESTET"), "Keine persönliche Rückfrage möglich.")
+        question = shareable(question)
+        if confirm:
+            q = board.question(t, question, [], personal=True)["pending"]
+        else:
+            q = dict(text=question, key=None)
+    return dict(status="WARTET" if q["key"] else "Vorschau", kennung=q["key"],
+                vorlage="Bitte beurteile nur diese Frage und nenne die wichtigsten Gründe. "
+                        "Keine Datei- oder Kontozugriffe, keine Befehle.\n" + shareable(q["text"]),
+                weiter=(f"./hf antwort {q['key']} 'Eigene geprüfte Entscheidung'" if q["key"] else
+                        "Text prüfen. --bestaetigt hält den Auftrag an und verwirft eine frühere Testfreigabe."),
+                hinweis="Keine Übertragung. Nur die geprüfte Vorlage im eigenen Claude Code verwenden.")
 
 
 def minutes(started):
@@ -23,12 +56,22 @@ def stats(s, key, account=None, query=False):
         rolle=s["role"],
         cli=s["kind"],
         modell=s.get("resolved"),
+        denkstufe=s.get("denkstufe"),
+        wechsel=s.get("wechsel"),
         pane=s.get("pane"),
         minuten=minutes(s["started"]),
         abo=account if s["kind"] == "codex" and not s.get("runner") else None,
         zustand="unknown",
         messwerte=usage.read(s, {}) if s.get("runner") else {},
     )
+    if s.get("zugang"):
+        try:
+            current = budget.current(s)
+            row["zugang"] = current["zugang"]
+            row["budget_prozent"] = current.get("budget_prozent", 0)
+            row["gesperrt"] = row["zugang"]["rest"] == 0
+        except (ValueError, KeyError, TypeError, OSError):
+            row.update(gesperrt=True, hinweis="Zugangsregeln geändert oder ungültig.")
     try:
         info = link.inspect(s)
         state = info.get("agent_status")
@@ -44,6 +87,8 @@ def stats(s, key, account=None, query=False):
                     row["messwerte"].setdefault(name, int(value))
     except RuntimeError as err:
         row["hinweis"] = str(err)
+    if row["messwerte"].get("anbieter_stopp"):
+        row.update(gesperrt=True, hinweis="Ausgabenlimit oder Abrechnung beim Anbieter prüfen.")
     return row
 
 
@@ -70,6 +115,9 @@ def overview(board, project, query, history=False):
                         rolle=s["role"],
                         cli=s["kind"],
                         modell=s["resolved"],
+                        denkstufe=s.get("denkstufe"),
+                        wechsel=s.get("wechsel"),
+                        zugang_beim_start=s.get("zugang"),
                         minuten=max(0, int(duration.total_seconds() // 60)),
                         zustand="beendet",
                         start=s["started"],
@@ -167,6 +215,12 @@ def finish(board, t, note, kind="MANUELL"):
 
 
 def trigger(row, s, cfg):
+    if row["messwerte"].get("anbieter_stopp"):
+        return "Anbieter meldet ein Ausgabenlimit oder Abrechnungsproblem"
+    if row.get("gesperrt"):
+        return "Budget erschöpft oder Zugang gesperrt"
+    if row.get("budget_prozent", 0) >= cfg["handoff_ab_verbrauch_prozent"]:
+        return "API-Anfragenbudget knapp"
     if row["zustand"] in ("unknown", "blocked"):
         return "Sitzung " + row["zustand"]
     if row["abo"] and row["abo"]["verbraucht"] >= cfg["handoff_ab_verbrauch_prozent"]:

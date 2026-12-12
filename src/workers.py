@@ -3,6 +3,7 @@
 import json
 import secrets
 
+import budget
 import control
 import decisions
 import herdr_link
@@ -35,7 +36,10 @@ def brief(t, role=None, extra=(), plan=None):
     available = 12000
     for target, items in [
         ("notizen", (t.get("notes") or [])[-1:]),
-        ("entscheidungen", [dict(frage=f.question_text(q), antwort=q["answer"]) for q in t["history"]]),
+        ("entscheidungen", [
+            dict(frage="Persönliche Entscheidung" if q.get("persoenlich") else f.question_text(q), antwort=q["answer"])
+            for q in t["history"]
+        ]),
         ("notizen", (t.get("notes") or [])[:-1]),
     ]:
         for value in reversed(items):
@@ -52,9 +56,7 @@ def brief(t, role=None, extra=(), plan=None):
     return {k: v for k, v in plan.items() if k not in ("snapshot", "instructions")} | {"prompt": prompt}
 
 
-def launch(board, t, role, extra, replacement=None):
-    f.require(board.main and not t["session"], "Nur freie Aufträge über hf im Hauptordner starten.")
-    f.require(t["status"] in ("AKTIV", "GETESTET"), "Start oder erfolgreicher Test erforderlich.")
+def plan_for(board, t, role=None, extra=(), replacement=None):
     if replacement:
         previous = supervision.require_previous(board, t)
         f.require(not role or role == previous, "Eine Übernahme behält die Rolle.")
@@ -62,6 +64,17 @@ def launch(board, t, role, extra, replacement=None):
     plan = library.select(t["scope"], t["status"], role, extra)
     if replacement:
         plan = library.takeover(plan, replacement)
+    return budget.plan_for(board, t["profile"]["name"], plan)
+
+
+def launch(board, t, role, extra, replacement=None, *, reason=None, approval=None, expected=None):
+    f.require(board.main and not t["session"], "Nur freie Aufträge über hf im Hauptordner starten.")
+    f.require(t["status"] in ("AKTIV", "GETESTET"), "Start oder erfolgreicher Test erforderlich.")
+    plan = plan_for(board, t, role, extra, replacement)
+    budget.confirm(plan, expected)
+    if reason is not None:
+        reason = f.line(supervision.shareable(reason), 240)
+    ticket = budget.ticket(board, t["profile"]["name"], plan)
     ledger.check_rules(board.main, plan)
     task = brief(t, plan=plan)
     opencode = plan["kind"] == "opencode"
@@ -71,7 +84,7 @@ def launch(board, t, role, extra, replacement=None):
     )
     control.environment()
     control.guarded(board, t)
-    session_runner.preflight(plan["kind"], plan["resolved"])
+    session_runner.preflight(plan["kind"], plan["resolved"], ticket)
     clone = board.checked(t)
     if not developer:
         f.clean(clone)
@@ -109,6 +122,11 @@ def launch(board, t, role, extra, replacement=None):
     with f.lock(board.home / "slots.lock"):
         board.admit(t)
         f.require(f.head(board.checked(t)) == rev, "Commit beim Sitzungsstart geändert.")
+        previous = (t.get("sessions") or [None])[-1]
+        if previous and (replacement or any(previous.get(k) != plan[k] for k in ("resolved", "kind", "denkstufe"))):
+            default = "Übernahme über " + replacement if replacement else "Neue Rollenfreigabe"
+            task["wechsel"] = dict(von=previous["resolved"], cli=previous["kind"],
+                                   grund=reason or previous.get("warnung") or default, freigabe=approval or "direkt")
         t["session"] = dict(
             task,
             name=name,
@@ -143,6 +161,7 @@ def launch(board, t, role, extra, replacement=None):
         developer=developer,
         session_dir=session,
         channel=channel,
+        ticket=ticket,
         role=plan["role"],
     )
     t["session"]["submitted"] = True
