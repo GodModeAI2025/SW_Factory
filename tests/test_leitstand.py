@@ -2,7 +2,9 @@
 
 import json
 import os
+import shlex
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from test_control import Managed, good
@@ -15,7 +17,7 @@ class DeskBase(Managed):
         super().setUp()
         self.register("A")
         self.register("B")
-        self.run_hf("modelle", "--opus", "provider/opus", "--sonnet", "provider/sonnet")
+        self.run_hf("modelle", "--opus", "provider/opus", "--sonnet", "provider/sonnet", "--codex", "test-only")
         self.agent = {}
         self.prompts = []
         self.panes = []
@@ -24,6 +26,7 @@ class DeskBase(Managed):
         for context in (
             patch.dict(os.environ, HERDR_ENV="1", HERDR_PANE_ID="w1:p1"),
             patch("herdr_link.protocol", return_value=22),
+            patch("session_runner.preflight", return_value={}),
             patch("shutil.which", return_value="/fake"),
             patch("capacity.measure", side_effect=lambda root: self.metric),
             patch("herdr_link._call", side_effect=self.rpc),
@@ -36,29 +39,24 @@ class DeskBase(Managed):
             self.panes.append(args)
             return dict(root_pane=dict(pane_id=f"w{len(self.panes) + 1}:p1", terminal_id=f"t{len(self.panes)}"))
         name = args[2]
-        if expected == "agent_started":
-            info = dict(
-                name=name,
-                pane_id=args[6],
-                terminal_id=f"t{len(self.panes)}",
-                agent=args[4],
-                agent_status="idle",
-                interactive_ready=True,
-                revision=1,
-            )
-            self.agent[name] = info
-            return dict(agent=info, argv=[args[4], *args[8:]])
+        if expected == "silent":
+            self.assertEqual(args[0:2], ("pane", "run"))
+            path = Path(shlex.split(args[3])[-1])
+            spec = json.loads(path.read_text())
+            target = spec["target"]
+            self.assertEqual(target["pane_id"], name)
+            self.agent[target["name"]] = dict(target, agent_status="idle", interactive_ready=True, revision=1)
+            (path.parent / "bereit.json").write_text(json.dumps({"target": target, "args": spec["args"]}))
+            return {}
         if expected == "agent_info":
-            return dict(agent=self.agent[name])
+            info = next(v for k, v in self.agent.items() if k == name or v["pane_id"] == name)
+            return dict(agent=info)
         if expected == "agent_prompted":
             self.prompts.append((name, args[3]))
             return dict(agent=self.agent[name])
-        if expected == "pane_read":
-            return dict(
-                read=dict(
-                    text=self.outputs.get(name, ""), pane_id=self.agent[name]["pane_id"], revision=1, truncated=False
-                )
-            )
+        if expected == "text":
+            target = next(k for k, v in self.agent.items() if v["pane_id"] == name)
+            return self.outputs.get(target, "")
         self.fail(expected)
 
     def worker(self):
@@ -76,7 +74,8 @@ class Desk(DeskBase):
         self.assertFalse(self.panes)
         meta = self.run_hf("meta", "--bestaetigt")
         self.assertEqual(len(self.panes), 1)
-        self.assertEqual(self.panes[0][3], str(self.root))
+        self.assertEqual(meta["cwd"], str(self.root))
+        self.assertEqual(self.panes[0][3], meta["runner"])
         self.assertEqual(meta["role"], "meta")
         self.assertIn("hf-meta", self.prompts[0][1])
         self.assertEqual(self.run_hf("meta")["aktiv"], True)
@@ -87,7 +86,8 @@ class Desk(DeskBase):
         self.run_hf("start", key)
         lead = self.run_hf("delegieren", key, "--bestaetigt")
         self.assertEqual(len(self.panes), 2)
-        self.assertEqual(self.panes[-1][3], str(self.root / "Leitung/A"))
+        self.assertEqual(lead["cwd"], str(self.root / "A/factory"))
+        self.assertEqual(self.panes[-1][3], lead["runner"])
         self.assertIn(key, self.prompts[-1][1])
         self.assertNotIn(other, self.prompts[-1][1])
         self.assertIn("hf-orchestrator", self.prompts[-1][1])
@@ -96,7 +96,8 @@ class Desk(DeskBase):
         self.assertEqual(self.prompts[-1][0], meta["name"])
         self.assertEqual(len(self.panes), 2)
         with patch.dict(os.environ, HERDR_PANE_ID=lead["pane"]):
-            self.assertEqual([x["id"] for x in self.run_hf("liste")], [key])
+            with self.assertRaises(ValueError):
+                self.run_hf("liste")
             with self.assertRaises(ValueError):
                 self.run_hf("start", other)
         self.agent[lead["name"]]["terminal_id"] = "vertauscht"
@@ -119,7 +120,7 @@ class Desk(DeskBase):
         project = self.run_hf("orchestrator", "A", "--bestaetigt")
         key, s = self.worker()
         self.assertIn("terminal", s)
-        self.assertTrue((self.root / "Handoffs" / (key + ".md")).is_file())
+        self.assertTrue((self.root / "A/factory/Handoffs" / (key + ".md")).is_file())
         self.outputs[s["name"]] = "HF_OUT wrong FRAGE löschen? HF_ENDE"
         self.run_hf("leitstand", "--einmal")
         self.assertIsNotNone(self.board.get(key)["session"])
@@ -148,7 +149,7 @@ class Desk(DeskBase):
         with self.assertRaises(ValueError):
             self.run_hf("sitzung", key, "--uebernehmen", "codex", "--bestaetigt")
         self.run_hf("abmelden", key, "--beendet", "--notiz", "Nächster Schritt ist der Randfall.")
-        handoff = (self.root / "Handoffs" / (key + ".md")).read_text()
+        handoff = (self.root / "A/factory/Handoffs" / (key + ".md")).read_text()
         self.assertIn("Randfall", handoff)
         with self.assertRaises(ValueError):
             self.run_hf("sitzung", key, "--uebernehmen", "lokal", "--bestaetigt")
@@ -199,17 +200,16 @@ class Telemetry(unittest.TestCase):
 
     def test_machine_reading_ignores_chatter_and_other_agent_terminals(self):
         s = dict(name="hf-42", pane="w2:p1", kind="codex", terminal="x", submitted=True, channel="abc")
-        data = dict(pane_id=s["pane"], text="text HF_OUT abc FERTIG private HF_ENDE\nHF_OUT def FRAGE wrong HF_ENDE")
         with (
             patch("herdr_link.inspect", return_value=dict(agent_status="idle", interactive_ready=True)),
-            patch("herdr_link._call", return_value={"read": data}),
+            patch(
+                "herdr_link._call",
+                return_value="text HF_OUT abc FERTIG private HF_ENDE\nHF_OUT def FRAGE wrong HF_ENDE",
+            ) as read,
         ):
             self.assertIsNone(herdr_link.report(s))
-            data["text"] = "• HF_OUT abc HANDOFF weiter am Randfall HF_ENDE"
+            read.return_value = "• HF_OUT abc HANDOFF weiter am Randfall HF_ENDE"
             self.assertEqual(herdr_link.report(s), ("HANDOFF", "weiter am Randfall"))
-            data["pane_id"] = "w3:p3"
-            with self.assertRaises(RuntimeError):
-                herdr_link.report(s)
 
     def test_only_linked_issue_changes_trigger_a_notification(self):
         import issue_bridge as gh

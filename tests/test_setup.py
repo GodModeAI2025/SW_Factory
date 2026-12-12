@@ -101,6 +101,7 @@ class InstallerTests(unittest.TestCase):
             str(self.target),
             "provider/opus",
             "provider/sonnet",
+            "",
             "App A",
             "1",
             "Anne",

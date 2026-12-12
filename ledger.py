@@ -7,12 +7,18 @@ import subprocess as sp
 import tempfile
 from pathlib import Path
 
-MARKER = "herdr-factory-v3"
+MARKER = "herdr-factory-v4"
 ROOT_FILES = ("hf", ".hf-root", ".gitignore", "AGENTS.md", "betrieb.json")
 
 
-def git_bytes(repo, *args):
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+def local_env():
+    """Only local tool paths, locale and temporary storage. No host model or account access."""
+    names = ("PATH", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE", "DEVELOPER_DIR", "TZ")
+    return {k: os.environ[k] for k in names if k in os.environ}
+
+
+def git_bytes(repo, *args, data=None, identity=None):
+    env = local_env()
     env.update(
         GIT_OPTIONAL_LOCKS="0",
         GIT_ALLOW_PROTOCOL="file",
@@ -21,6 +27,10 @@ def git_bytes(repo, *args):
         GIT_CONFIG_GLOBAL=os.devnull,
         GIT_NO_REPLACE_OBJECTS="1",
     )
+    if identity:
+        for role in ("AUTHOR", "COMMITTER"):
+            env[f"GIT_{role}_NAME"] = identity["author"]
+            env[f"GIT_{role}_EMAIL"] = identity["email"]
     cmd = [
         "git",
         "-c",
@@ -35,14 +45,14 @@ def git_bytes(repo, *args):
         "user.email=demo@example.invalid",
         *args,
     ]
-    p = sp.run(cmd, cwd=repo, env=env, stdin=sp.DEVNULL, capture_output=True, timeout=180)
+    p = sp.run(cmd, cwd=repo, env=env, input=data if data is not None else b"", capture_output=True, timeout=180)
     if p.returncode:
         raise RuntimeError(f"Git-Schritt {args[0]} fehlgeschlagen. Repository und Revision prüfen.")
     return p.stdout
 
 
-def git(repo, *args):
-    return git_bytes(repo, *args).decode().strip()
+def git(repo, *args, **options):
+    return git_bytes(repo, *args, **options).decode().strip()
 
 
 def managed(root):
@@ -129,25 +139,6 @@ def initialize(root, files):
     commit(root, files, "Factory eingerichtet", initial=True)
 
 
-def definition(root, profile, create=False):
-    name = profile["name"]
-    dest = safe(root, Path("Leitung") / name / "AGENTS.md")
-    if create and not dest.exists():
-        dest.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
-        with dest.open("x", encoding="utf-8") as out:
-            out.write(
-                "# Projekt-Orchestrator\n\nProjektordner als Datenwert "
-                + json.dumps(name, ensure_ascii=False)
-                + "\n\nBearbeite nur dieses Projekt. Leite Rückfragen über die Meta oder ein verknüpftes Issue weiter. "
-                "Rufe vor jeder Beauftragung ../../hf check ID auf. Nutze nur die Factory-Befehle aus dem Sitzungsbrief. "
-                "Kein Zugriff auf fremde Projekte. Arbeite ohne direkte Befehle an Herdr.\n"
-            )
-        commit(root, [dest.relative_to(root)], "Projektleitung eingerichtet")
-    if not dest.is_file():
-        raise ValueError("Projektleitung fehlt.")
-    return dest
-
-
 def public(t):
     data = {
         k: t[k]
@@ -205,7 +196,7 @@ def projections(t):
         files[f"Handoffs/{t['id']}.md"] = (
             f"# {t['id']} · {t['title']}\n\nProjekt · {doc['projekt']}\n\nZiel · {t['goal']}\n\n"
             f"Stand · {h['at']} · {h['reason']}\n\n"
-            f"Rolle · {h['role']} über {h['cli']} · {h['modell'] or 'Kontovorgabe'}\n\n"
+            f"Rolle · {h['role']} über {h['cli']} · {h['modell'] or 'Modell unbekannt'}\n\n"
             f"Commit · `{h['head']}` · {'offene Änderungen im lokalen Klon' if h['offen'] else 'Arbeitskopie sauber'}\n\n"
             f"Letzte Rückmeldung · {last}\n\nLetzte Entscheidung · {answer}\n\n"
             f"Nächster Schritt · {next_step or 'Änderungen und Prüfergebnis anhand des Ziels prüfen.'}\n\n"
@@ -215,20 +206,6 @@ def projections(t):
             + "~~~~\n"
         )
     return files
-
-
-def record(root, t, action):
-    files = projections(t)
-    for rel in files:
-        p = safe(root, rel)
-        if p.exists() and (
-            git(root, "--literal-pathspecs", "diff", "--name-only", "HEAD", "--", rel)
-            or not git(root, "--literal-pathspecs", "ls-files", "--", rel)
-        ):
-            raise ValueError(f"{rel} wurde separat bearbeitet. Bitte vor dem Fortsetzen klären.")
-    for rel, content in files.items():
-        write(safe(root, rel), content)
-    commit(root, files, t["id"] + " · " + action)
 
 
 def save_rules(root, names):
@@ -243,26 +220,12 @@ def save_rules(root, names):
         resources, _ = skill_library.read_skill(root / "00-Skills", name)
         files.extend(str(Path("00-Skills") / name / path) for path in resources)
     files.extend(p.relative_to(root) for p in (root / "01-ADRs").glob("ADR-*.md"))
-    files.extend(p.relative_to(root) for p in (root / "Leitung").glob("*/AGENTS.md"))
     commit(root, files, "Regeln und Skills aktualisiert")
 
 
-def check_handoff(root, t):
-    rel = f"Handoffs/{t['id']}.md"
-    path = safe(root, rel)
-    if (
-        not path.is_file()
-        or path.read_text(encoding="utf-8") != projections(t)[rel]
-        or git_bytes(root, "show", "HEAD:" + rel) != path.read_bytes()
-    ):
-        raise ValueError("Übergabedatei fehlt oder wurde separat geändert. Bitte prüfen.")
-
-
-def check_rules(root, plan, definition=None):
+def check_rules(root, plan):
     files = ["AGENTS.md", "betrieb.json", "00-Skills/rollen.json"]
     files.extend(str(p.relative_to(root)) for p in (root / "01-ADRs").glob("*.md"))
-    if definition:
-        files.append(str(definition.relative_to(root)))
     for name, resources in plan["snapshot"].items():
         for path, content in resources.items():
             rel = f"00-Skills/{name}/{path}"

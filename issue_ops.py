@@ -29,7 +29,12 @@ def send(board, t, args):
             "Ziel weicht vom eingelesenen GitHub-Issue ab.",
         )
     body = question_text(q)
-    with github(board.profile(t), args.repo):
+    profile = board.profile(t)
+    if board.main:
+        import project_journal
+
+        project_journal.check(board.main, profile)
+    with github(profile, args.repo):
         comment = issue_bridge.publish(args.repo, args.issue, q["key"], body)
     t.setdefault("issue", {"url": f"https://github.com/{args.repo}/issues/{args.issue}"})
     q["github"] = dict(repo=args.repo, issue=args.issue, after=comment, allowed=args.erlaube)

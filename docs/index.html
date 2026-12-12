@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Herdr Factory steuert lokale Entwicklungsaufträge über Herdr, trennt Git-Projekte und stellt je Rolle die passenden Skills bereit.">
+  <meta name="color-scheme" content="light">
+  <title>Herdr Factory · Projekte, Agenten und Git verstehen</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="beispiel.js"></script>
+</head>
+<body>
+<a href="#inhalt" class="skip">Zum Inhalt</a>
+<header id="oben"><nav class="wrap" aria-label="Kapitel">
+  <a class="brand" href="#oben"><svg aria-hidden="true" viewBox="0 0 42 38" width="38" height="36">
+    <path d="M0 29V9l9-5v13l7-4V5l9-5v25l-9 5V20l-7 4v10zM29 36V12l10-6v25z" fill="currentColor"/>
+  </svg>Herdr Factory</a>
+  <div class="toc"><a href="#ordner">Ordner</a><a href="#ablauf">Ablauf</a><a href="#start">Einrichten</a><a href="#fragen">Fragen</a></div>
+  <a class="repo" href="https://github.com/GodModeAI2025/SW_Factory">GitHub</a>
+</nav></header>
+<main id="inhalt">
+  <section class="wrap intro">
+    <div>
+      <p class="kicker">Lokale Entwicklungsumgebung</p>
+      <h1>Viele Projekte.<br>Ein <em>Leitstand.</em></h1>
+    </div>
+    <div class="about">
+      <p>Du klärst Ziele und Entscheidungen in Herdr. Die Factory hält Code, Git-Identitäten und Übergaben für jedes Projekt getrennt.</p>
+      <div class="actions"><a class="btn" href="#start">Lokal starten</a><a href="#ablauf">So läuft ein Auftrag</a></div>
+    </div>
+  </section>
+  <section id="ordner" class="wrap">
+    <div class="example">
+      <div class="left">
+        <div class="label"><strong>Dein Hauptordner</strong><span>Beispiel</span></div>
+        <div class="tree">
+          <div class="folder root">MeineProjekte/</div>
+          <div class="stem">
+            <div class="file">hf <span>Leitstand</span></div>
+            <div class="file">AGENTS.md <span>Meta</span></div>
+            <div class="folder">00-Skills/ <span>Rollen und Skills</span></div>
+            <div class="folder">01-ADRs/ <span>Regeln</span></div>
+            <div class="project" data-group="0">
+              <button type="button" class="folder" data-pick="0" aria-pressed="false"><span data-project="0">Rechnung</span>/</button>
+              <span>Git von Anna</span>
+            </div>
+            <div class="children"><div>betrag.py</div><div>factory/ <span>Journal</span></div></div>
+            <div class="project selected" data-group="1">
+              <button type="button" class="folder" data-pick="1" aria-pressed="true"><span data-project="1">Kalender</span>/</button>
+              <span>Git von Ben</span>
+            </div>
+            <div class="children"><div>Termin.swift</div><div>factory/ <span>Journal</span></div></div>
+          </div>
+        </div>
+        <details class="rename"><summary>Projektnamen ändern</summary>
+          <div class="inputs">
+            <label>Projekt von Anna<input id="a" maxlength="40" value="Rechnung" autocomplete="off"></label>
+            <label>Projekt von Ben<input id="b" maxlength="40" value="Kalender" autocomplete="off"></label>
+          </div>
+          <p id="error" role="alert"></p>
+          <small>Nur ein Beispiel im Browser. Es werden keine Ordner angelegt und keine Daten gesendet.</small>
+        </details>
+      </div>
+      <div class="console">
+        <div class="label"><strong>Wo startet die CLI?</strong><span id="order">HF-B2041E70</span></div>
+        <div class="tabs">
+          <label>Projekt<select id="project"><option value="0">Rechnung</option><option value="1" selected>Kalender</option></select></label>
+          <label>Rolle<select id="role">
+            <option value="meta">Meta</option>
+            <option value="orchestrator">Projektleitung</option>
+            <option value="architekt">Architektur</option>
+            <option value="entwickler" selected>Entwicklung</option>
+            <option value="tester">Test</option>
+            <option value="reviewer">Review</option>
+          </select></label>
+        </div>
+        <div aria-live="polite" aria-atomic="true">
+          <h2 id="agent">OpenCode · Sonnet</h2>
+          <p id="task">Bearbeitet die vereinbarten Dateien in der eigenen Arbeitskopie.</p>
+          <dl>
+            <dt>Startordner <code>pwd</code></dt>
+            <dd><code id="pwd">Kalender/.git/herdr-factory/HF-B2041E70/Kalender/</code></dd>
+            <dt>Privates Profil <code>$HOME</code></dt>
+            <dd><code id="home">Kalender/.git/herdr-factory/session-hf-b2041e70-entwickler-436fac/home/</code></dd>
+            <dt>Bereitgestellte Skills</dt>
+            <dd id="skills">hf-basis · hf-entwicklung · hf-swift</dd>
+          </dl>
+          <p class="limit" id="limit">Gesperrt bleiben der Originalcode, das Projekt Rechnung und die zentralen Skills.</p>
+        </div>
+      </div>
+    </div>
+    <p class="caption">Wähle ein Projekt und eine Rolle. Alle Pfade sind relativ zu <code>MeineProjekte/</code>. Die Kennungen werden beim echten Start neu vergeben. <code>.git</code> ist normalerweise ausgeblendet.</p>
+    <noscript>Das Beispiel zeigt die Entwicklung. Aktiviere JavaScript für den Rollenwechsel. Die Anleitung unten funktioniert auch ohne JavaScript.</noscript>
+  </section>
+
+  <section id="ablauf" class="wrap chapter">
+    <div><p class="kicker">Von der Idee zum Patch</p><h2>Wer entscheidet was?</h2>
+      <p>Nur der Leitstand bedient GitHub und die Herdr-Fenster. Die Meta sammelt die Entscheidungen. Eine Projektleitung kommt erst bei Bedarf hinzu.</p>
+      <a href="https://github.com/GodModeAI2025/SW_Factory/blob/main/KONZEPT.md">Betriebskonzept lesen</a>
+    </div>
+    <ol class="steps">
+      <li><h3>Du beschreibst das Ergebnis.</h3>
+        <p>Im Beispiel soll Bens App Termine ohne Uhrzeit als ganztägig anzeigen. Du benennst die betroffenen Dateien und gegebenenfalls gemeinsame Ressourcen wie einen Simulator.</p></li>
+      <li><h3>Die Factory prüft, ob der Auftrag starten kann.</h3>
+        <p>Es gibt zwei Arbeitsplätze, die sogenannten Lanes. Überlappende Dateien im selben Git-Ziel oder eine gemeinsam benötigte Ressource blockieren den zweiten Auftrag. Zu hohe CPU- oder Datenträgerlast, zu wenig Speicher und fehlende Messwerte stoppen die Vergabe ebenfalls.</p></li>
+      <li><h3>Die Rolle erhält eine eigene Kopie.</h3>
+        <p>Die Entwicklung arbeitet auf <code>ticket/HF-…</code> ohne Remote. Architektur, Test und Review lesen jeweils eine frische Kopie. Nur die ausgewählten Skills werden bereitgestellt. Deine persönliche CLI-Konfiguration bleibt außerhalb.</p></li>
+      <li><h3>Eine offene Frage geht nach oben.</h3>
+        <blockquote>„Sollen bestehende Termine ohne Uhrzeit ebenfalls als ganztägig gelten?“</blockquote>
+        <p>Die Sitzung hält an. Der Leitstand sichert den Stand im Projektjournal und gibt die Lane frei. Die Antwort kommt über die Leitung oder einen eindeutig zugeordneten GitHub-Kommentar. Sie löst keinen Modellstart aus.</p></li>
+      <li><h3>Der geprüfte Commit bekommt eine Freigabe.</h3>
+        <p>Nach dem lokalen Arbeitscommit folgen Testlauf, unabhängiges Urteil und deine Abnahme für dieselbe Commit-ID. Erst dann erzeugt die Factory einen Patch. Die Übernahme in dein Projekt bleibt eine eigene Entscheidung.</p></li>
+    </ol>
+  </section>
+  <section class="dark" id="grenzen"><div class="wrap">
+    <p class="kicker">Drei Git-Bereiche</p><h2>Was bleibt wo?</h2>
+    <div class="ledgers">
+      <article><code>MeineProjekte/.git</code><h3>Factory</h3><p>Lokales Git für Programm, Meta, Rollenmatrix, <code>00-Skills/</code> und Architekturentscheidungen in <code>01-ADRs/</code>. Die Projektordner sind ausgenommen.</p></article>
+      <article><code>Projekt/.git</code><h3>Projekt</h3><p>Eigene Identität, eigener Code und das lokale Journal auf <code>factory/stand</code>. In <code>Projekt/factory/</code> siehst du Leitung, Aufträge und Handoffs. Der Code-Index bleibt erhalten.</p></article>
+      <article><code>ticket/HF-…</code><h3>Arbeitskopie</h3><p>Eigenständiger Klon im privaten Projektbereich. Ein zweiter Auftrag erhält eine weitere Kopie. Sie haben denselben Projektnamen und getrennte Verzeichnisse.</p></article>
+    </div>
+    <p class="warning">Ein lokaler Zweig ist keine Lesesperre. Wer alle Zweige publiziert, kann auch das Journal freigeben. Die Factory selbst führt keinen Push aus.</p>
+  </div></section>
+
+  <section id="start" class="wrap chapter">
+    <div><p class="kicker">Erste Schritte</p><h2>Erst ausprobieren, dann einrichten.</h2>
+      <p>Die Demo verwendet vorübergehende Git-Projekte und simulierte Modellarbeit. Du brauchst dafür nur Git und Python ab 3.10.</p>
+      <a href="https://github.com/GodModeAI2025/SW_Factory#readme">Zur vollständigen Anleitung</a>
+    </div>
+    <div class="quickstart">
+      <h3>Lokale Demo</h3>
+      <div class="snippet"><button type="button" class="copy">Kopieren</button><pre><code>git clone https://github.com/GodModeAI2025/SW_Factory.git
+cd SW_Factory
+./hf demo --wahl 1</code></pre></div>
+      <h3>Eigenen Hauptordner anlegen</h3>
+      <div class="snippet"><button type="button" class="copy">Kopieren</button><pre><code>./hf einrichten ../MeineProjekte
+cd ../MeineProjekte
+./hf doctor
+./hf rollen
+./hf check</code></pre></div>
+      <p>Wähle einen Pfad außerhalb anderer Git-Repositories. Zum Einrichten mit Dialog genügt <code>./hf einrichten</code> im Paket. Registriere deine Projekte mit dem jeweils richtigen Autor und GitHub-Login.</p>
+      <h3>Modellsitzungen einschalten</h3>
+      <p>Live-Starts erfordern macOS mit funktionierendem Prozessschutz, Herdr, OpenCode, Codex und einen eingerichteten Modellzugang. GitHub-Issues benötigen zusätzlich <code>gh</code>.</p>
+      <p>Lege die Modelle in <code>00-Skills/rollen.json</code> über <code>./hf modelle</code> mit den benötigten Optionen fest. Berechtige nur den vorgesehenen Modellweg. Starte dann <code>./hf</code> in einer Herdr-Pane im Hauptordner.</p>
+      <p><strong>Der erste Start öffnet nur die Meta.</strong> Im Leitstand bestätigst du einen konkreten Vorschlag mit <code>ja CODE</code> oder verwirfst ihn mit <code>nein CODE</code>.</p>
+    </div>
+  </section>
+  <section id="fragen" class="wrap chapter">
+    <div><p class="kicker">Nachschlagen</p><h2>Fragen aus dem Betrieb</h2></div>
+    <div class="faq">
+      <details open><summary>Warum gibt es kein gemeinsames CLI-Home?</summary>
+        <p>Im persönlichen Home können Logins, Regeln und andere Projekte liegen. Die Factory gibt jeder Sitzung ein eigenes Profil und eine Kopie der benötigten Skills. Das verhindert auch, dass ein Rollenwechsel die zentrale Bibliothek verändert.</p></details>
+      <details><summary>Was kann die CLI über das Netz erreichen?</summary>
+        <p>Die äußere macOS-Regel erlaubt nur die lokale Vermittlung für diese Sitzung. Sie akzeptiert Anfragen für ein vorher festgelegtes Modell. Der Inhalt geht an den gewählten Anbieter oder lokalen Modellserver. Andere Ordner, GitHub und die Herdr-Steuerung benötigen den Leitstand.</p>
+        <p>Ein persönliches CLI-Abo wird nicht übernommen. Cloud-APIs benötigen ausdrücklich bereitgestellte Schlüssel und können separate Kosten verursachen. Opus und Sonnet laufen über OpenCode. Claude Code wird nicht direkt gestartet.</p></details>
+      <details><summary>Was passiert, wenn ein Limit erreicht wird?</summary>
+        <p>Der Leitstand nutzt belegbare Messwerte, Zeit und Sitzungszustand. Ein Handoff enthält Ziel, Stand und nächste Schritte, aber keine Kopie ungesicherter Dateien. Nach der Abmeldung kann dieselbe Rolle in einer bestätigten neuen Sitzung übernehmen. Die Entwicklung behält ihre Arbeitskopie.</p>
+        <a href="https://github.com/GodModeAI2025/SW_Factory/blob/main/TRANSFER.md">Übergabe und Modellwechsel</a></details>
+      <details><summary>Wer darf über GitHub antworten?</summary>
+        <p>Die Factory prüft die ursprüngliche Frage, das Issue, den angemeldeten Absender, die Kennung und die zugelassenen Logins. Mehrdeutige Antworten bleiben offen. Gewöhnliche Kommentare werden als Feedback gezeigt.</p>
+        <a href="https://github.com/GodModeAI2025/SW_Factory/issues/1">Geschlossenen Funktionstest ansehen</a></details>
+      <details><summary>Welche Regeln gelten für Code?</summary>
+        <p>Neue und geänderte Textdateien dürfen höchstens 300 Zeilen haben. Kommentare erklären Entscheidungen. Für Benennung, Git und Zugriffsgrenzen gelten die angenommenen Entscheidungsdokumente, kurz ADRs.</p>
+        <a href="https://github.com/GodModeAI2025/SW_Factory/tree/main/01-ADRs">Regeln und ADR-Vorlage öffnen</a></details>
+      <details><summary>Was wurde wirklich überprüft?</summary>
+        <p>Die Prüfung trennt echte Git- und Terminaltests, eine lokale Modellattrappe, einen öffentlichen GitHub-Test und die noch ausstehende Abnahme mit einer echten Herdr-Sitzung und bezahlten Modellen.</p>
+        <a href="https://github.com/GodModeAI2025/SW_Factory/blob/main/PRUEFUNG.md">Prüfprotokoll</a>
+        <a href="https://github.com/GodModeAI2025/SW_Factory/blob/main/QUELLEN.md">Quellen</a></details>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap"><strong>Herdr Factory</strong><a href="#oben">Zum Seitenanfang</a><a href="https://github.com/GodModeAI2025/SW_Factory">GodModeAI2025 / SW_Factory</a></div></footer>
+</body>
+</html>

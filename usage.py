@@ -53,7 +53,7 @@ def rpc(folder, thread=None):
                 dict(
                     method="initialize",
                     id=1,
-                    params={"clientInfo": {"name": "herdr_factory", "title": "Herdr Factory", "version": "3"}},
+                    params={"clientInfo": {"name": "herdr_factory", "title": "Herdr Factory", "version": "4"}},
                 )
             )
             deadline = time.monotonic() + 15
@@ -141,6 +141,13 @@ def opencode_numbers(s, ref):
 
 
 def read(s, info, query=False):
+    if s.get("runner"):
+        import meter
+
+        try:
+            return meter.read(s)
+        except (ValueError, TypeError, AttributeError, OSError, RecursionError):
+            return {}
     ref = info.get("agent_session") or {}
     if (
         not isinstance(ref, dict)

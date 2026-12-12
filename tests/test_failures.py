@@ -17,7 +17,7 @@ class Recovery(DeskBase):
 
         def pressure(expected, *args):
             result = self.rpc(expected, *args)
-            if expected == "agent_started":
+            if expected == "silent":
                 self.metric = good(io_mbps=700)
             return result
 
@@ -39,7 +39,7 @@ class Recovery(DeskBase):
         with self.assertRaisesRegex(ValueError, "Übergabe"):
             self.run_hf("sitzung", key, "--uebernehmen", "codex", "--bestaetigt")
         self.run_hf("handoff", key)
-        handoff = self.root / "Handoffs" / (key + ".md")
+        handoff = self.root / "A/factory/Handoffs" / (key + ".md")
         handoff.write_text("manuelle Änderung")
         with self.assertRaises(ValueError):
             self.run_hf("sitzung", key, "--uebernehmen", "codex", "--bestaetigt")
@@ -83,13 +83,17 @@ class Recovery(DeskBase):
         self.assertIn("neue Info", next(p for n, p in self.prompts[2:] if n == lead["name"]))
         self.assertEqual(self.board.get(key)["status"], "BEREIT")
 
-    def test_account_pressure_triggers_handoff_even_when_elapsed_is_small(self):
+    def test_api_rate_triggers_handoff_but_unrelated_subscription_does_not(self):
         key, _ = self.worker()
         self.run_hf("abmelden", key, "--beendet")
         s = self.run_hf("sitzung", key, "--uebernehmen", "codex", "--bestaetigt")["session"]
-        with patch("supervision.codex_quota", return_value={"verbraucht": 91}):
+        with patch("supervision.codex_quota", return_value={"verbraucht": 91}) as probe:
             self.run_hf("leitstand", "--einmal", "--codex-abo", "--bestaetigt", "--anfordern")
-        self.assertIn("Kontingent", self.board.get(key)["handoff"]["reason"])
+            probe.assert_not_called()
+            self.assertNotIn("angefordert", self.board.get(key)["session"])
+            (Path(s["runner"]) / "zahlen.json").write_text('{"limit_prozent": 93}')
+            self.run_hf("leitstand", "--einmal", "--bestaetigt", "--anfordern")
+        self.assertIn("API-Ratenlimit", self.board.get(key)["handoff"]["reason"])
         self.assertEqual(self.prompts[-1][0], s["name"])
         self.assertIn("HANDOFF", self.prompts[-1][1])
 

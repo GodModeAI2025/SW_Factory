@@ -7,6 +7,8 @@ import subprocess
 from contextlib import contextmanager
 from contextvars import ContextVar
 
+import github_reads
+
 _LOGIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,99}")
 _binding = ContextVar("github_account", default=None)
 
@@ -37,7 +39,12 @@ def account(login: str):
     """Bind the named gh identity for this operation without switching accounts."""
     if not isinstance(login, str) or not _LOGIN.fullmatch(login):
         raise ValueError("Ungültiger GitHub-Login.")
-    env = {k: v for k, v in os.environ.items() if k == "GH_CONFIG_DIR" or not k.startswith(("GH_", "GITHUB_", "DEBUG"))}
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k == "GH_CONFIG_DIR"
+        or not k.startswith(("GH_", "GITHUB_", "DEBUG", "HF_", "OPENAI_", "ANTHROPIC_", "HERDR_"))
+    }
     env.update(GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1", GH_TELEMETRY="false")
     try:
         token = (
@@ -82,6 +89,9 @@ def _api(path, *options, payload=None):
 
 
 def _request(env, path, *options, payload=None):
+    window = github_reads.current.get()
+    if window is not None and payload is None:
+        return window.pages(env, path) if "--paginate" in options else window.one(env, path)
     cmd = ["gh", "api", "--hostname", "github.com", path, *options]
     if payload is not None:
         cmd.extend(["--method", "POST", "--input", "-"])

@@ -6,6 +6,10 @@ import re
 import subprocess
 from pathlib import Path
 
+import protocol_lines
+import session_runner as runner
+from herdr_start import bind_agent
+
 
 def _call(expected, *args):
     """Run once. Errors may contain the prompt or user data, so never echo them."""
@@ -16,8 +20,12 @@ def _call(expected, *args):
         raise RuntimeError("Herdr fehlt im Suchpfad.") from None
     except (OSError, ValueError, subprocess.SubprocessError):
         raise RuntimeError(f"Herdr {step} fehlgeschlagen. Zustand in Herdr prüfen.") from None
+    if expected == "silent" and not proc.returncode and not proc.stdout.strip():
+        return {}
     try:
-        data = json.loads(proc.stdout)
+        if expected == "text" and not proc.returncode:
+            return proc.stdout.decode("utf-8")
+        data = json.loads(proc.stderr if proc.returncode else proc.stdout)
     except (ValueError, RecursionError):
         raise RuntimeError(f"Herdr {step} lieferte kein gültiges JSON. Sitzung prüfen.") from None
     if not isinstance(data, dict) or proc.returncode or "error" in data:
@@ -46,6 +54,9 @@ def launch(
     before_prompt=None,
     developer=False,
     meta=False,
+    session_dir=None,
+    role=None,
+    channel=None,
 ) -> str:
     """Return the new pane ID only after one acknowledged prompt submission."""
     if os.getenv("HERDR_ENV") != "1" or not os.getenv("HERDR_PANE_ID", "").strip():
@@ -65,17 +76,32 @@ def launch(
     if on_pane is not None and not callable(on_pane):
         raise ValueError("Ungültige Funktion zum Speichern der Pane-ID.")
 
+    if (
+        not isinstance(session_dir, Path)
+        or session_dir.name != "session-" + name
+        or session_dir.resolve() != session_dir
+        or not session_dir.is_dir()
+    ):
+        raise ValueError("Eigener Sitzungsbereich fehlt.")
+    if (
+        role not in runner.guard.ROLES
+        or role == "prueflauf"
+        or developer != (role == "entwickler")
+        or meta != (role == "meta")
+        or (role in ("meta", "orchestrator") and kind != "opencode")
+    ):
+        raise ValueError("Unzulässige Rollenbindung.")
     options = ["--model", model] if model else []
-    env = []
     if kind == "codex":
         if agent is not None or skill_dir is not None:
             raise ValueError("Codex erwartet seine Skills direkt im Prüfklon.")
         options.extend(
             [
+                "--no-daemon",
                 "--sandbox",
                 "workspace-write" if developer else "read-only",
                 "--ask-for-approval",
-                "on-request" if developer else "never",
+                "never",
             ]
         )
     else:
@@ -86,38 +112,26 @@ def launch(
             or skill_dir.is_symlink()
             or not (skill_dir / "skills").is_dir()
             or (skill_dir / "skills").is_symlink()
-            or (
-                skill_dir.resolve().is_relative_to(cwd.resolve())
-                and not (
-                    meta
-                    and agent == "plan"
-                    and skill_dir.resolve().is_relative_to(cwd.resolve() / ".herdr-factory/zustand")
-                )
-            )
+            or skill_dir != session_dir / "opencode"
         ):
             raise ValueError("Ein eigener OpenCode-Sitzungsordner mit skills/ ist erforderlich.")
         options.extend(["--agent", agent])
-        env = ["--env", f"OPENCODE_CONFIG_DIR={skill_dir.resolve()}"]
     if identity is not None:
         if not isinstance(identity, dict) or not all(
             isinstance(identity.get(key), str) and identity[key].isprintable() and identity[key].strip()
             for key in ("author", "email")
         ):
             raise ValueError("Unvollständige Git-Identität.")
-        for role in ("AUTHOR", "COMMITTER"):
-            env.extend(
-                ["--env", f"GIT_{role}_NAME={identity['author']}", "--env", f"GIT_{role}_EMAIL={identity['email']}"]
-            )
+    runner.preflight(kind, model)
     created = _call(
         "workspace_created",
         "workspace",
         "create",
         "--cwd",
-        str(cwd.resolve()),
+        str(session_dir),
         "--label",
         name,
         "--focus" if meta else "--no-focus",
-        *env,
     )
     root = created.get("root_pane")
     pane = root.get("pane_id") if isinstance(root, dict) else None
@@ -137,19 +151,14 @@ def launch(
             on_pane(pane)
         except Exception:
             raise RuntimeError("Pane-ID konnte nicht gesichert werden. Agent nicht gestartet.") from None
-    started = _call("agent_started", "agent", "start", name, "--kind", kind, "--pane", pane, "--", *options)
-    if started.get("argv") != [kind, *options]:
-        raise RuntimeError("Herdr bestätigt die Startparameter nicht. Kein Auftrag gesendet.")
-    info = started.get("agent")
-    if (
-        not isinstance(info, dict)
-        or not target.items() <= info.items()
-        or info.get("agent_status") not in ("idle", "done")
-        or info.get("interactive_ready") is not True
-    ):
-        raise RuntimeError("Herdr-Agent blockiert, verwechselt oder nicht bereit. Kein Auftrag gesendet.")
+    cmd = runner.prepare(session_dir, cwd, target, role, options, identity, model, channel)
+    _call("silent", "pane", "run", pane, cmd)
+    runner.check(session_dir, target, options)
+    bind_agent(target, cwd, session_dir, options)
+    runner.check(session_dir, target, options, wait=0)
     if before_prompt:
         before_prompt()
+    runner.check(session_dir, target, options, wait=0)
     receipt = _call("agent_prompted", "agent", "prompt", name, prompt).get("agent")
     if not isinstance(receipt, dict) or not target.items() <= receipt.items():
         raise RuntimeError("Empfänger unklar. Vor erneuter Übermittlung die Herdr-Sitzung prüfen.")
@@ -206,6 +215,16 @@ def inspect(s):
         raise RuntimeError("Herdr-Terminal erforderlich.")
     if not s.get("submitted") or not re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", s["name"]):
         raise RuntimeError("Unbestätigte Sitzung. Pane prüfen.")
+    if s.get("runner"):
+        folder = Path(s["runner"])
+        if (
+            folder.name != "session-" + s["name"]
+            or not folder.is_dir()
+            or folder.resolve() != folder
+            or not (folder / "bereit.json").is_file()
+            or any((folder / f).exists() for f in ("beendet", "stopp"))
+        ):
+            raise RuntimeError("Geschützter Prozess nicht mehr bereit. Sitzung prüfen.")
     info = _call("agent_info", "agent", "get", s["name"]).get("agent")
     if not _matches(s, info):
         raise RuntimeError("Name, CLI, Pane oder Terminal stimmt nicht mehr. Keine Übermittlung.")
@@ -227,25 +246,26 @@ def follow(s, prompt, *, working=False):
         raise RuntimeError("Empfang nicht bestätigt. Vor Wiederholung prüfen.")
 
 
+def terminal_text(s, lines):
+    """The CLI prints terminal text. Check the named agent on both sides of the pane read."""
+    if not ready(inspect(s)):
+        return ""
+    text = _call(
+        "text", "agent", "read", s["pane"], "--source", "recent-unwrapped", "--lines", str(lines), "--format", "text"
+    )
+    if not isinstance(text, str) or not ready(inspect(s)):
+        raise RuntimeError("Sitzungswechsel während der Rückmeldung.")
+    return protocol_lines.reconcile(s, text)
+
+
 def report(s):
     """Only take a complete, channel-specific marker from the current idle terminal."""
-    if not ready(inspect(s)):
-        return None
-    data = _call(
-        "pane_read", "agent", "read", s["name"], "--source", "recent-unwrapped", "--lines", "100", "--format", "text"
-    ).get("read")
-    if (
-        not isinstance(data, dict)
-        or data.get("pane_id") != s["pane"]
-        or not isinstance(data.get("text"), str)
-        or not ready(inspect(s))
-    ):
-        raise RuntimeError("Sitzungswechsel während der Rückmeldung.")
+    text = terminal_text(s, 100)
     found = re.findall(
         r"(?m)^[ \t│•●]*HF_OUT "
         + re.escape(s["channel"])
         + r" (FRAGE|HANDOFF|FERTIG) ([^\r\n]{1,1800}?) HF_ENDE[ \t│]*$",
-        data["text"],
+        text,
     )
     if len(found) > 1:
         raise RuntimeError("Mehrdeutige Abschlussmeldung.")

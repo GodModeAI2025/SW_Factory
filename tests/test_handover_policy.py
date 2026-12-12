@@ -15,8 +15,10 @@ class HandoverPolicy(DeskBase):
         key, _ = self.worker()
         self.run_hf("abmelden", key, "--beendet")
         s = self.run_hf("sitzung", key, "--uebernehmen", "codex", "--bestaetigt")["session"]
-        self.assertIn("GIT_AUTHOR_NAME=A", self.panes[-1])
-        self.assertIn("GIT_COMMITTER_EMAIL=a@example.invalid", self.panes[-1])
+        spec = json.loads((Path(s["runner"]) / "start.json").read_text())
+        self.assertEqual(spec["identity"], {"author": "A", "email": "a@example.invalid"})
+        self.assertEqual(s["home"], str(Path(s["runner"]) / "home"))
+        self.assertTrue((Path(s["home"]) / ".agents/skills/hf-entwicklung/SKILL.md").is_file())
         self.agent[s["name"]].update(tokens={"input_tokens": "321", "garbage": "private value"}, agent_status="done")
         self.outputs[s["name"]] = f"HF_OUT {s['channel']} HANDOFF Prüfen HF_ENDE"
         self.run_hf("leitstand", "--einmal")

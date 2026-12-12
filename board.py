@@ -1,7 +1,6 @@
 """Zustände pro Auftrag und Überprüfung der reservierten Lanes."""
 
 import json
-import os
 import re
 import secrets
 import subprocess as sp
@@ -11,6 +10,8 @@ from pathlib import Path
 import capacity
 import clone_guard
 import ledger
+import process_guard
+import project_journal as journal
 import project_profiles as profiles
 from jobs import (
     ID,
@@ -57,9 +58,12 @@ class Board:
             require(not p, "Den Auftrag über den Hauptordner öffnen.")
         return p
 
+    def workspace(self, t):
+        return journal.location(self.main, t) if self.main else self.home
+
     def checked(self, t, initial=False):
         profile = self.profile(t)
-        c = clone_guard.check(self.home, t)
+        c = clone_guard.check(self.workspace(t), t, managed=bool(self.main))
         if profile:
             if initial:
                 profiles.configure(c, profile)
@@ -73,7 +77,9 @@ class Board:
 
     def get(self, key):
         file = self.path(key)
-        require(file.is_file(), "Auftrag unbekannt.")
+        require(file.is_file() and not file.is_symlink(), "Auftrag unbekannt.")
+        if self.main:
+            return journal.load(self.main, file)
         t = json.loads(file.read_text(encoding="utf-8"))
         require(t["id"] == key and not file.is_symlink(), "Kartei und Auftragskennung passen nicht zusammen.")
         return t
@@ -85,8 +91,9 @@ class Board:
         t["events"].append({"at": now(), "action": action, "status": t["status"]})
         file = self.path(t["id"])
         if self.main:
-            ledger.record(self.main, t, action)
-        ledger.write(file, ledger.text(t))
+            journal.save(self.main, self.profile(t), t["id"] + " · " + action, t)
+        else:
+            ledger.write(file, ledger.text(t))
         return t
 
     def add(self, source, title, goal, files, issue=None, resources=None):
@@ -98,6 +105,7 @@ class Board:
             t = fresh(key, repo, head(repo), title, goal, files)
             t["resources"] = resource_names(resources or [])
             if profile:
+                journal.validate_scope(t)
                 t["profile"] = profile
             if issue:
                 require(
@@ -112,7 +120,9 @@ class Board:
     def admit(self, t=None):
         busy = [x for x in self.all() if (x["status"] == "AKTIV" or x["session"]) and (t is None or t["id"] != x["id"])]
         if t:
-            self.profile(t)
+            profile = self.profile(t)
+            if profile:
+                journal.check(self.main, profile)
             require(head(t["repo"]) == t["base"], "Projektbasis geändert. Auftrag neu planen.")
             require(len(busy) < SLOTS, "Beide Arbeitsplätze sind belegt.")
             if t["clone"]:
@@ -129,12 +139,10 @@ class Board:
 
     def start(self, t):
         require(t["status"] == "BEREIT", "Nur ein bereiter Auftrag kann starten.")
-        self.profile(t)
-        require(head(t["repo"]) == t["base"], "Projektbasis geändert. Auftrag neu planen.")
         with lock(self.home / "slots.lock"):
             self.admit(t)
             if not t["clone"]:
-                dest = self.home / t["id"]
+                dest = clone_guard.destination(self.workspace(t), t, bool(self.main), create=True)
                 checkout(Path(t["repo"]), dest, t["base"], t["id"])
                 t["clone"] = str(dest)
                 self.checked(t, initial=True)
@@ -162,11 +170,14 @@ class Board:
         with lock(self.home / "slots.lock"):
             self.admit(t)
         rev = verify(self, t)
-        with tempfile.TemporaryDirectory(prefix="hf-test-", dir=self.home if self.main else None) as tmp:
+        with tempfile.TemporaryDirectory(prefix="hf-test-", dir=self.workspace(t) if self.main else None) as tmp:
             check = Path(tmp) / "check"
             checkout(Path(t["clone"]), check, rev, t["id"])
-            env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-            run = sp.run(cmd, cwd=check, env=env, stdin=sp.DEVNULL, stdout=sp.PIPE, stderr=sp.STDOUT, timeout=900)
+            if self.main:
+                run = process_guard.test_run(cmd, check)
+            else:
+                env = ledger.local_env()
+                run = sp.run(cmd, cwd=check, env=env, stdin=sp.DEVNULL, stdout=sp.PIPE, stderr=sp.STDOUT, timeout=900)
             log = run.stdout.decode("utf-8", "replace")
             if run.returncode:
                 self.save(t, "Test fehlgeschlagen")
@@ -238,6 +249,8 @@ class Board:
         t = fresh(info["id"], repo, info["base"], info["title"], info["goal"], info["scope"])
         require(t["base"] == head(repo), "Lokales Projekt hat eine andere Basis.")
         if profile:
+            journal.validate_scope(t)
+            journal.check(self.main, profile)
             require(info.get("project") == {k: profile[k] for k in ("name", "origin")}, "Falsches Zielprojekt.")
             t["profile"] = profile
         else:
@@ -267,7 +280,7 @@ class Board:
                 t.update(pending=item, status="WARTET")
         with lock(self.home / (t["id"] + ".lock")):
             require(not self.path(t["id"]).exists(), "Auftrag bereits vorhanden.")
-            dest = self.home / t["id"]
+            dest = clone_guard.destination(self.workspace(t), t, bool(self.main), create=True)
             actual = transfer.import_ticket(src, dest)
             require(actual == info, "Übergabe während des Imports verändert.")
             t.update(clone=str(dest), imported_head=head(dest))

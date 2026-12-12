@@ -221,8 +221,8 @@ else:
             "--",
             sys.executable,
             "-c",
-            "import os; assert 'GIT_DIR' not in os.environ",
-            env=dict(os.environ, GIT_DIR=str(self.src / ".git")),
+            "import os; assert not {'GIT_DIR','HF_ANTHROPIC_API_KEY'} & os.environ.keys()",
+            env=dict(os.environ, GIT_DIR=str(self.src / ".git"), HF_ANTHROPIC_API_KEY="fixture"),
         )
 
     def test_retest_after_head_change_invalidates_prior_review(self):

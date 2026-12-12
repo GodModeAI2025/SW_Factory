@@ -20,7 +20,7 @@ def rules(root):
             raise ValueError(f"Unklarer Status in {path.name}.")
         if status[0] == "Angenommen":
             accepted.append(raw)
-    if not {"0000", "0001", "0002"} <= ids or len(accepted) < 2:
+    if not {"0000", "0001", "0002", "0003", "0004"} <= ids or len(accepted) < 3:
         raise ValueError("Verbindliche ADRs oder Vorlage fehlen.")
     return "\n".join(accepted)
 

@@ -1,65 +1,87 @@
-# Übergabe und Anbieterwechsel
+# Wie eine andere Sitzung übernimmt
 
-## Weiterarbeiten in derselben Factory
+Ein Handoff beantwortet drei Fragen. Was ist erledigt? Welche Entscheidung oder Prüfung fehlt? Wo liegt der letzte Arbeitsstand? Für die technischen Daten braucht der Leitstand keine Antwort des Modells. Die fachliche Einschätzung kann nur die Person oder Sitzung liefern, die den Auftrag bearbeitet hat.
 
-Der Leitstand überwacht aktive Sitzungen. Er unterscheidet den Zustand der Herdr-Pane, messbaren Tokenverbrauch, die Auslastung eines Kontextfensters und das Kontingent des momentan angemeldeten Codex-Kontos. Ein unbekannter Wert bleibt unbekannt. Die Laufzeit ist die Zeit seit der lokalen Reservierung.
+## Was beobachtet der Leitstand?
 
-| Befehl | Nutzen |
+| Im Hauptordner | Ergebnis |
 |---|---|
-| `./hf statistik` | Aktive Leitungen und Arbeiter mit Rolle, CLI, Modellwahl und Pane |
-| `./hf statistik --projekt App-A --verlauf` | Zusätzlich beendete Arbeitersitzungen des Projekts mit zuletzt verfügbaren Zählern |
-| `./hf statistik --codex-abo` | Bei aktiven Codex-Sitzungen zusätzlich das aktuelle ChatGPT-Kontingent und bei bekannter Thread-ID verfügbare Schätzungen |
-| `./hf handoff "$ID"` | Technischen Zwischenstand sofort lokal sichern |
-| `./hf handoff "$ID" --notiz "Testfall für leere Namen fehlt"` | Gesicherten Stand um eine fachliche Notiz ergänzen |
-| `./hf handoff "$ID" --anfordern --bestaetigt` | Nach der Sicherung zusätzlich den Arbeiter um eine abschließende Übergabe bitten |
+| `./hf statistik` | Laufende Leitungen und Arbeiter, Rolle, CLI, Modell, Pane, Minuten seit Reservierung und vorhandene Messwerte |
+| `./hf statistik --projekt Produkt --verlauf` | Zusätzlich beendete Arbeitersitzungen des Projekts mit zuletzt verfügbaren Zählern |
+| `./hf statistik --codex-abo` | Bei aktivem Codex eine getrennte Auskunft zum angemeldeten Konto des Leitstands, soweit verfügbar |
+| `./hf melden "$ID" --bestaetigt` | Schickt den aktuellen Auftragsstand einschließlich verfügbarer Zähler an die laufende Meta. Modellkosten möglich. |
 
-Schon bei Reservierung einer Arbeitersitzung entsteht `Handoffs/HF-XXXXXXXX.md`. Dort stehen Ziel, Rolle, Commit, geänderte Dateien, offener Arbeitsstand, letzte Entscheidung, Rückmeldung und fachliche Historie. Die Factory hält ungesicherte Änderungen im selben Arbeitsklon und vergleicht bei der Übernahme ihren Fingerabdruck. Der Handoff enthält keine Kopie dieser Änderungen. Ein Kontrollpunkt ist keine Garantie, dass gerade geschriebene Dateien konsistent sind.
+Die Modellvermittlung zählt pro Sitzung Anfragen sowie vom Anbieter gemeldete Eingabe-, Ausgabe-, Cache- und gegebenenfalls Reasoning-Tokens. Der Zähler kann auch Nebenaufrufe der CLI enthalten. Er speichert dafür keine Gesprächsinhalte. Herdr liefert den Prozesszustand und eventuell weitere Zähler. Fehlende Werte bleiben unbekannt. Die aktive Projektleitung erhält nur Messwerte für ihr Projekt. Bei einer fachlichen Änderung, einem Abschluss oder einer Warnung gehen die aktuellen Zahlen mit. Ein neuer Tokenwert allein erzeugt keine weitere Nachricht an ein Modell.
 
-### Wann fordert der Leitstand einen Wechsel an?
+Ein HTTP-Status 429 oder gemeldete Restwerte können auf ein knappes **API-Ratenlimit** hinweisen. Das kann ein kurzes Zeitfenster betreffen. Wie viel Geld, Kontext oder Abo-Laufzeit noch verfügbar ist, lässt sich daraus nicht ableiten. Die optionale Abfrage über [Codex App Server](https://developers.openai.com/codex/app-server/) betrifft den Host. Dieser Login wird keiner geschützten API-Sitzung zugerechnet. Ein für das Konto gemeldeter Reset ist ein Unix-Zeitstempel. Andere Abonnements und ein künftiges Vertragsende können wir daraus nicht erkennen.
 
-- Die Vorgaben stehen in [betrieb.json](betrieb.json). Der Leitstand prüft standardmäßig nach jedem Durchlauf im Abstand von 30 Sekunden. Nach 20 Minuten, ab 85 Prozent gemeldetem Verbrauch eines gültigen Kontingentfensters oder ab 85 Prozent belegtem Kontext sichert er einen Zwischenstand. Beide Prozentgrößen haben verschiedene Quellen. Auch ohne messbare Quoten greift die Zeitgrenze.
-- Der normale Start mit `./hf` umfasst nach Bestätigung diese Aufsicht. Im expliziten Modus entspricht das `./hf leitstand --bestaetigt --anfordern --codex-abo`. Bei einem erreichbaren Arbeiter bittet er einmal je Sitzung um einen sicheren Haltepunkt. Bei gesperrtem oder unbekanntem Zustand sichert er nur technisch und meldet das Problem. Ein pauschaler Abo-Wechsel findet nicht statt.
-- Der Arbeiter meldet Ergebnis, Rückfrage oder Übergabe in einer im Sitzungsbrief gekennzeichneten Zeile. Die Factory akzeptiert sie nur bei passendem Empfänger und ruhender, bereiter Sitzung. So können auch lesende Arbeiter einen Handoff liefern. Ein aktiver, unbekannter oder mehrdeutiger Zustand gibt keine Schreib-Lane zur Übernahme frei.
-- Nach einem abrupten Abbruch die Pane kontrollieren. Erst nach tatsächlichem Stillstand mit `./hf abmelden "$ID" --beendet --notiz "Letzter sicherer Stand …"` abschließen. Hat sich danach die Arbeitskopie geändert, zuerst prüfen und einen neuen Zwischenstand mit `./hf handoff "$ID"` festhalten. Generierte Handoff-Dateien nicht von Hand bearbeiten.
+## Wann wird gesichert?
 
-### Ersatzmodell auswählen
+1. Schon bei der Reservierung einer Arbeitersitzung entstehen der technische Stand und `Produkt/factory/Handoffs/HF-XXXXXXXX.md`. Im selben lokalen Zweig `factory/stand` liegt der Auftragsverlauf unter `Auftraege/`.
+2. Der laufende Leitstand prüft standardmäßig nach jedem Durchlauf im Abstand von 30 Sekunden. Nach 20 Minuten, bei einem gemeldeten API-Verbrauch ab 85 Prozent eines bekannten Limitfensters oder ab 85 Prozent belegtem Kontext sichert er einen Zwischenstand. Beide Prozentangaben haben eigene Quellen. Die Zeitgrenze gilt auch ohne Zähler. Vorgaben stehen in [betrieb.json](betrieb.json).
+3. Der bestätigte Start mit `./hf` entspricht `./hf leitstand --bestaetigt --anfordern`. Der Leitstand bittet erreichbare Arbeiter bei einer Warnung höchstens einmal je Sitzung um eine fachliche Übergabe. Ohne `--anfordern` wird nur technisch gesichert. Eine blockierte oder unbekannte Sitzung bleibt reserviert.
+4. Eine eindeutige Rückmeldung enthält Ergebnis, Frage oder nächsten Schritt. Der Leitstand prüft die Herdr-Zuordnung, beendet den zugehörigen geschützten Prozess und sichert den Abschluss. Eine Frage setzt den Auftrag auf `WARTET` und gibt die Lane frei. Nach `HANDOFF` oder `FERTIG` kann ein weiterhin aktiver Auftrag seine Lane behalten.
 
-Setze nur Modell-IDs ein, die du selbst in OpenCode eingerichtet und geprüft hast. Der Name „lokal“ ist deine Zuordnung. Prüfe den tatsächlichen Endpunkt und dessen Datenverarbeitung. Der Aufruf installiert keinen Modellserver und wechselt keinen Login.
+Die Datei enthält Ziel, Rolle, Modell, letzten Commit, geänderte Dateinamen, Rückmeldung und offene Punkte. Ungesicherte Quelldateien bleiben im privaten Arbeitsklon. Ein laufender Schreibvorgang kann den Zwischenstand überholen. Bei der Übernahme werden Commit, Dateiliste, Rolle und bei offener Arbeit der Fingerabdruck erneut verglichen. Ignorierte lokale Dateien sind keine verlässliche Übergabe.
+
+### Wie bleibt eine Meldung trotz Zeilenumbruch eindeutig?
+
+OpenCode kann rechts eine Statusspalte anzeigen. Die Modellvermittlung kann dafür im privaten Sitzungsordner genau eine vollständige Protokollzeile aus der fertigen Antwort speichern. Der Leitstand gleicht diese Zeile mit der sichtbaren Rückmeldung der gebundenen Herdr-Pane ab. Er übernimmt nur den vollständigen Inhalt ohne die Statusspalte. Diese Abgleichdatei ist kein Gesprächsarchiv und löst allein keinen Schritt aus. Die Programme selbst können im privaten Sitzungsprofil eigene Verläufe ablegen. Schütze den Arbeitsrechner und seine Backups entsprechend.
+
+## Vor einem geplanten Wechsel
+
+Verwende die echte Auftragskennung. Die Befehle mit und ohne Anforderung sind Alternativen.
 
 ```sh
-./hf ersatz --lokal "$LOKALE_MODELL_ID" --openai "$OPENAI_MODELL_ID"
-./hf sitzung "$ID" --uebernehmen lokal --bestaetigt
+ID=HF-0123ABCD
+./hf handoff "$ID" --notiz "Die Ausgabe stimmt. Der Test für leere Namen fehlt."
+./hf handoff "$ID" --anfordern --bestaetigt
+./hf zeige "$ID"
 ```
 
-Wähle genau einen Weg. Für OpenAI über OpenCode verwende `--uebernehmen openai` mit einer ID in der Form `openai/Modell`. Für die Codex-CLI genügt `--uebernehmen codex`. Ohne explizite Vorgabe durch `./hf ersatz --codex "$CODEX_MODELL"` gilt die Codex-Kontovorgabe. Abrechnung und Freischaltung können je Anbieter unterschiedlich sein. Eine Auswahl garantiert kein zweites Abonnement.
+Warte auf die Abschlussmeldung. Wenn die CLI schon abgebrochen ist, prüfe die Pane und den Arbeitsstand. Verwende nur nach tatsächlicher Klärung `./hf abmelden "$ID" --beendet --notiz "Letzten erfolgreichen Schritt beschreiben"`. Ein ungeklärtes Prozessende verhindert die Freigabe. Geänderte Übergabedateien oder ein abweichender Klon stoppen die Übernahme. Prüfe jede Abweichung. Ein neuer manueller Handoff sichert den dann vorliegenden Zustand.
 
-Die Rolle bleibt erhalten. Der neue Brief trägt die ursprüngliche Aufgabe, aktuelle Grenzen und den letzten Zwischenstand. Ältere Hinweise und Entscheidungen erhalten zusammen bis zu 12.000 UTF-8-Bytes. Bei Auslassungen verweist der Brief auf die vollständige Kartei. Vor der Übernahme müssen die bisherige Beauftragung beendet, die Dateien unverändert und die Lastprüfung erfolgreich sein. Eine Rückfrage benötigt zuerst eine Antwort und eine erneute Reservierung.
+### Wohin wechseln?
 
-Ein Entwickler mit Codex erhält beim ausdrücklichen Wechsel `workspace-write` und `on-request` im bisherigen Arbeitsklon. Der Brief enthält die ausgewählten Regeln und den Pfad zur separaten Skill-Kopie. Sie wird hier nicht in den bestehenden Arbeitsklon eingepflanzt. Die übrigen Codex-Rollen laufen in eigenen, lesenden Prüfklonen mit nativen Skills. OpenCode verwendet bei Übernahme der Entwicklung build, sonst plan in einem separaten Klon. Der Planmodus ist keine Betriebssystem-Sandbox. Die reguläre Rollenzuordnung bleibt unverändert.
-
-### Herkunft der Messwerte
-
-Herdr liefert den Prozesszustand und je nach Agent optionale Felder. Bei eindeutiger Sitzungs-ID und passendem Verzeichnis kann die Factory aus dem lokalen OpenCode-Sitzungseintrag ausschließlich numerische Verbrauchsspalten lesen. Bei geändertem Schema oder fehlender Bindung entfällt diese Quelle. Der Wert cost ist ein gemeldeter Kostenwert und kein Kontostand. Die Factory exportiert dafür keine Chatverläufe.
-
-Die optionale Codex-Abfrage verwendet die lesenden App-Server-Methoden `account/rateLimits/read` und bei passender Thread-ID `account/usage/read`. Die Zahlen beziehen sich auf das aktuelle Konto der aufrufenden Umgebung. Die am weitesten ausgeschöpfte gültige Frist ist ausschlaggebend. reset ist, falls vorhanden, ein Unix-Zeitstempel. API-Guthaben und Kontingente anderer Anbieter werden daraus nicht berechnet. Es wird kein Guthaben zum Zurücksetzen verbraucht.
-
-## Einen Auftrag auf einem zweiten Rechner fortsetzen
-
-1. Stelle auf dem Zielrechner die Factory bereit. Registriere denselben direkten Projektordner. Ausgangscommit und gespeichertes Remote-Ziel müssen übereinstimmen. Die am Ziel registrierte Person darf eine andere sein. Für rein lokale Projekte zählen Projektname und Ausgangscommit.
-2. Warte auf einen eindeutigen Abschluss oder bestätige das tatsächliche Ende einer unterbrochenen Sitzung. Sichere gewünschte Änderungen im Auftragsklon als lokalen Commit. Pausiere einen aktiven Auftrag mit `./hf pause "$ID"`. Eine offene Frage kann offen bleiben. Für den Export muss der Arbeitsklon bereits existieren.
-3. Ersetze die Beispiel-ID und wähle einen neuen Ordner außerhalb der Projekte. Das Elternverzeichnis muss existieren.
+Die folgenden Variablen stehen für gültige Modell-IDs. Konfiguriere nur die gewünschten Wege. `HF_LOKAL_PORT` bezeichnet einen schon bereitgestellten, vertrauenswürdigen Dienst an `127.0.0.1` mit `/v1/chat/completions`. Der Betreiber muss selbst sicherstellen, dass dieser Dienst lokal rechnet und nicht weiterleitet.
 
 ```sh
-./hf export HF-7A09C234 ./Uebergabe
+./hf ersatz --lokal "local/$LOKALE_MODELL_ID"
+./hf ersatz --openai "openai/$OPENAI_MODELL_ID"
+./hf ersatz --codex "$CODEX_MODELL_ID"
 ```
 
-4. Kopiere den vollständigen Ordner geschützt zum Zielrechner. Nutze das Beispiel im dortigen Hauptordner mit dem richtigen Projektnamen.
+| Gewünschte Übernahme | Befehl für genau eine neue Sitzung |
+|---|---|
+| OpenCode mit lokalem Modell | `./hf sitzung "$ID" --uebernehmen lokal --bestaetigt` |
+| OpenCode über die OpenAI-API | `./hf sitzung "$ID" --uebernehmen openai --bestaetigt` |
+| Codex über die OpenAI-API | `./hf sitzung "$ID" --uebernehmen codex --bestaetigt` |
+
+Codex und OpenCode mit OpenAI nutzen hier denselben konfigurierten API-Zugang. Ein Wechsel der CLI allein schafft kein zusätzliches Kontingent. Die Factory überträgt kein persönliches Abonnement, kopiert keine Login-Daten und wechselt nie automatisch zu einem kostenpflichtigen Anbieter. Ist ein Limit schon erreicht, bleibt die technische Sicherung nutzbar, auch wenn keine letzte Modellantwort mehr kommt.
+
+Die Rolle bleibt gleich. Nach einer Frage erst antworten und den Auftrag erneut starten. Für eine Übernahme braucht es eine abgeschlossene Arbeitersitzung, die passende Übergabe sowie eine erfolgreiche Last- und Kollisionsprüfung. Die Entwicklung arbeitet im selben Klon weiter. Alle anderen Rollen erhalten eine frische Lesekopie. Das Sitzungsprofil ist immer neu. Die Entscheidung ändert die Standardrolle und das reguläre Modell für den nächsten Auftrag nicht.
+
+Ein Wechsel zu Codex in der Entwicklung nutzt `workspace-write` und die Skills in `$HOME/.agents/skills/`. Prüfrollen arbeiten mit `read-only` und Skills im jeweiligen Prüfklon. Codex läuft mit `--no-daemon`, `--ask-for-approval never` und eingeschränktem Ordnerzugriff. OpenCode nutzt `build` für Entwicklung und `plan` für lesende Rollen. Die äußere Prozessgrenze gilt unabhängig davon.
+
+Der nächste Brief enthält die Aufgabe, Regeln, Dateien, Grenzen und den letzten Handoff. Ältere Hinweise und Entscheidungen erhalten zusammen bis zu 12.000 UTF-8-Bytes. Bei Auslassungen kann der Leitstand gezielt mit `./hf zeige "$ID"` nachsehen.
+
+## Mit Code auf einen zweiten Rechner wechseln
+
+1. Stelle auf beiden Rechnern dieselbe Factory-Version bereit. Am Ziel denselben direkten Projektordner registrieren. Ausgangscommit, Projektname und gespeichertes Remote-Ziel müssen passen. Bei rein lokalen Projekten zählen Name und Ausgangscommit. Die neue Git-Identität darf abweichen.
+2. Beende die Arbeitersitzung. Sichere gewünschte Änderungen eines aktiven Auftrags mit `./hf festhalten "$ID" "Stand vor Übergabe"`. Ein schon sauberer Klon braucht keinen weiteren Commit. Pausiere einen aktiven Auftrag mit `./hf pause "$ID"`. Eine offene Frage kann offen bleiben.
+3. Exportiere den sauberen Arbeitsklon in einen neuen Ordner und übertrage diesen geschützt.
 
 ```sh
-./hf import ./Uebergabe App-A
+./hf export "$ID" ./Uebergabe
+```
+
+4. Importiere im Hauptordner des Ziels. Ersetze `Produkt` durch den tatsächlichen Projektnamen.
+
+```sh
+./hf import ./Uebergabe Produkt
 ./hf liste
 ```
 
-Die Übernahme prüft Hashwerte, Git-Objekte und Abstammung. Eine offene Frage bleibt offen. Sonst beginnt der Auftrag wieder in BEREIT. Offene Nacharbeit und Sitzungsnotizen bleiben erhalten. Die ursprüngliche Issue-URL bleibt gebunden. Der Leitstand kann bei passendem Profil die verknüpfte Diskussion wieder beobachten. Der Text des ursprünglichen GitHub-Issues, Anmeldungen, Sendeverbindungen und Freigaben werden nicht übertragen. Eine offene Frage kannst du lokal beantworten oder bewusst wieder mit GitHub verbinden. Bei einem neuen Absender prüfe zuvor, ob die Frage bereits veröffentlicht wurde.
+Die Übernahme prüft Hashwerte, Git-Objekte und Abstammung. Eine offene Frage bleibt offen. Sonst beginnt der Auftrag wieder in `BEREIT`. Frühere Autoren bleiben erhalten. Für neue Commits gilt die Identität des Zielprojekts. Nacharbeit und fachliche Notizen bleiben erhalten. Freigaben, laufende Sitzungen, Rohtext des ursprünglichen Issues und GitHub-Sendeverbindungen werden nicht übertragen. Eine übertragene Issue-URL kann beim nächsten Leitstandslauf wieder beobachtet werden. Offene Fragen beantwortest du lokal oder verbindest sie ausdrücklich erneut mit GitHub.
 
-**Nur eigene, vertrauenswürdige Pakete verwenden.** Die Übergabe enthält `ticket.json` und `history.bundle` mit der von HEAD erreichbaren Git-Historie, einschließlich früher gelöschter Dateien. Sie ist unverschlüsselt. Prüfsummen erkennen Übertragungsfehler, bestätigen aber keinen Absender. Ignorierte Dateien, andere Branches, externe LFS-Inhalte und Submodul-Repositories sind nicht Teil des Bundles. Die zentrale Skill-Bibliothek ist je Hauptordner separat zu pflegen. Arbeite nach der Übergabe nur auf einem Rechner weiter. Es gibt keine rechnerübergreifende Sperre.
+**Verwende nur vertrauenswürdige Pakete.** Die unverschlüsselte Übergabe enthält `ticket.json` und `history.bundle` mit der von HEAD erreichbaren Git-Historie einschließlich früher gelöschter Dateien. Prüfsummen erkennen Übertragungsfehler. Sie bestätigen den Absender nicht. Ignorierte Dateien, andere Branches, externe LFS-Inhalte und Submodul-Repositories sind nicht Teil des Bundles. Die zentrale Skill-Bibliothek ist je Hauptordner separat zu pflegen. Arbeite nach der Übergabe nur auf einem Rechner weiter. Es gibt keine rechnerübergreifende Sperre.

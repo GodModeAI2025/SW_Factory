@@ -127,6 +127,16 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual((dest / "SKILL.md").read_text(), "original")
         self.assertEqual(list(dest.parent.iterdir()), [dest])
 
+    def test_local_replacement_never_accepts_a_cloud_provider_or_endpoint(self):
+        for value in ["anthropic/claude-opus-xyz", "openai/my-model", "example/test", "local/x/y", "local/x@y/z"]:
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.lib.replacements(self.source, lokal=value)
+        for provider in ("local", "lokal", "ollama"):
+            value = provider + "/test:12b"
+            self.assertEqual(self.lib.replacements(self.source, lokal=value)["lokal"], value)
+        with self.assertRaises(ValueError):
+            self.lib.replacements(self.source, openai="openai/x/y")
+
     def test_duplicate_keys_in_rules_rejected(self):
         path = self.source / "rollen.json"
         path.write_text('{"rollen": {},' + path.read_text()[1:])

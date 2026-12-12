@@ -15,7 +15,9 @@ sys.dont_write_bytecode = True
 
 import control
 import ledger
+import project_journal as journal
 import project_profiles as profiles
+import proposals
 import skill_library as library
 import supervision
 import watch
@@ -43,7 +45,9 @@ HERE = Path(__file__).resolve().parent
 
 
 def doctor():
-    tools = {}
+    import session_runner
+
+    tools = session_runner.diagnosis()
     for program in ("git", "herdr", "opencode", "codex", "gh"):
         if not shutil.which(program):
             tools[program] = "nicht im Suchpfad"
@@ -102,10 +106,14 @@ def run(a):
         "delegieren",
         "melden",
         "leitstand",
+        "vorschlaege",
+        "freigeben",
+        "ablehnen",
         "statistik",
         "handoff",
         "ersatz",
         "sichern",
+        "journal",
         "projekte",
         "check",
         "projekt",
@@ -120,6 +128,10 @@ def run(a):
     own = control.check_caller(b, a) if b else None
     if op in ("meta", "orchestrator"):
         return control.lead(b, getattr(a, "projekt", None), confirm=a.bestaetigt, end=a.beendet)
+    if op == "vorschlaege":
+        return proposals.pending(b)
+    if op in ("freigeben", "ablehnen"):
+        return proposals.approve(b, a.code, op == "freigeben")
     if op == "leitstand":
         return watch.desk(b, a)
     if op == "statistik":
@@ -130,20 +142,26 @@ def run(a):
             for path in sorted(ledger.safe(main, ".herdr-factory/projekte").glob("*.json"))
             if not own or path.stem == own
         ]
+    if op == "journal":
+        return journal.check(main, profiles.load(main, a.projekt), a.wiederherstellen)
+    if op == "sichern" and a.projekt:
+        return journal.save(main, profiles.load(main, a.projekt), "Projektleitung aktualisiert")
     if op == "projekt":
-        require(not (a.wechsel and a.neu), "Wechsel und Neuanlage sind getrennt.")
+        require(not (a.wechsel and (a.neu or a.journal_uebernehmen)), "Wechsel und Neuanlage sind getrennt.")
         if a.wechsel:
             profile = profiles.change(main, a.name, a.autor, a.email, a.github, a.lokal, b)
         else:
-            profile = profiles.register(main, a.name, a.autor, a.email, a.github, local=a.lokal, create=a.neu)
-        ledger.definition(main, profile, create=True)
+            with lock(b.home / "profile.lock"):
+                profile = profiles.register(
+                    main, a.name, a.autor, a.email, a.github, local=a.lokal, create=a.neu, adopt=a.journal_uebernehmen
+                )
         return profile
     if op == "ersatz":
         models = library.replacements(library.DEFAULT, a.lokal, a.openai, a.codex)
         ledger.commit(main, ["00-Skills/rollen.json"], "Ersatzmodelle eingerichtet")
         return models
     if op == "modelle":
-        models = library.models(library.DEFAULT, a.opus, a.sonnet)
+        models = library.models(library.DEFAULT, a.opus, a.sonnet, a.codex)
         ledger.commit(main, ["00-Skills/rollen.json"], "Modelle eingerichtet")
         return models
     if op in ("rollen", "skills", "sichern"):
@@ -172,7 +190,11 @@ def run(a):
         return scan(a.ordner)
     if not b:
         target = Path(a.state or HERE / "Zustand").resolve()
-        require(target.parent.name != ".herdr-factory", "Verwaltete Aufträge über hf öffnen.")
+        require(
+            target.parent.name != ".herdr-factory"
+            and not (target.name == "herdr-factory" and target.parent.name == ".git"),
+            "Verwaltete Aufträge über hf öffnen.",
+        )
         b = Board(target)
     if op == "check":
         with lock(b.home / "slots.lock"):
@@ -205,10 +227,14 @@ def run(a):
         return b.restore(a.quelle, a.projekt)
     if op == "wache":
         require(a.intervall >= 15, "Mindestens 15 Sekunden Abstand.")
+        import github_reads
+
+        if a.einmal:
+            return poll(b)
+        window = github_reads.Window()
         while True:
-            result = poll(b)
-            if a.einmal:
-                return result
+            with window.cycle():
+                result = poll(b)
             print(now(), json.dumps(result, ensure_ascii=False), flush=True)
             time.sleep(a.intervall)
     key = a.key.split("-Q")[0] if op in ("antwort", "senden") else a.key
@@ -246,6 +272,8 @@ def run(a):
             return b.answer(t, a.key, a.text)
         if op == "senden":
             return send(b, t, a)
+        if op == "festhalten":
+            return control.commit_job(b, t, a.text)
         if op == "test":
             return b.test(t, a.befehl)
         if op == "urteil":

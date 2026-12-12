@@ -52,10 +52,15 @@ def valid_models(mapping):
             )
 
 
-def models(folder, opus, sonnet):
+def models(folder, opus, sonnet, codex=None):
     cfg = read_config(folder)
     cfg["modelle"] = dict(opus=opus, sonnet=sonnet)
     valid_models(cfg["modelle"])
+    if codex is not None:
+        validate_replacement("codex", codex)
+        for role in ("tester", "reviewer"):
+            cfg["rollen"][role]["modell"] = codex
+        cfg["ersatz"]["codex"] = codex
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=folder, delete=False) as out:
         json.dump(cfg, out, ensure_ascii=False, indent=2)
         out.write("\n")
@@ -160,6 +165,10 @@ def stage(plan, target):
     require(not parent.is_symlink() and not base.is_symlink(), "Verlinktes Skill-Ziel.")
     for name in plan["skills"]:
         require(not (base / name).exists() and not (base / name).is_symlink(), f"Skill existiert bereits: {name}")
+    if plan["kind"] == "opencode":
+        # OpenCode attempts to initialize this file. Keep the skill snapshot read-only.
+        with (target / ".gitignore").open("x", encoding="utf-8") as file:
+            file.write("*\n")
     for name, files in plan["snapshot"].items():
         dest = base / name
         dest.mkdir(parents=True, mode=0o700)
@@ -193,15 +202,13 @@ def replacements(folder, lokal=None, openai=None, codex=None):
 
 
 def validate_replacement(key, value):
-    if key == "codex":
-        require(value is None or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:+-]*", value), "Ungültiges Codex-Modell.")
-    else:
-        require(
-            isinstance(value, str)
-            and re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*/[a-zA-Z0-9_][a-zA-Z0-9_.:/@+-]*", value)
-            and (value.startswith("openai/") if key == "openai" else not value.startswith("openai/")),
-            "Ersatzmodell fehlt oder passt nicht. Erst ./hf ersatz einrichten.",
-        )
+    prefixes = {"codex": "", "lokal": r"(?:local|lokal|ollama)/", "openai": "openai/"}
+    require(
+        key in prefixes
+        and isinstance(value, str)
+        and re.fullmatch(prefixes[key] + r"[a-zA-Z0-9][a-zA-Z0-9._:+@-]{0,150}", value),
+        "Ersatzmodell fehlt oder passt nicht. Erst ./hf ersatz einrichten.",
+    )
 
 
 def takeover(plan, provider):

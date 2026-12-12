@@ -4,21 +4,39 @@ import re
 from pathlib import Path
 
 
-def check(home: Path, t: dict) -> Path:
+def destination(home, t, managed=False, create=False):
+    from ledger import safe
+
+    root = home.resolve(strict=True)
+    if not managed:
+        return root / t["id"]
+    folder = safe(root, t["id"])
+    if create:
+        folder.mkdir(mode=0o700, exist_ok=True)
+    return safe(root, t["id"] + "/" + Path(t["repo"]).name)
+
+
+def check(home: Path, t: dict, *, managed=False) -> Path:
     """Liefert den geprüften Klon. Offene Arbeit ist beim Wiederaufnehmen zulässig."""
     from jobs import git, head, require, root
 
     key = t.get("id")
     require(isinstance(key, str) and re.fullmatch(r"HF-[0-9A-F]{8}", key), "Ungültige Auftragskennung.")
     try:
-        clone = home.resolve(strict=True) / key
+        clone = destination(home, t, managed)
         require(
             t.get("clone") == str(clone) and clone.is_dir() and not clone.is_symlink(),
             "Der Arbeitsklon fehlt oder gehört nicht zu dieser Kartei.",
         )
         source = root(t["repo"])
         require(
-            source == Path(t["repo"]) and not clone.is_relative_to(source) and not source.is_relative_to(clone),
+            source == Path(t["repo"])
+            and not source.is_relative_to(clone)
+            and (
+                home == source / ".git/herdr-factory" and home.resolve() == home
+                if managed
+                else not clone.is_relative_to(source)
+            ),
             "Quellprojekt und Arbeitsklon müssen getrennt sein.",
         )
         require(head(source) == t["base"], "Die Projektbasis hat sich geändert. Neu planen und testen.")

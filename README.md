@@ -1,136 +1,225 @@
 # Herdr Factory
 
-Du arbeitest in Herdr mit der **Meta im Hauptordner**. Auf dem Rechner läuft dazu ein sichtbarer Leitstand. Er fragt die gestarteten Sitzungen und die mit Aufträgen verbundenen GitHub-Issues ab. Projektleitungen und Arbeiter starten erst, wenn du sie brauchst.
+**Mehrere Git-Projekte über eine einzige Anlaufstelle in Herdr steuern.** Du gibst der Meta ein Ziel. Die zuständige Projektleitung plant den Auftrag. Der Leitstand zeigt dir die vorgeschlagenen Schritte, prüft freie Kapazität und ordnet die Rückfragen zu. Die Rollen für Entwicklung, Test und Review arbeiten in eigenen Kopien. Am Ende erhältst du einen geprüften lokalen Patch.
 
-[Konzept](KONZEPT.md) · [Meta](AGENTS.md) · [Rollen](00-Skills/rollen.json) · [Git-Regeln](01-ADRs/ADR-0001-git.md) · [ADR-Vorlage](01-ADRs/ADR-0000-vorlage.md) · [Konten und Issues](GITHUB.md) · [Übergabe](TRANSFER.md) · [Prüfprotokoll](PRUEFUNG.md) · [Recherche](QUELLEN.md)
+[Ausprobieren](#schnellstart) · [Ordner und CLI](#wo-startet-die-cli) · [Rollen](#rollen-modelle-und-skills) · [Arbeitsablauf](#ein-auftrag-vom-ziel-zum-patch) · [GitHub](GITHUB.md) · [Modellwechsel](TRANSFER.md) · [Prüfprotokoll](PRUEFUNG.md) · [Quellen](QUELLEN.md)
 
-## 1 · Ausprobieren und einrichten
+> **Interaktives Beispiel** · Öffne nach dem Klonen [docs/index.html](docs/index.html) lokal im Browser. Auf dem Mac geht das mit `open docs/index.html`. Ändere beide Projektnamen und wechsle zwischen den sechs Rollen. Du siehst jeweils den Startordner, das private HOME, die ausgewählten Skills und die Zugriffsgrenze. Das Beispiel läuft offline und liest keine Projekte aus.
 
-Auf dem Mac zeigt [Demo starten.command](Demo%20starten.command) einen abgeschlossenen lokalen Auftrag mit Rückfrage, Test, Übertragung und Patch. Die Demo nutzt echte lokale Git-Repositories und nachgestellte Modellarbeit. Sie verwendet keine Konten. Im Terminal funktioniert `./hf demo --wahl 1`.
+## Schnellstart
 
-**Öffne [Einrichten.command](Einrichten.command) oder rufe im Paketordner `./hf einrichten` auf.** Wähle den Ordner, in dem deine Projektordner direkt nebeneinander liegen. Mit Eingabe übernimmst du den Paketordner. Die Einrichtung legt ihr lokales Git, die Meta, die zentralen Skills, die ADRs und ihre Verwaltung an. Projekte bleiben in ihren eigenen Repositories.
-
-1. Wähle einen Hauptordner außerhalb fremder Git-Repositories. Bereits belegte Einrichtungsnamen werden nicht überschrieben. Nutze bei einer älteren Installation einen neuen Hauptordner. Kein automatischer Umbau einer bestehenden Kartei.
-2. Ermittle mit `opencode models` die verfügbaren Modell-IDs. Trage die vollständigen Angaben für Opus und Sonnet im Format Anbieter/Modell ein. Das jeweilige Modell muss im Modellteil die Familie nennen. Du kannst die Eingabe überspringen und später im Hauptordner nachholen. Ohne passende Freischaltung ist keine Modellsitzung möglich.
-3. Registriere je Projekt den direkten Ordnernamen, Git-Autor, E-Mail und gegebenenfalls den eigenen GitHub-Login. Ein leerer Projektname beendet die Eingabe. Trage niemals Schlüssel, Passwörter oder Zugriffstokens ein.
-4. Öffne eine normale Herdr-Pane im gewählten Hauptordner. Prüfe mit `./hf doctor`, `./hf rollen`, `./hf projekte` und `./hf check` die Umgebung. Starte dann mit **`./hf`** und bestätige den angezeigten Umfang.
-
-Herdr, OpenCode und Codex werden vorausgesetzt. Der Starter prüft Git und Python ab 3.10. Die Factory verwendet nur die Python-Standardbibliothek. GitHub benötigt zusätzlich eine angemeldete GitHub CLI. Auf macOS müssen vm_stat und iostat lesbar sein, auf Linux MemAvailable und /proc/pressure/io. Der lokale Ersatzweg setzt einen selbst eingerichteten, in OpenCode verfügbaren lokalen Anbieter voraus.
-
-## 2 · Bedienung von oben
-
-Beim normalen Start wechselt der Fokus zur Meta. Der Leitstand bleibt in der aufrufenden Pane aktiv. Die Startbestätigung umfasst Modellnutzung für die Meta, Meldungen an aktive Leitungen, gezielte Übergabeanfragen und lesende Abfragen zu verknüpften Issues sowie zum aktuellen Codex-Kontingent bei aktiven Codex-Arbeitern. Modellaufrufe können Kosten verursachen.
-
-Beispiel für einen Auftrag an die Meta
-
-> Lege für App-A einen Auftrag für die Anzeige des vollständigen Namens an. Bearbeite nur kontakt.py und test_kontakt.py. Prüfe die Lanes und die Rechnerlast. Bei freier Kapazität darfst du die Projektleitung starten und den Auftrag delegieren. Lege mir vor der Umsetzung den Plan und alle offenen Entscheidungen vor. Kein Push.
-
-Die Leitungen benutzen dieselben geprüften Befehle wie du. Wenn OpenCode die Ausführung eines Befehls zur Bestätigung vorlegt, prüfe ihn. Du kannst den jeweiligen Schritt auch in einer normalen Pane im Hauptordner auslösen. Keine automatische Auftragserteilung durch Issue-Text oder eine beliebige Terminalzeile.
-
-| Was du tun möchtest | Befehl im Hauptordner |
-|---|---|
-| Nur die Übersicht sehen | `./hf meta` oder `./hf orchestrator App-A` |
-| Nur die Meta ohne laufende Aufsicht starten | `./hf meta --bestaetigt` |
-| Aufsicht mit Modellmeldungen, ohne Kontingentabfrage starten | `./hf leitstand --bestaetigt` |
-| Nur einen Abfragedurchlauf ohne neue Modellnachrichten ausführen | `./hf leitstand --einmal` |
-| Nur eine bestimmte Projektleitung starten | `./hf orchestrator App-A --bestaetigt` |
-| Aktiven Auftrag an genau seine Leitung geben | `./hf delegieren "$ID" --bestaetigt` |
-| Status an die laufende Meta melden | `./hf melden "$ID" --bestaetigt` |
-| Laufende Sitzungen und Messwerte ansehen | `./hf statistik` oder `./hf statistik --projekt App-A --codex-abo` |
-| Eine Leitung nach tatsächlichem Sitzungsende abmelden | `./hf orchestrator App-A --beendet` oder `./hf meta --beendet` |
-
-`Strg+C` in der Leitstand-Pane beendet nur die Aufsicht. Das erneute Starten mit `./hf` verwendet eine vorhandene Meta-Reservierung. Ein zweiter Leitstand wird abgewiesen. Der Prozess läuft nicht bei geschlossenem Terminal oder ausgeschaltetem Rechner. Ein Login, eine Berechtigungsabfrage oder eine mehrdeutige Meldung kann den Blick in eine untere Pane erfordern.
-
-## 3 · Wer darf welches Git verwenden?
-
-Beispiel mit zwei vorhandenen Repositories mit unterschiedlichem origin und einem neuen lokalen Projekt. Verwende deine tatsächlichen Ordner, Autoren und Logins.
+Für die Demo genügen Git, Bash und Python ab 3.10. Führe die Befehle in einem normalen Ordner außerhalb anderer Git-Repositories aus.
 
 ```sh
+git clone https://github.com/GodModeAI2025/SW_Factory.git
+cd SW_Factory
+./hf demo --wahl 1
+```
+
+Die Demo erstellt vorübergehende Git-Projekte. Ein Auftrag wartet auf die Reihenfolge eines Namens, während der zweite die Anleitung bearbeitet. Ein Test belegt den Fehler. Nach der Korrektur werden Übergabe, erneute Prüfung und Patch durchgespielt. `--wahl 1` ergibt „Ada Lovelace“, `--wahl 2` ergibt „Lovelace, Ada“. Git und Tests laufen wirklich. Die Modellarbeit ist simuliert. Die Demo zeigt am Schluss den Speicherort des Patches.
+
+**Eigenen Arbeitsbereich anlegen.** Der folgende Aufruf lässt den heruntergeladenen Programmstand und deine lokale Factory getrennt. Wähle als Ziel den gemeinsamen Elternordner deiner Projekte. Er darf schon eigenständige Git-Projekte enthalten. Die Einrichtung lehnt ein fremdes Git im Hauptordner, eine verschachtelte Installation oder belegte Einrichtungsnamen ab.
+
+```sh
+./hf einrichten ../MeineProjekte
+cd ../MeineProjekte
+./hf doctor
 ./hf scan .
-./hf projekt App-A --autor "Alex Beispiel" --email alex@example.invalid --github alice
-./hf projekt App-B --autor "Ben Beispiel" --email ben@example.invalid --github bob
-./hf projekt Labor --neu --lokal --autor "Lea Beispiel" --email lea@example.invalid
+```
+
+Der neue Hauptordner besitzt ein eigenes lokales Git ohne Veröffentlichungsziel. Der Starter kopiert Programm, Meta, Skills, Betriebsregeln und ADRs. Für einen geführten Dialog verwende im Paket `./hf einrichten` ohne Ziel. Auf dem Mac gibt es auch [Einrichten.command](Einrichten.command) und [Demo starten.command](Demo%20starten.command). Nutze für einen Wechsel von älteren zentralen Karteien einen neuen Hauptordner und bewahre die alte Installation auf. Es gibt keine automatische Migration.
+
+### Was muss auf dem Rechner sein?
+
+| Verwendung | Voraussetzung |
+|---|---|
+| Kern und Demo | Git, Bash, Python ≥ 3.10. Nur Python-Standardbibliothek. Fehlende Programme meldet der Starter. |
+| Verwaltete Tests und KI-Sitzungen | macOS mit funktionsfähigem `sandbox-exec`, `vm_stat`, `iostat` sowie Python mit `os.waitid` und `WNOWAIT`. Der Prozessschutz ist verpflichtend. Unter Linux sind die lokale Verwaltung und die Demo nutzbar. |
+| Arbeit in Herdr | Laufendes Herdr, OpenCode und Codex im Suchpfad. Die geprüften Versionen stehen im [Prüfprotokoll](PRUEFUNG.md). |
+| Modellzugang | Konkrete Modell-IDs und bewusst eingerichtete API-Zugänge oder ein passender lokaler Modellserver. Ein bestehender CLI-Login allein reicht nicht. |
+| GitHub-Issues | Optional `gh` mit gespeichertem Login für jedes verwendete Konto. Ohne GitHub sind lokale Fragen und Antworten möglich. |
+
+Die Einrichtung verändert keine globale CLI-Konfiguration. Der Leitstand arbeitet im Vordergrund. Weder ein globaler Agentendienst noch ein Token-Optimierer wird installiert.
+
+## Zwei Projekte in einem Hauptordner
+
+**Rechnung** und **Kalender** sind frei gewählte Beispielnamen. Hier wird Rechnung neu als lokales Git angelegt. Kalender ist bereits ein Git-Projekt mit einem Commit und passendem `origin`. Ersetze den Autor, die Mailadresse und den Login durch die Projektdaten. Führe die folgenden Befehle im eingerichteten Hauptordner aus.
+
+```sh
+./hf projekt Rechnung --neu --lokal --autor "Anna Beispiel" --email anna@example.invalid
+./hf projekt Kalender --autor "Ben Beispiel" --email ben@example.invalid --github LOGIN
 ./hf projekte
 ```
 
-Für ein vorhandenes lokales Projekt ohne origin nur `--lokal` verwenden. Der direkte Ordner ist der Schlüssel. Keine symbolischen Projektlinks, Unterordner oder verknüpften Worktrees. Die Shell-Konfiguration und die lokalen Git-Einstellungen bestehender Quellprojekte bleiben unverändert. Der projektbezogene Autor gilt im separaten Arbeitsklon. Ein neues Projekt erhält die lokale Identität auch im neuen Repository. Der GitHub-Login ist unabhängig vom Autor und vom Inhaber des Repositorys.
+Ein vorhandenes Projekt ohne Remote registrierst du mit `--lokal` ohne `--neu`. Auch zwei vorhandene GitHub-Projekte können je einen eigenen Login, Autor und Eigentümer haben. Ein anderer Ordnername allein genügt bei gleichem Remote-Ziel nicht zur Entkopplung der Arbeitsplätze.
 
-Bei einem Kontowechsel zuerst die betroffene Projektleitung beenden und offene Aufträge abschließen. Unterbrochene Aufträge lassen sich mit `./hf archivieren "$ID" --bestaetigt` ohne Abnahme stilllegen. Das erhält Dateien und Historie. Wiederhole die Projektregistrierung mit `--wechsel` und den vollständigen neuen Angaben. Alte Aufträge behalten ihre bisherige Zuordnung.
+```text
+MeineProjekte/
+├── .git/                       lokales Git der Factory
+├── hf                          dein Einstieg im Hauptordner
+├── AGENTS.md                   Meta-Orchestrator
+├── betrieb.json                Lastgrenzen und Intervalle
+├── 00-Skills/
+│   ├── rollen.json             Rolle → CLI → Modell → Skills
+│   ├── hf-entwicklung/SKILL.md
+│   └── …
+├── 01-ADRs/                    Entscheidungen und Vorlage
+├── .herdr-factory/             Programm, lokale Profile und Leitstand
+├── Rechnung/
+│   ├── .git/                   Git von Anna
+│   ├── factory/                Leitung und Journal von Rechnung
+│   └── …                       Originalcode von Rechnung
+└── Kalender/
+    ├── .git/                   Git von Ben
+    │   └── herdr-factory/      private Klone und Sitzungen von Kalender
+    ├── factory/                Ansicht des lokalen Zweigs factory/stand
+    │   ├── AGENTS.md           Projekt-Orchestrator von Kalender
+    │   ├── Auftraege/          Entscheidungen und Prüfverlauf
+    │   └── Handoffs/           gesicherter Stand pro Auftrag
+    └── …                       Originalcode von Kalender
+```
 
-Für Sicherungen muss der Hauptordner auf `main` stehen. In den Arbeitsklonen prüft die Factory vor Test und Freigabe den Autor und den Committer aller neuen Commits. Bei einer [Übertragung](TRANSFER.md) behalten übernommene Commits ihre ursprünglichen Autoren. Ab dem übernommenen Stand gilt das Zielprofil.
+Die Registrierung reserviert im Projekt `factory/`, ergänzt bei Bedarf `.git/info/exclude` und erzeugt den unabhängigen lokalen Git-Zweig `factory/stand`. Ein schon belegter Pfad wird abgelehnt. Die Factory schaltet den Code-Zweig nicht um. Originaldateien, Git-Index, bestehende Remotes und die vorhandene lokale Benutzerkonfiguration bleiben erhalten.
 
-| Ablage | Inhalt |
-|---|---|
-| Lokales Factory-Git, Zweig main | Starter, Programm, AGENTS.md, betrieb.json, 00-Skills, 01-ADRs, Leitung, Auftraege und Handoffs |
-| `Leitung/App-A/AGENTS.md` | Bei Registrierung erzeugte eigene Projektleitung. Der Produktcode bleibt unberührt. |
-| `App-A/.git` und `App-B/.git` | Getrennte Projektgeschichten und Remotes |
-| `.herdr-factory/zustand/HF-XXXXXXXX/.git` | Isolierter Arbeitsklon, Zweig `ticket/HF-XXXXXXXX`, ohne Remote |
-| `.herdr-factory/projekte` und übriger Betriebszustand | Private Profile, Sitzungen, Locks und Originaltexte. Sie bleiben aus der Factory-Historie heraus. |
+## Wo startet die CLI?
 
-Nur vertrauenswürdige Projekte und Skills verwenden. Freitext, Ziele, Entscheidungen und Notizen werden lokal versioniert. Keine Geheimnisse eintragen. Das Factory-Repository bleibt ohne eingerichtete Veröffentlichung. Nutze `git log --oneline` oder `git log -p -- Handoffs/` für den Verlauf. Ein Git-Checkpoint allein ersetzt kein Backup der Projektklone.
+Der **Startordner** ist beim Einstieg das Ergebnis von `pwd`. Das **HOME** ist der eigene Bereich der CLI für Einstellungen und Sitzungsdateien. Beides wird für die jeweilige Rolle festgelegt. Alle folgenden Pfade beginnen unter `MeineProjekte/`.
 
-## 4 · Lanes und Last
+| Rolle | Startordner | Lesbarer Projektinhalt |
+|---|---|---|
+| Meta | `./` | Eigene `AGENTS.md` und übermittelte Übersichten |
+| Projektleitung Kalender | `Kalender/factory/` | Eigenes Journal und zugestellte Meldungen |
+| Entwicklung | `Kalender/.git/herdr-factory/HF-B2041E70/Kalender/` | Eigene Arbeitskopie, hier darf sie Code schreiben |
+| Architektur, Test, Review | `Kalender/.git/herdr-factory/session-…/arbeit/Kalender/` | Jeweils frische Lesekopie des vorgesehenen Commits |
 
-`./hf check` zeigt die Messwerte und belegte Lanes. `./hf check "$ID"` prüft einen konkreten Auftrag. Die Vorschau reserviert nichts. Vor jeder tatsächlichen Vergabe wird neu geprüft. Bis zu zwei Arbeiter-Lanes können gleichzeitig aktiv sein. Die Leitungen benötigen keine Arbeiter-Lane, werden aber auf Last geprüft. Die gemeinsame Sperre gilt für diese Factory auf diesem Rechner.
+Bei zwei unabhängigen Aufträgen für dasselbe Projekt gibt es zwei gleichnamige Arbeitsordner. Die Kennung davor trennt beide.
 
-- Nenne jede Datei mit einem konkreten relativen Pfad. Die Zeichen `*` und `?` sind ausgeschlossen. Groß-/Kleinschreibung, äquivalente Unicode-Zeichen, übergeordnete Pfade und erkennbare zusätzliche Änderungen im Arbeitsklon werden berücksichtigt. Gleiches GitHub-Ziel über SSH und HTTPS wird erkannt. Nicht erkennbare Aliase über eine gemeinsame Ressource absichern.
-- Verwende `--ressource simulator`, `--ressource port:8080` oder einen anderen gemeinsamen Namen an **allen** betroffenen Aufträgen. Der Name sperrt projektübergreifend. Nicht deklarierte Dienste oder semantische Abhängigkeiten lassen sich nicht zuverlässig erkennen.
-- [betrieb.json](betrieb.json) enthält veränderbare Startwerte. Mindestens 4 GiB geschätzter RAM und 8 GiB freier Platz. Einminutenlast unter 0,9 je logischer CPU. macOS unter 200 MB/s und 8.000 Transfers/s im zweiten iostat-Intervall. Linux unter 10 Prozent I/O-Druck über zehn Sekunden. Fehlende Messwerte verhindern neue Beauftragungen. Laufende Programme werden nicht beendet.
+```text
+Kalender/.git/herdr-factory/
+├── HF-B2041E70/Kalender/                         Arbeitskopie für Auftrag 1
+├── HF-70AB21F2/Kalender/                         Arbeitskopie für Auftrag 2
+└── session-hf-b2041e70-entwickler-436fac/
+    ├── home/                                     HOME des ersten Entwicklers
+    └── opencode/skills/                          genau seine zentral ausgewählten Skills
+```
 
-Die Werte sind konservative Vorgaben und keine Messung der maximalen Geräteleistung. Auf macOS ist freier plus inaktiver Speicher eine Näherung. I/O-Durchsatz ist kein Latenzwert. Passe die Grenzen bei Bedarf an den Rechner an und führe danach `./hf sichern` aus.
+Jede weitere Sitzung hat ein eigenes `session-…/home/`. Bei der Meta liegt es unter `.herdr-factory/zustand/`, bei Projektrollen unter `Projekt/.git/herdr-factory/`. Das persönliche HOME, der Originalcode, Nachbarprojekte und die zentrale Bibliothek bleiben den Arbeitern gesperrt. Die Git-Verwaltung im Arbeitsklon ist für die CLI schreibgeschützt.
 
-## 5 · Modelle, Skills und Architekturentscheidungen
+**Wie kommt ein Skill aus der Ebene darüber nach unten?** Der vertrauenswürdige Leitstand wählt ihn vor dem Start aus, prüft ihn und kopiert ihn in den Sitzungsbereich. OpenCode erhält einen eigenen `OPENCODE_CONFIG_DIR`. Codex liest `.agents/skills/` in der Lesekopie oder bei einer Übernahme der Entwicklung im privaten HOME. Der Startbrief enthält die Anweisungen. Es gibt keine Verknüpfung zurück auf `00-Skills/`. Projekteigene Regeln und Dateien innerhalb der Arbeitskopie bleiben zu prüfen.
 
-[00-Skills/rollen.json](00-Skills/rollen.json) ist die gemeinsame Zuordnung. Meta, Projektleitung und Architektur verwenden standardmäßig Opus über OpenCode im Modus plan. Entwicklung verwendet Sonnet im Modus build. Test und Review arbeiten normalerweise mit Codex im Lesemodus. Der Codex-Modellwert null bedeutet Kontovorgabe. Beim Start wählt die Factory Grundregeln, genau die Rollen-Skills und passende Fach-Skills. Die Leitungen erhalten keine automatischen Datei-Skills.
+## Rollen, Modelle und Skills
+
+Die zentrale [Rollenmatrix](00-Skills/rollen.json) und die [Meta-Anweisung](AGENTS.md) sind Teil des Factory-Gits.
+
+| Rolle | Standardprogramm | Modell | Rollenskill |
+|---|---|---|---|
+| Meta | OpenCode · plan | Opus | [hf-meta](00-Skills/hf-meta/SKILL.md) |
+| Projektleitung | OpenCode · plan | Opus | [hf-orchestrator](00-Skills/hf-orchestrator/SKILL.md) |
+| Architektur | OpenCode · plan | Opus | [hf-architektur](00-Skills/hf-architektur/SKILL.md) |
+| Entwicklung | OpenCode · build | Sonnet | [hf-entwicklung](00-Skills/hf-entwicklung/SKILL.md) |
+| Test | Codex · read-only | gewählte Modell-ID | [hf-tests](00-Skills/hf-tests/SKILL.md) |
+| Review | Codex · read-only | gewählte Modell-ID | [hf-review](00-Skills/hf-review/SKILL.md) |
+
+Alle erhalten [hf-basis](00-Skills/hf-basis/SKILL.md). Dateiendungen ergänzen Fachwissen für [Python](00-Skills/hf-python/SKILL.md), [Swift](00-Skills/hf-swift/SKILL.md) oder [Web](00-Skills/hf-web/SKILL.md). Für einen neuen Skill legst du `00-Skills/meine-regel/SKILL.md` nach dem Vorbild eines vorhandenen Skills an. Ordne ihn in `rollen.json` zu oder wähle ihn gezielt mit `--skill meine-regel`. Keine Links, maximal 8 MiB je Skill. Nach einer Änderung prüfst du `./hf skills` und sicherst mit `./hf sichern`.
+
+**Modelle eintragen.** Verwende die tatsächlich verfügbaren IDs. Die Variablen im Beispiel stehen für die Modellnamen ohne Anbieterpräfix. Die Anthropic-IDs müssen jeweils `opus` oder `sonnet` enthalten. Die Einrichtung speichert die Modellwahl lokal in Git.
 
 ```sh
-./hf modelle --opus "$OPUS_ID" --sonnet "$SONNET_ID"
+./hf modelle --opus "anthropic/$OPUS_ID" --sonnet "anthropic/$SONNET_ID" --codex "$CODEX_ID"
 ./hf rollen
 ./hf skills
-./hf sichern
+./hf doctor
+./hf check
 ```
 
-Ergänze einen Skill als `00-Skills/meine-regel/SKILL.md` mit einem Kopf aus `---`, `name: meine-regel`, `description: Kurze Beschreibung`, `---` auf getrennten Zeilen. Ordne ihn in rollen.json über skills oder dateitypen zu oder wähle ihn einzeln mit `--skill meine-regel`. Ressourcen unter references, assets, agents und scripts sind möglich. Keine Links, maximal 8 MiB je Skill. Die Factory kopiert ausgewählte Inhalte für jede neue Sitzung und gibt ihre Anweisungen im Brief mit. Weitere lokale CLI-Regeln können gelten.
+Stelle `HF_ANTHROPIC_API_KEY` und für Codex `HF_OPENAI_API_KEY` über deine geschützte Umgebung bereit. Der Leitstand und der vertrauenswürdige Starter in neuen Herdr-Panes müssen die benötigten Variablen sehen. Richte sie deshalb vor dem Herdr-Start ein. Trage Geheimnisse niemals in Git, Aufträge, Prompts oder Befehlsargumente ein. `doctor` prüft die Konfiguration ohne Modellaufruf. Ob ein Anbieter das Modell freigibt, zeigt erst eine echte Anfrage.
 
-Neue Entscheidungen beginnen mit der [Vorlage](01-ADRs/ADR-0000-vorlage.md). Erst die Zeile `Status · Angenommen` macht sie für Sitzungsbriefe verbindlich. Die [Git-Regeln](01-ADRs/ADR-0001-git.md) und die [Regeln für Namen, Kommentare und 300 Zeilen](01-ADRs/ADR-0002-qualitaet.md) sind angenommen. Manuelle Regeländerungen prüfen und mit `./hf sichern` versionieren.
+Die CLI erhält nur den Zugang zur lokalen Vermittlung ihrer eigenen Sitzung. Diese lässt genau den eingerichteten Modellweg zu. Direkter Netzwerkzugriff, GitHub und die Bedienung von Herdr bleiben den Modellprozessen versperrt. Die gewählte Modellanfrage kann Quelltext an den Anbieter übertragen und Kosten auslösen. Claude-Modelle laufen hier über OpenCode. Für die eigenständige Claude-Code-CLI gibt es keinen geschützten Starter. Bestehende persönliche Abos werden nicht übernommen.
 
-## 6 · Beispiel eines Arbeitsauftrags
+## Vom Hauptordner aus steuern
 
-Die folgenden Schritte sind auch von oben über die Leitungen ansprechbar. Ersetze die Kennung durch die Ausgabe von neu und verwende bei Tests und Urteilen die tatsächlichen Ergebnisse.
+Öffne im Hauptordner eine normale Herdr-Pane und rufe **`./hf`** auf. Nach deiner Bestätigung startet nur die Meta. Die aufrufende Pane bleibt als Leitstand geöffnet. Projektleitungen starten einzeln bei Bedarf. Du kannst zum Beispiel der Meta schreiben
+
+> In Rechnung soll der Export auch leere Beträge korrekt behandeln. Nur export.py und test_export.py dürfen sich ändern. Plane die Schritte mit der Projektleitung. Lege mir vor der Umsetzung die offene Frage zur Rundung vor.
+
+Die Meta schlägt einen Schritt vor. Bei vielen Aufträgen sieht die Meta zuerst offene Fragen mit Kennung und Antwortmöglichkeiten. Die Übersicht kennzeichnet ausgelassene Einträge. Im Leitstand stehen die konkreten Daten und ein Freigabecode. Prüfe beides. Gib dort `ja CODE` oder `nein CODE` mit dem angezeigten Code ein. Eine spätere Änderung des Auftrags kann den Vorschlag ungültig machen. Es gibt keine Ausführung von Shell-Text aus Modellmeldungen oder GitHub-Kommentaren.
+
+| Gewünschte Aktion | Befehl in einer normalen Pane im Hauptordner |
+|---|---|
+| Überblick ohne Modellstart | `./hf meta` · `./hf liste` · `./hf orchestrator Rechnung` |
+| Vorschläge ansehen und entscheiden | `./hf vorschlaege` · `./hf freigeben CODE` · `./hf ablehnen CODE` |
+| Nur eine bestimmte Leitung starten | `./hf orchestrator Rechnung --bestaetigt` |
+| Aktiven Auftrag an die Projektleitung geben | `./hf delegieren "$ID" --bestaetigt` |
+| Stand an die laufende Meta melden | `./hf melden "$ID" --bestaetigt` |
+| Einmal Sitzungen und verknüpfte Issues prüfen | `./hf leitstand --einmal` |
+| Messwerte mit vergangenen Arbeitersitzungen | `./hf statistik --projekt Rechnung --verlauf` |
+
+`Strg+C` beendet die Aufsicht im Vordergrund. Die Reservierungen bleiben erhalten. Bei einem erneuten `./hf` wird die vorhandene Meta berücksichtigt. Ein Login-Dialog, ein unbekannter Prozesszustand oder eine mehrdeutige Meldung kann eine Kontrolle der unteren Pane erfordern. Nur der eindeutig erkannte Codex-Einstieg `Open restricted` im vorgesehenen Ordner wird beim bestätigten Start automatisch gewählt. Es gibt keine automatische Vertrauensfreigabe.
+
+### Was verhindert gegenseitige Störungen?
+
+- **Zwei Arbeitsplätze pro Factory.** Je Auftrag arbeitet höchstens eine Sitzung. Leitungen brauchen keinen Arbeitsplatz. Der Leitstand prüft vor der Vergabe Dateipfade, übergeordnete Verzeichnisse, abweichende Schreibweisen, erkennbare Änderungen und gleiche Git-Ziele. Zwei voneinander unabhängige Aufträge dürfen parallel laufen.
+- **Geteilte Dienste benennen.** Gib etwa `--ressource simulator` oder `--ressource port:8080` bei jedem betroffenen Auftrag an. Das sperrt die Ressource auch über Projektgrenzen hinweg. Verdeckte fachliche Abhängigkeiten und fremde Rechner erkennt die lokale Sperre nicht.
+- **Last erneut messen.** [betrieb.json](betrieb.json) verlangt mindestens 4 GiB geschätzte RAM-Reserve und 8 GiB freien Platz. Die Einminutenlast muss unter 0,9 je logischer CPU bleiben. Auf macOS gelten 200 MB/s und 8.000 Transfers/s als I/O-Grenzen. Fehlende Pflichtmesswerte blockieren den Start. Das sind anpassbare Startwerte. Sie garantieren keine künftige Leistung.
+
+### Rückfragen und Übergaben
+
+Eine eindeutige Rückfrage parkt den Auftrag in `WARTET` und gibt den Arbeitsplatz frei. `./hf antwort HF-0123ABCD-Q1 "Auf zwei Stellen runden"` beantwortet genau diese Frage. Eine gültige Antwort setzt den Auftrag auf `BEREIT`. Ein neuer Start braucht eine eigene Entscheidung.
+
+Bei verknüpften Issues prüft der laufende Leitstand standardmäßig alle 120 Sekunden die Aktivität. Er meldet neue Hinweise an die zuständige Leitung und die Meta. Nur eine ausdrücklich zugelassene Person kann eine veröffentlichte Frage mit ihrer exakten Kennung beantworten. Widersprüche bleiben offen. [Anleitung für mehrere Konten, Veröffentlichung und Antworten](GITHUB.md) · [Abgeschlossener synthetischer Test](https://github.com/GodModeAI2025/SW_Factory/issues/1)
+
+Die Aufsicht erhält Sitzungsdaten und verfügbare Tokenzahlen ohne Nachfrage beim Arbeiter. Bereits beim Start wird ein technischer Handoff gesichert. Nach 20 Minuten oder ab 85 Prozent eines bekannten Limitfensters beziehungsweise Kontextes fordert der normale Leitstand einen fachlichen Zwischenstand an. Ein API-Limit sagt nichts über das Vertragsende deines Abos. Erst nach geprüfter Freigabe der alten Sitzung darf eine andere CLI übernehmen. [Statistiken, Modellwechsel und Rechnerübergabe](TRANSFER.md)
+
+## Ein Auftrag vom Ziel zum Patch
+
+Im Hauptordner kannst du alle technischen Schritte auch selbst steuern. Dieses Beispiel setzt das registrierte Projekt Rechnung voraus. Die Ausgabe des ersten Befehls liefert die echte Kennung. Ersetze die Beispielkennung und später den vollständigen getesteten Commit.
 
 ```sh
-./hf neu Labor "Name vollständig" --ziel "Vor- und Nachname sichtbar" \
-  --datei kontakt.py --datei test_kontakt.py --ressource testdaten
-./hf liste
-ID=HF-7A09C234
+./hf neu Rechnung "Leere Beträge" --ziel "Leere Beträge als 0 ausgeben" --datei export.py --datei test_export.py
+ID=HF-0123ABCD
 ./hf check "$ID"
 ./hf start "$ID"
-./hf delegieren "$ID" --bestaetigt
-./hf brief "$ID" --rolle architekt
-./hf sitzung "$ID" --rolle architekt --bestaetigt
+./hf brief "$ID" --rolle entwickler
+./hf sitzung "$ID" --rolle entwickler --bestaetigt
 ```
 
-Warte auf die Abschlussmeldung im Leitstand. `FERTIG` und `HANDOFF` beenden den Arbeitsauftrag der Sitzung. Die Pane bleibt bestehen. Eine eindeutige `FRAGE` parkt den Auftrag in WARTET und gibt die Lane frei. Alternativ lässt sich eine Frage mit `./hf frage "$ID" "Welche Reihenfolge?"` erfassen. Verwende für die Antwort die angezeigte Kennung, etwa `./hf antwort "${ID}-Q1" "Vorname zuerst"`. Danach mit start neu reservieren. Siehe auch [GitHub](GITHUB.md).
-
-Bei unklarem Status zuerst `./hf zeige "$ID"` und die genannte Pane kontrollieren. Ausschließlich nach dem tatsächlichen Ende manuell `./hf abmelden "$ID" --beendet --notiz "Stand und nächster Schritt"` verwenden. Dies ist keine Prozessbeendigung.
+`start` reserviert den Arbeitsplatz und erstellt den Klon. `sitzung` startet das Modell. Optional kann davor die Architektur in einer eigenen Sitzung planen. Warte auf die eindeutige Abschlussmeldung. Prüfe mit `./hf zeige "$ID"` den Stand und im angegebenen Klon die geänderten und neuen Dateien. Erst danach übernimmt der Leitstand die vereinbarte Auswahl in einen lokalen Arbeitscommit.
 
 ```sh
-./hf sitzung "$ID" --rolle entwickler --bestaetigt
-# Nach eindeutigem Abschluss der Entwicklung und lokalem Commit
-./hf test "$ID" -- python3 -B -m unittest -v test_kontakt
-./hf sitzung "$ID" --rolle tester --bestaetigt
-# Nach Abschluss der Testsitzung
+./hf festhalten "$ID" "Leere Beträge im Export behandeln"
+./hf test "$ID" -- python3 -B -m unittest -v test_export
 ./hf sitzung "$ID" --rolle reviewer --bestaetigt
 ```
 
-Der gewählte Prüfbefehl läuft höchstens 15 Minuten in einem frischen Klon mit deinen Benutzerrechten. Nur vertrauenswürdige Befehle verwenden. Ein erfolgreicher Test gibt die Lane frei. Eine spätere Prüfsitzung reserviert sie erneut. Eine Empfehlung des Reviewers ist noch keine Abnahme.
+Der gewählte Test läuft in einem frischen Klon ohne Modell oder Netz, höchstens 15 Minuten. Verwende vertrauenswürdige, offline ausführbare Befehle. Eine Testrolle mit `--rolle tester` kann zusätzlich untersuchen, welche Fälle fehlen. Ein erfolgreiches Kommando allein belegt keine vollständige Abdeckung. Warte das unabhängige Review ab und dokumentiere den tatsächlichen Befund. Gib nur bei positivem Ergebnis genau den getesteten Commit frei.
 
 ```sh
 ./hf zeige "$ID"
-SHA="vollstaendige_gepruefte_commit_id"
+SHA="vollstaendige_getestete_commit_id"
 ./hf urteil "$ID" "$SHA" --von "Prüfinstanz" --befund "Tatsächlicher Befund" --ok
 ./hf abnehmen "$ID" "$SHA"
 ./hf patch "$ID" ./Ergebnis.patch
+git -C Rechnung apply --check ../Ergebnis.patch
 ```
 
-Bei Mängeln `--zurueck` verwenden und erneut starten. Für Nacharbeit nach erfolgreichem Test oder Urteil zuerst `./hf pause "$ID"` verwenden. Ändert sich die Projektbasis, neu planen. Die Factory führt keine automatische Veröffentlichung, keinen Merge und keinen Push aus.
+`apply --check` prüft nur die Anwendbarkeit. Du entscheidest über das Einspielen. Bei Mängeln verwende `--zurueck` beim Urteil. Für Nacharbeit nach erfolgreicher Prüfung führen `pause` und `start` zurück in die Bearbeitung. Eine geänderte Projektbasis erfordert einen neuen Auftrag. Die Factory führt keinen Projekt-Push, Merge oder Rebase aus.
+
+## Git, Sicherung und Wiederanlauf
+
+| Frage | Vorgehen |
+|---|---|
+| Was gehört in welches Git? | Die Factory auf `main` enthält gemeinsame Regeln und Programm. Jede Arbeitskopie besitzt `ticket/HF-XXXXXXXX` ohne Remote. Das Journal bleibt im jeweiligen Projekt auf `factory/stand`. Es gibt keine geteilten Worktrees. |
+| Wo sehe ich das Journal? | `./hf journal Rechnung` prüft es. `git -C Rechnung log --oneline factory/stand` zeigt seine Historie. Kein Checkout des Journalzweigs im Codeordner. |
+| Was kann ich wiederherstellen? | `./hf journal Rechnung --wiederherstellen` ergänzt fehlende Ansichtsdateien. Abweichende Inhalte werden nicht überschrieben. Nach bewusster Bearbeitung von `Rechnung/factory/AGENTS.md` verwende `./hf sichern --projekt Rechnung`. |
+| Was bleibt privat? | Profile, Rohtexte, Sitzungsdaten und Zugänge gehören nicht ins gemeinsame Git. Ein Journal kann vertrauliche Entscheidungen enthalten. Veröffentliche es nur bewusst. Ein manuelles `git push --all` kann den Zweig mitnehmen. |
+| Was tun bei einem Abbruch? | Erst Pane und Arbeitsstand prüfen. Nur nach tatsächlichem Sitzungsende `./hf abmelden "$ID" --beendet --notiz "Stand und nächster Schritt"` verwenden. Eine beendete Leitung meldest du mit `./hf orchestrator Rechnung --beendet` oder `./hf meta --beendet` ab. |
+
+Ein Journal ersetzt kein Backup der Arbeitsklone. Übertrage laufende Arbeit bewusst per [Export und Import](TRANSFER.md). Verwende nur vertrauenswürdige Projekte, Werkzeuge und Skills. Das macOS-Werkzeug für den Prozessschutz ist als veraltet gekennzeichnet. Bei fehlender Unterstützung gibt es keinen ungeschützten Ersatzstart. Die Einrichtung ist keine virtuelle Maschine.
+
+## Weiterführende Dokumentation
+
+- [Betriebskonzept](KONZEPT.md) und [Prüfprotokoll mit Testgrenzen](PRUEFUNG.md)
+- [Entscheidungsvorlage](01-ADRs/ADR-0000-vorlage.md), [Projektjournal und Git](01-ADRs/ADR-0003-projektjournal.md), [Prozessgrenze](01-ADRs/ADR-0004-prozessgrenze.md) und [Namensregeln, Kommentare, 300 Zeilen](01-ADRs/ADR-0002-qualitaet.md)
+- [Technische Quellen und Effizienzvergleich](QUELLEN.md) sowie [reproduzierbare lokale Messung](tests/measure.py)
+
+Für eine neue Architekturentscheidung kopierst du die Vorlage unter der nächsten freien Nummer nach `01-ADRs/`. Erst `Status · Angenommen` macht die Regel für den Sitzungsbrief verbindlich. Nach deiner Prüfung versioniert `./hf sichern` die zentralen Änderungen. Für maschinenlesbare Ausgaben nutze etwa `./hf --json liste`. Alle Befehle findest du mit `./hf --help`.

@@ -1,6 +1,7 @@
 # ADR-0001 · Getrennte Git-Verantwortung
 
-Status · Angenommen
+Status · Ersetzt
+Ersetzt durch · [ADR-0003](ADR-0003-projektjournal.md)
 Datum · 2026-12-12
 Geltung · Factory und registrierte Projekte
 

@@ -8,6 +8,7 @@ import decisions
 import herdr_link
 import jobs as f
 import ledger
+import session_runner
 import skill_library as library
 import supervision
 
@@ -70,6 +71,7 @@ def launch(board, t, role, extra, replacement=None):
     )
     control.environment()
     control.guarded(board, t)
+    session_runner.preflight(plan["kind"], plan["resolved"])
     clone = board.checked(t)
     if not developer:
         f.clean(clone)
@@ -77,20 +79,21 @@ def launch(board, t, role, extra, replacement=None):
         f.verify(board, t, (t["tested"] or {}).get("head"))
     rev = f.head(clone)
     name = t["id"].lower() + "-" + plan["role"] + "-" + secrets.token_hex(3)
-    session = board.home / ("session-" + name)
+    session = board.workspace(t) / ("session-" + name)
     session.mkdir(mode=0o700)
     cwd = clone
     if not developer:
-        cwd = session / "projekt"
+        cwd = session / "arbeit" / t["profile"]["name"]
+        cwd.parent.mkdir(mode=0o700)
         f.checkout(clone, cwd, rev, t["id"])
-    config = session / "opencode" if opencode else session / "codex" if developer else cwd
+    config = session / "opencode" if opencode else session / "home" if developer else cwd
     if config != cwd:
         config.mkdir()
     library.stage(plan, config)
     channel = secrets.token_hex(8)
     prompt = task.pop("prompt")
     if developer and not opencode:
-        prompt += "\nDer externe Skill-Ordner dieser Übernahme liegt unter " + str(config / ".agents/skills") + "."
+        prompt += "\nDie ausgewählten Skills liegen im privaten HOME unter .agents/skills."
     prompt += (
         "\nArbeitsende ohne laufende Hintergrundarbeit als einzelne, unformatierte Zeile melden. "
         "Format HF_OUT KANAL ART TEXT HF_ENDE. Ersetze KANAL durch "
@@ -112,6 +115,8 @@ def launch(board, t, role, extra, replacement=None):
             pane=None,
             submitted=False,
             path=str(config),
+            runner=str(session),
+            home=str(session / "home"),
             cwd=str(cwd),
             head=rev,
             started=f.now(),
@@ -136,6 +141,9 @@ def launch(board, t, role, extra, replacement=None):
         skill_dir=config if opencode else None,
         identity=t["profile"] if opencode or developer else None,
         developer=developer,
+        session_dir=session,
+        channel=channel,
+        role=plan["role"],
     )
     t["session"]["submitted"] = True
     return board.save(t, "Auftrag übermittelt")

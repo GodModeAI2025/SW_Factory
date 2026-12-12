@@ -1,5 +1,6 @@
 """Factory registration, capacity and session handovers in disposable, separate repositories."""
 
+import os
 import sys
 import tempfile
 import unittest
@@ -50,14 +51,14 @@ class Versioning(Managed):
             "AGENTS.md",
             "betrieb.json",
             "00-Skills/rollen.json",
-            "Leitung/App A/AGENTS.md",
-            "Leitung/B/AGENTS.md",
             ".herdr-factory/app/factory.py",
         ):
             self.assertIn(path, self.tracked())
         self.assertFalse(
             any(x.startswith(("App A/", "B/", ".herdr-factory/projekte/", "privat")) for x in self.tracked())
         )
+        for name in ("App A", "B"):
+            self.assertIn("Projekt-Orchestrator", f.git(self.root / name, "show", "factory/stand:factory/AGENTS.md"))
         self.assertNotIn("160000 ", f.git(self.root, "ls-files", "-s"))
         self.assertEqual(f.git(self.root, "status", "--porcelain"), "")
 
@@ -69,7 +70,7 @@ class Versioning(Managed):
         t["issue"] = {"body": "ORIGINAL_GEHEIM", "url": "https://github.com/Test/A/issues/1"}
         q = self.board.question(t, "Welche Farbe?", ["Grün", "Blau"])["pending"]
         self.run_hf("antwort", q["key"], "Blau")
-        blob = f.git(self.root, "show", "HEAD:Auftraege/" + key + ".json")
+        blob = f.git(self.root / "App A", "show", "factory/stand:factory/Auftraege/" + key + ".json")
         self.assertIn("Blau", blob)
         for marker in ("ORIGINAL_GEHEIM", "a@example.invalid", str(self.root)):
             self.assertNotIn(marker, blob)
@@ -84,7 +85,7 @@ class Versioning(Managed):
         self.register()
         out = self.root / "privat"
         out.mkdir()
-        dest = self.root / "Auftraege"
+        dest = self.root / "App A/factory/Auftraege"
         if dest.exists():
             dest.rmdir()
         dest.symlink_to(out)
@@ -200,6 +201,7 @@ class Decisions(Managed):
         self.assertIn("300 Zeilen", text)
         self.assertNotIn("ADR-0000", text)
 
+    @unittest.skipUnless(os.getenv("HF_GUARD_TEST") == "1", "Testlauf mit echtem macOS-Prozessschutz")
     def test_over_300_lines_rejected_on_changed_text_only(self):
         self.register()
         key = self.new()

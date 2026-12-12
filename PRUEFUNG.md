@@ -1,57 +1,91 @@
-# Prüfprotokoll · 12. Dezember 2026
+# Prüfprotokoll der Herdr Factory
 
-**Umfang** · Lokale Factory auf macOS, Neuinstallation, getrennte Git-Profile, echte Git-Arbeitsklone und Patches, Rückkanal mit simulierten Diensten sowie native Erkennung der zentralen Skills. Keine Freigabe für unbeaufsichtigte externe Veröffentlichungen.
+Stand 12. Dezember 2026 · Lokale macOS-Prüfung mit synthetischen Projekten. Prüfziel sind eine benutzbare Factory, getrennte Verantwortungsbereiche und ein nachvollziehbarer Patch. Eine produktive Herdr-Sitzung mit kostenpflichtigem Modell ist als eigene Abnahme offen.
 
 ## Zwei aufeinanderfolgende Konzeptprüfungen
 
-Nach der Klärung von Hauptordner, Git, Leitstand, Übergaben und ADRs habe ich den erweiterten [Entwurf](KONZEPT.md) in zwei getrennten Durchgängen selbst geprüft. Beide Durchgänge beziehen sich auf SHA-256 `51ef5ee0442ed920731bb39bdfab4bc4f70b113d2a8a48acfba3d0c82150d561`. In beiden fand ich keinen weiteren inneren Widerspruch. Das sind zwei Prüfungen durch denselben Bearbeiter. Die frühere Fassung ohne Factory-Git wurde dadurch abgelöst.
+Nach den Änderungen an Journal, Arbeitsordner, Modellzugang und Terminalausgabe wurde dieselbe Fassung des [Betriebskonzepts](KONZEPT.md) in zwei getrennten Durchgängen geprüft. Beide Durchgänge blieben ohne weiteren festgestellten Widerspruch. Es handelt sich um zwei Eigenprüfungen desselben Bearbeiters.
 
-| Runde | Geprüfte Frage | Ergebnis |
+SHA-256 von `KONZEPT.md`
+
+```text
+eb7c89a38487e048d600a80a5bb151055248f4ce9f9f502f6710bd4ae11f650e
+```
+
+| Durchgang | Prüfweg | Ergebnis |
 |---|---|---|
-| 1 · Bedienung und Datenhaltung | Vertragen sich lokales Haupt-Git, getrennte Projekte, Rollen, Leitstand, Skills und Worktrees? | Die Registrierung legt nur die Definition an. Der sichtbare Leitstand ist kein zusätzlicher Modellagent. Kein Projekt startet beim ersten Meta-Start. Branch, Identität und Dateigrenzen sind pro Auftrag gebunden. |
-| 2 · Störungen und Zustandswechsel | Was geschieht bei Überlast, Kollision, vertauschter Pane, erschöpftem Kontingent oder widersprüchlichem Kommentar? | Kein Arbeitsstart bei fehlenden Reserven. Ohne eindeutige Rückmeldung bleibt die Sitzung reserviert. Eine technische Sicherung ist auch bei blockierter Sitzung vorgesehen. Ein fachlicher Entschluss kann einen Auftrag bereitstellen. Test und Abnahme bleiben eigene Schritte. |
+| 1 · Vom Start bis zur Abnahme | Meta im Hauptordner, Projektleitung im eigenen Journal, Auswahl der Skills, getrennte Arbeitskopien, Kapazität, Git-Autor, Modellzugang, Rückmeldung und Freigabe | Nur der Leitstand darf eine Beauftragung umsetzen. Der eingeschränkte Ordnerdialog setzt ein passendes Ziel voraus. Ein eigener Modellabschluss, ein Issue-Text oder eine Leitungsnachricht kann keine zusätzlichen Rechte vergeben. Der getestete und der abgenommene Commit müssen übereinstimmen. |
+| 2 · Vom Fehler zurück zum letzten gesicherten Stand | Belegter Ordner, geändertes Remote, Journalabweichung, parallele Lane, hohe I/O-Last, fremde Pane, abgeschnittene Meldung, widersprüchliche Antwort und ausfallendes Modell | Ein unklarer Zustand lässt die betreffende Freigabe offen. Die vorige Sitzung muss ihre Schreibmöglichkeit abgeben. Ein anderer Anbieter bekommt ein frisches Profil. Das Journal bleibt im Projekt. Die letzte technische Sicherung ist ohne weitere Modellantwort lesbar. |
 
-## Ausführbare Prüfung
+Die Prüfungen gelten für die in [ADR-0003](01-ADRs/ADR-0003-projektjournal.md) und [ADR-0004](01-ADRs/ADR-0004-prozessgrenze.md) festgelegten Grenzen. Die ersetzte ADR-0001 bleibt als Entscheidungsverlauf sichtbar.
 
-| Prüfbereich | Tests | Beispiele |
+## Was wird ausgeführt?
+
+Die vollständige Suite umfasst 252 Tests in 32 Testmodulen. Für die Zählung sind die beiden optionalen Gruppen für native CLIs und macOS-Prozessschutz aktiviert.
+
+| Bereich | Tests | Beispiele |
 |---|---:|---|
-| Auftragsablauf | 22 | Git-Änderungen, Frage und Antwort, erneute Prüfung, Abnahme, Patch, Übertragung |
-| Projektprofile und Klone | 24 | Git-Identitäten, falsche Remote-Ziele, Zweige, Symlinks und fremde Klone |
-| Rollen und Skills | 11 | Zuordnung, Ressourcen, falsche Rollen und Namen, vollständige Modell-IDs |
-| Native Skill-Erkennung | 6 | OpenCode für Meta, Projektleitung, Architektur und Entwicklung. Codex für Test und Review |
-| Einrichtung | 6 | Dialog, Kollisionen, verschachtelte Repositories, keine Übernahme privater Nebendateien |
-| GitHub-Schnittstelle | 19 | Kontobindung, unveränderter Rohtext, eindeutige Antwort, Pagination und Konflikte |
-| Herdr | 16 | Installiertes Schema, Ziel, Parameter, Bestätigungen und Rückkanal |
-| Git-Übertragung | 12 | Integrität, Historie, geschützte Ziele und abweichende Basis |
-| Factory-Git, ADRs und Ressourcen | 18 | Zweig, Commit-Autoren, Projektbindung, getrennter Index, Dateigröße, Dateinamen, übergreifende Lanes und Messwerte |
-| Leitstand | 9 | Delegation, Rückfragen, Handoff, Anbieterwechsel, spätere Kommentaränderungen |
-| Störfälle | 9 | Unklarer Empfang, Wiederanlauf, schmutziger Klon, parallele Belegung und lange Historie |
-| Übernahme und Statistik | 6 | Begrenzter Verbrauch, Thread-Bindung, abgeschlossene Sitzungen, Autoren und fehlende Skills |
-| **Gesamt** | **158** | Mit aktivierten nativen Tests |
+| Git, Installation, Identität, Last und Journal | 69 | Autor pro Projekt, unabhängige Klone, Pfadkonflikte, I/O, vorhandener Index, Journalwiederherstellung, fremde Referenzen, geschützte Umgebung für Git |
+| Arbeitsablauf, Störungen und Übertragung | 43 | Erst scheiternder Test, geänderter Stand, Review, Abnahme, Patch, Übernahme mit neuer Prüfung |
+| Herdr, Leitstand und bestätigte Vorschläge | 49 | Ziel und Terminal, Textausgabe, Codex-Ordnerdialog, Seitenleiste, falscher Kanal, veralteter Vorschlag, Rückfrage |
+| Skills und echte Modellprogramme | 29 | Rollenauswahl, Kopien der Skills, lokale Testantworten über vier Modellwege |
+| Prozessgrenze, Start, Netz und Ende | 20 | Nachbarordner, Links, privates HOME, gesperrtes Git, feste Modellroute, Abbruch, eigene Prozessgruppe |
+| GitHub-Schnittstelle | 23 | Login, Zeilenenden, Berechtigungen, Mehrdeutigkeit, Seitennavigation, ETags, Wartezeiten |
+| Statistik, Handoff und Effizienz | 16 | Messwerte, längere Verläufe, Wiederaufnahme, begrenzte Übersicht, keine zusätzliche Modellnachricht bei bloßer Zähleränderung |
+| Dokumentation | 3 | Links, lokale Webdateien, sechs Rollen und Installationsliste |
+| **Gesamt** | **252** | Die folgenden praktischen Kontrollen sind zusätzliche Nachweise. |
 
-Im Programmpaket mit Python ab 3.10, Git und den drei Modell- und Terminalprogrammen ausführbar.
+Im Paketverzeichnis auf einem geeigneten Mac mit den installierten CLIs
 
 ```sh
 ./hf doctor
 ./hf rollen
 ./hf skills
-HF_NATIVE_TEST=1 python3 -B -m unittest discover -s tests -v
+HF_GUARD_TEST=1 HF_NATIVE_TEST=1 python3 -B -m unittest discover -s tests -v
 ./hf demo --wahl 1
 ./hf demo --wahl 2
+python3 -B tests/measure.py
 ```
 
-Die sechs nativen Prüfungen verwenden isolierte, leere Profile. Sie lesen die tatsächlichen Skill-Inventare über OpenCode debug skill und Codex debug prompt-input. Sie belegen die Erkennung im geprüften Profil. Ohne HF_NATIVE_TEST=1 werden sie ausgelassen. Die übrigen Tests verwenden für die Lastprüfung reproduzierbare Messwerte und für externe Dialoge lokale Testantworten.
+Ohne die beiden Umgebungsvariablen werden native Gruppen ausgelassen. In einer äußeren Sandbox können Prozessstarts und lokale Test-Sockets blockiert sein. In diesem Fall ist die betreffende Prüfung offen. Niemals den Prozessschutz der Factory für einen Produktivstart abschalten.
 
-## Zusätzliche praktische Kontrollen
+## Praktische Kontrollen
 
-- **Getrennte Projekte.** In einem temporären Hauptordner wurden zwei vorhandene Git-Testprojekte mit unterschiedlichen Autoren, Logins und GitHub-Zielen registriert und ein drittes lokales Projekt angelegt. Mit echten Messwerten, lokalen Commits, Testprozessen und git apply --check waren beide Patches anwendbar. Die Quellstände blieben unverändert. Kein echtes Konto und kein echter Projektordner waren beteiligt.
-- **Interaktiver Start.** Der reguläre Starter wurde in einem temporären Terminal mit zwei registrierten Testprojekten und simulierten Herdr-Antworten ausgeführt. Bei 1,47 Last je CPU hielt er vor dem Start an. Unter der unveränderten Grenze von 0,9 bestätigte der Test genau eine Meta, keine gestartete Projektleitung und den aktiven Vordergrundprozess.
-- **Übergabe.** Nachgestellte Arbeiter konnten eine Frage an Projektleitung und Meta melden. Ein wiederholter Durchlauf erzeugte keine doppelte Meldung. Die Ersatzwege Codex, OpenAI und lokal wurden im simulierten Herdr-Ablauf gegen denselben Arbeitsklon getestet. Manuelle Änderungen am Handoff oder Arbeitsstand blockierten die ungeprüfte Übernahme.
-- **Messquellen.** Die echte macOS-Lastmessung erfasste unter anderem 7,2 MB/s und 372 Transfers/s in einem Intervall. Das sind Momentwerte. Die numerischen Spalten der OpenCode-Installation wurden in einer leeren Datenbank überprüft. Die Codex-Schnittstellen wurden mit dem lokal erzeugten Protokollschema abgeglichen und gegen einen Testprozess geprüft. Kein Konto wurde abgefragt.
-- **Auslieferung.** Die Dateien und Ausführungsrechte des entpackten ZIP werden mit dem Git-Stand verglichen. Das Git-Bundle wird verifiziert, in ein neues Verzeichnis geklont und mit git fsck geprüft. Die Dateigrenze von 300 Zeilen wird für alle ausgelieferten Textdateien kontrolliert.
+### Git und Bedienung
 
-## Grenzen des Nachweises
+- Temporärer Hauptordner mit Leerzeichen, zwei vorhandene Git-Projekte mit verschiedenen fiktiven Autoren, Logins und Remotes sowie ein neues lokales Projekt. Einrichtungsdialog, echte macOS-Lastmessung, lokale Commits, geschützter Test und `git apply --check` für beide Patches. Die Original-HEADs, Remotes und Arbeitsstände blieben erhalten.
+- Vorgemerkte Dateien im Projektindex überstanden die Journalsicherung. Der Journalzweig enthält nur die vorgesehene Ansicht. Die Arbeitskopien erhielten den tatsächlichen Projektnamen, einen Auftragszweig ohne Remote und eigene Git-Objekte.
+- In der nachgestellten Herdr-Steuerung startet anfangs nur die Meta. Die erste Delegation öffnet die richtige Projektleitung. Eine Überlast oder eine belegte Ressource blockiert die Beauftragung. Die Ersatzwege `codex`, `openai` und `lokal` erhalten die letzte Rolle. Für die Entwicklung bleibt derselbe Arbeitsklon verfügbar.
+- Eine lange Übersicht mit 35 synthetischen Aufträgen priorisiert offene Fragen. Die Leitung erhält die Fragekennung, die Optionen und nach der Entscheidung die zugehörige Antwort. Große ältere Texte dürfen die aktuelle Frage nicht verdrängen. Keine Wiederholung allein aufgrund neuer Tokenwerte.
 
-Geprüft mit Python 3.15.2, Git 2.54.0, Herdr 0.9.1 mit Protokoll 22, OpenCode 1.18.9, Codex CLI 0.160.1 und GitHub CLI 2.101.0. Die Umgebung sperrte den privaten Unix-Socket. Die automatische Freigabeprüfung lehnte die Ausnahme für einen isolierten Herdr-Server ab. Die gesonderte lesende macOS-Lastmessung wurde zugelassen.
+### Terminal und Modellzugang
 
-Echte Herdr-Panes mit laufenden Modellen, Kontingentdaten eines angemeldeten Kontos, ein realer Anbieterwechsel, GitHub-Kommentare und ein physischer zweiter Rechner wurden nicht live getestet. Linux-Messwerte wurden anhand von Testdaten geprüft. Die Factory kann keine Leistungen eines Nutzungsplans garantieren und kontrolliert keine parallel außerhalb der Factory ausgeführten Programme.
+- **Echte Herdr-CLI an einer Testgegenstelle.** Das installierte Schema wurde geprüft. Die echte CLI las Text und erhielt eine Bestätigung für die richtige synthetische Pane über einen temporären lokalen Socket. Der Test benutzte keinen laufenden Herdr-Server und keine bestehende Benutzersitzung.
+- **Echte OpenCode- und Codex-Prozesse auf dem Mac.** Leere Profile und ein isolierter Testdienst lieferten synthetische Daten für Codex Responses sowie OpenCode mit Anthropic, OpenAI und lokalem Chatmodell. Die Programme verarbeiteten vollständige gestreamte Antworten. Die Skill-Erkennung wurde in allen sechs Rollen geprüft. Ein erfolgreicher Abruf beweist keine Befolgung der Regeln durch ein Modell.
+- **Terminaldarstellung.** Die echte Codex-Oberfläche zeigte den eingeschränkten Dialog bei 56, 72 und 130 Spalten. Die OpenCode-Oberfläche stellte eine Meldung bei 72 Spalten umgebrochen und bei 130 Spalten neben einer Statusspalte dar. Abgleich gegen den vollständigen Protokollsatz, ohne die Statusspalte zu übernehmen. Veränderte, unvollständige und doppelte Meldungen sind eigene Fehlerfälle.
+- **Dateien und Netzwerk.** Echte Prozesse und Kindprozesse wurden mit Testdateien geprüft. Lesbare eigene Dateien, gesperrte Fremddateien und Links, keine Änderung an der Git-Verwaltung, keine Verbindung zu einem zweiten lokalen Port. Keine Behauptung vollständiger Sicherheit für beliebigen feindlichen Code.
+
+### GitHub
+
+Im [öffentlichen synthetischen Issue](https://github.com/GodModeAI2025/SW_Factory/issues/1) wurde eine fiktive Farbreihenfolge erfragt und mit einer autorisierten Antwort geklärt. Der lokale Auftrag wechselte von `WARTET` zu `BEREIT`. Ein weiterer Durchlauf erzeugte keine zweite Entscheidung. Bei unveränderten Daten bestätigte GitHub die drei bedingten Abrufe für Identität, Issue und Kommentare mit Status 304. Die Prüfung hinterließ genau eine Rückfrage und eine Antwort. Das Issue wurde geschlossen.
+
+Der Live-Test verwendete ein einziges GitHub-Konto. Die Prüfung verschiedener Anmeldungen, fremder Antworten und widersprüchlicher Kommentare erfolgte mit lokalen Testantworten. Es wurde kein privates Projekt veröffentlicht.
+
+### Oberfläche und Paket
+
+Die [interaktive Erklärung](docs/index.html) wurde offline bei 320, 390, 860, 1.024 und 1.440 Pixeln Breite geprüft. Dazu gehörten Projektwechsel, Rollen, umbenannte Ordner, ungeeignete Eingaben, Kopierfunktionen und horizontale Überläufe.
+
+Für die Auslieferung werden die versionierten Pfade aller Commits geprüft. Der ZIP-Inhalt samt Ausführungsrechten wird byteweise mit dem Git-Stand verglichen. Die lokale Einrichtung im entpackten Paket muss denselben Git-Baum ergeben und darf kein Remote anlegen. Das Bundle wird mit `git bundle verify` geprüft, neu geklont und mit `git fsck --full` kontrolliert. Beide Demo-Entscheidungen und die vollständige Testsuite laufen auch aus der entpackten Fassung. Die maximale Länge ist 300 Zeilen je ausgelieferter Textdatei.
+
+## Was bleibt für die Live-Abnahme?
+
+Geprüfte Umgebung mit Python 3.15.2, Git 2.54.0, Herdr 0.9.1 mit Protokoll 22, OpenCode 1.18.9, Codex CLI 0.160.1 und GitHub CLI 2.101.0. Linux-Lastwerte wurden mit Testdaten geprüft. Die automatische Freigabeprüfung der Testumgebung lehnte den Start eines isolierten Herdr-Servers ab. Aus der getrennten Prüfung von CLI, Prozessschutz und Testdienst folgt keine vollständige Live-Abnahme.
+
+Für die erste produktionsnahe Probe ist ein unkritisches eigenes Testprojekt sinnvoll. Die folgenden Schritte können Modellkosten verursachen.
+
+1. Im eingerichteten Hauptordner `./hf doctor` und `./hf check` prüfen. Modell-IDs und Zugänge müssen im richtigen Herdr-Startprofil bereitstehen.
+2. In Herdr `./hf` starten. Nur die Meta darf neu erscheinen. Einen kleinen Auftrag mit einer Datei vorschlagen lassen. Erst nach Freigabe die passende Projektleitung und eine Arbeitersitzung beauftragen.
+3. Eine fachliche Frage abwarten. Die Kennung muss zur Arbeit gehören. In `./hf statistik` den Zustand und im betreffenden Projekt den Handoff kontrollieren. Eine Antwort darf noch kein neues Modell starten.
+4. Eine Übernahme erst nach abgeschlossenem Prozess veranlassen. Den echten Test, ein unabhängiges Urteil und die menschliche Abnahme auf denselben Commit beziehen. Den lokalen Patch vor dem Einspielen prüfen.
+
+Reale Abrechnung, tatsächliche Kontingente, ein laufender Anbieterwechsel, das Verhalten auf einem zweiten physischen Rechner und eine unabhängige Sicherheitsprüfung bleiben offen. [Quellen und Messbedingungen](QUELLEN.md) erläutern die gewählten Grenzen.

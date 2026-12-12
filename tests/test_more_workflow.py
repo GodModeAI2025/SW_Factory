@@ -11,6 +11,7 @@ import setup_factory
 
 
 class MoreFlow(FlowBase):
+    @unittest.skipUnless(os.getenv("HF_GUARD_TEST") == "1", "Testlauf mit echtem macOS-Prozessschutz")
     def test_adapter_integration_with_synthetic_agent_and_persisted_session(self):
         self.setup_project()
         for kind in ("codex", "opencode"):
@@ -35,17 +36,28 @@ if args==['api','schema','--json']:
     sys.exit(0)
 if args[:2]==["workspace","create"]:
     result=dict(type="workspace_created",root_pane=dict(pane_id="w89:p66",terminal_id="term"))
+elif args[:2]==["agent","read"]:
+    print("Ask Codex to do anything")
+    sys.exit(0)
+elif args[:2]==["pane","run"]:
+    import shlex
+    path=Path(shlex.split(args[3])[-1])
+    spec=json.loads(path.read_text())
+    target=spec["target"]
+    assert spec["role"] in ("architekt","entwickler","tester")
+    assert target["agent"]==os.environ["TEST_CLI"]
+    assert Path(spec["cwd"]).name=="Quell Code"
+    if target["agent"]=="codex":
+        assert "read-only" in spec["args"]
+    else:
+        assert "--model" in spec["args"] and "--agent" in spec["args"]
+    (path.parent/"bereit.json").write_text(json.dumps({"target":target,"args":spec["args"]}))
+    (Path(__file__).parent/"fake-target").write_text(json.dumps(target))
+    sys.exit(0)
 else:
-    kind=os.environ["TEST_CLI"]
-    info=dict(pane_id="w89:p66",terminal_id="term",agent=kind,name=args[2],agent_status="idle",interactive_ready=True)
-    if args[1]=="start":
-        assert args[4]==kind and args[6]=="w89:p66"
-        if kind=="codex":
-            assert "read-only" in args
-        else:
-            assert "--model" in args and "--agent" in args
-            assert ("demo/opus" in args and "plan" in args) or ("demo/sonnet" in args and "build" in args)
-        result=dict(type="agent_started",agent=info,argv=[kind,*args[8:]])
+    info=dict(json.loads((Path(__file__).parent/"fake-target").read_text()),agent_status="idle",interactive_ready=True)
+    if args[1]=="get":
+        result=dict(type="agent_info",agent=info)
     elif args[1]=="prompt":
         assert "Wert korrigieren" in args[3]
         result=dict(type="agent_prompted",agent=info)
@@ -61,19 +73,21 @@ print(json.dumps(dict(result=result)))
             HERDR_ENV="1",
             HERDR_PANE_ID="w1:p1",
             TEST_CLI="opencode",
+            HF_LOKAL_PORT="11434",
+            HF_OPENAI_API_KEY="fixture",
         )
         j, c = self.active()
         self.cli("sitzung", j, "--bestaetigt", env=env, fail=True)
         self.assertIsNone(self.cli("zeige", j)["session"])
-        self.cli("modelle", "--opus", "demo/opus", "--sonnet", "demo/sonnet")
+        self.cli("modelle", "--opus", "local/opus", "--sonnet", "local/sonnet", "--codex", "my-codex")
         arch = self.cli("sitzung", j, "--rolle", "architekt", "--bestaetigt", env=env)["session"]
-        self.assertEqual(arch["resolved"], "demo/opus")
+        self.assertEqual(arch["resolved"], "local/opus")
         self.assertNotEqual(arch["cwd"], str(c))
         self.assertTrue((Path(arch["path"]) / "skills/hf-architektur/SKILL.md").exists())
         self.cli("abmelden", j, "--beendet", "--notiz", "Format getrennt testen")
         self.assertIn("Format getrennt testen", self.cli("brief", j)["prompt"])
         dev = self.cli("sitzung", j, "--bestaetigt", env=env)["session"]
-        self.assertEqual(dev["resolved"], "demo/sonnet")
+        self.assertEqual(dev["resolved"], "local/sonnet")
         self.assertEqual(dev["cwd"], str(c))
         self.assertTrue((Path(dev["path"]) / "skills/hf-entwicklung/SKILL.md").exists())
         self.assertEqual(self.cli("zeige", j)["session"]["pane"], "w89:p66")
@@ -141,6 +155,7 @@ print(json.dumps(dict(result=result)))
             ),
         )
 
+    @unittest.skipUnless(os.getenv("HF_GUARD_TEST") == "1", "Testlauf mit echtem macOS-Prozessschutz")
     def test_bound_transfer_retains_target_and_demands_matching_registered_project(self):
         self.setup_project()
         j, c = self.active()
@@ -153,14 +168,14 @@ print(json.dumps(dict(result=result)))
         self.root = original / "Neu"
         setup_factory.install(self.root)
         clone = self.root / self.src.name
-        git(self.root, "clone", "--no-hardlinks", str(self.src), str(clone))
+        git(self.root, "clone", "--no-local", "--single-branch", str(self.src), str(clone))
         git(clone, "remote", "set-url", "origin", "git@github.com:Wrong/Remote.git")
         self.cli("projekt", clone.name, "--autor", "Bob", "--email", "b@example.invalid", "--github", "Bob")
         self.cli("import", exp, clone.name, fail=True)
         self.root = original / "Dritter"
         setup_factory.install(self.root)
         clone = self.root / self.src.name
-        git(self.root, "clone", "--no-hardlinks", str(self.src), str(clone))
+        git(self.root, "clone", "--no-local", "--single-branch", str(self.src), str(clone))
         git(clone, "remote", "set-url", "origin", "git@github.com:Firma/Projekt.git")
         self.cli("projekt", clone.name, "--autor", "Bob", "--email", "b@example.invalid", "--github", "Bob")
         other = self.cli("import", exp, clone.name)

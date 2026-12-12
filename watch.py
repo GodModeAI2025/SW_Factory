@@ -7,11 +7,13 @@ import time
 
 import capacity
 import control
+import github_reads
 import herdr_link as link
 import issue_bridge
 import issue_ops
 import jobs as f
 import ledger
+import proposals
 import supervision as sup
 
 
@@ -82,10 +84,13 @@ def inform(board, state, notices):
             continue
 
         def fingerprint(v):
-            return hashlib.sha256(ledger.text(v).encode()).hexdigest()
+            # Deliver fresh counts with a relevant update, never bill a turn for a token increment.
+            change = {k: value for k, value in v.items() if k != "messwerte"}
+            return hashlib.sha256(ledger.text(change).encode()).hexdigest()
 
         sent = state.setdefault("zugestellt", {}).setdefault(name, {})
-        pending = [v for v in data if sent.get(v["id"]) != fingerprint(v)]
+        fingerprints = {v["id"]: fingerprint(v) for v in data}
+        pending = [v for v in data if sent.get(v["id"]) != fingerprints[v["id"]]]
         if not pending:
             continue
         try:
@@ -98,6 +103,7 @@ def inform(board, state, notices):
                 control.guarded(board)
                 batch = []
                 for item in pending:
+                    item = control.notice(item)
                     if len(ledger.text(batch + [item]).encode()) > 45000:
                         break
                     batch.append(item)
@@ -109,7 +115,7 @@ def inform(board, state, notices):
                 link.follow(leader, text + control.data_prompt(batch))
                 unconfirmed.pop(name)
                 for item in batch:
-                    sent[item["id"]] = fingerprint(item)
+                    sent[item["id"]] = fingerprints[item["id"]]
         except (RuntimeError, ValueError, OSError) as exc:
             yield dict(id=name, hinweis=str(exc))
 
@@ -118,10 +124,12 @@ def tick(board, state, cfg, *, issues=True, deliver=False, request=False, query=
     items = board.all()
     account = (
         sup.codex_quota(board.home)
-        if query and any((t["session"] or {}).get("kind") == "codex" for t in items)
+        if query
+        and any(t["session"] and t["session"]["kind"] == "codex" and not t["session"].get("runner") for t in items)
         else None
     )
-    status = state.setdefault("auftraege", {})
+    paths = {t["id"]: ledger.safe(board.workspace(t), "feedback/" + t["id"] + ".json") for t in items}
+    status = {key: control.read(path) or {} for key, path in paths.items()}
     events = {}
     if issues:
         for report in issue_ops.poll(board):
@@ -144,6 +152,10 @@ def tick(board, state, cfg, *, issues=True, deliver=False, request=False, query=
                 cache["issue_error"] = str(exc)
         if cache.get("antwort_error") and not board.get(key)["pending"]:
             cache.pop("antwort_error")
+        if cache or paths[key].is_file():
+            contents = ledger.text(cache)
+            if not paths[key].exists() or paths[key].read_text(encoding="utf-8") != contents:
+                ledger.write(paths[key], contents)
     notices = []
     for row in control.summary(board):
         if row["status"] == "ARCHIVIERT":
@@ -156,8 +168,6 @@ def tick(board, state, cfg, *, issues=True, deliver=False, request=False, query=
         if key in events:
             row["meldung"] = events[key]
         t = board.get(key)
-        if t["history"]:
-            row["entscheidung"] = t["history"][-1]["answer"]
         row["vorgang"] = t["events"][-1]["action"]
         notices.append(row)
     for leader in control.leaders(board):
@@ -185,7 +195,9 @@ def desk(board, args):
     with f.lock(board.home / "leitstand.lock"):
         if not args.einmal and args.bestaetigt and not control.read(control.location(board, None)[1]):
             control.lead(board, confirm=True)
-        state = control.read(path) or {}
+        saved = control.read(path) or {}
+        state = {key: saved[key] for key in ("zugestellt", "unklar") if key in saved}
+        window = github_reads.Window()
         next_issue = 0
         previous = None
         while True:
@@ -193,9 +205,12 @@ def desk(board, args):
             due = time.monotonic() >= next_issue
             if due:
                 next_issue = time.monotonic() + cfg["issue_sekunden"]
-            rows = tick(
-                board, state, cfg, issues=due, deliver=args.bestaetigt, request=args.anfordern, query=args.codex_abo
-            )
+            with window.cycle():
+                rows = tick(
+                    board, state, cfg, issues=due, deliver=args.bestaetigt, request=args.anfordern, query=args.codex_abo
+                )
+            if args.bestaetigt:
+                rows.extend(proposals.pending(board))
             encoded = ledger.text(state)
             if not path.is_file() or path.read_text(encoding="utf-8") != encoded:
                 ledger.write(path, encoded)
@@ -205,5 +220,7 @@ def desk(board, args):
                 print(f.now(), "· Leitstand aktiv · Strg+C beendet nur die Aufsicht.", flush=True)
                 for row in rows:
                     print(json.dumps(row, ensure_ascii=False), flush=True)
+                if any("code" in row for row in rows):
+                    print("Schritt bestätigen oder verwerfen · ja CODE oder nein CODE", flush=True)
                 previous = rows
-            time.sleep(cfg["takt_sekunden"])
+            proposals.wait(board, cfg["takt_sekunden"])

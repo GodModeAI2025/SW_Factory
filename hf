@@ -16,9 +16,9 @@ for py in python3 /opt/homebrew/bin/python3 /usr/local/bin/python3; do
     if [[ $# == 0 ]]; then
       [[ -d "$root/.git" ]] || fail 'Zuerst ./hf einrichten verwenden.'
       [[ -t 0 ]] || fail 'Im Herdr-Terminal ./hf aufrufen oder ./hf leitstand --bestaetigt verwenden.'
-      printf 'Nur Meta starten und Leitstand für verknüpfte Issues, Codex-Kontingent, Meldungen und Übergabeanfragen aktivieren? Modellkosten möglich. [j/N] '
+      printf 'Nur Meta starten und Leitstand für verknüpfte Issues, Sitzungsmesswerte, Meldungen und Übergabeanfragen aktivieren? Modellkosten möglich. [j/N] '
       read -r ok || exit 1
-      case "$ok" in j|ja|J|Ja) set -- leitstand --bestaetigt --anfordern --codex-abo ;; *) exit 0 ;; esac
+      case "$ok" in j|ja|J|Ja) set -- leitstand --bestaetigt --anfordern ;; *) exit 0 ;; esac
     fi
     if [[ "${1:-}" == einrichten ]]; then
       shift

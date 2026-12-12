@@ -23,9 +23,6 @@ def _paths(root, name):
             "00-skills",
             "01-adrs",
             ".herdr-factory",
-            "leitung",
-            "auftraege",
-            "handoffs",
             "tests",
             "agents.md",
             "betrieb.json",
@@ -106,12 +103,13 @@ def _profile(repo, author, email, login, local):
 
 
 def register(
-    root: Path, name: str, author: str, email: str, login: str | None = None, *, local=False, create=False
+    root: Path, name: str, author: str, email: str, login: str | None = None, *, local=False, create=False, adopt=False
 ) -> dict:
     repo, file = _paths(root, name)
     _identity(author, email)
     f.require(not file.exists(), "Das Projektprofil existiert bereits.")
     if create:
+        f.require(not adopt, "Keine Journalübernahme bei einer Neuanlage.")
         f.require(
             local and login is None and not repo.exists(),
             "Neues Projekt nur lokal, ohne GitHub-Login und in einem neuen Ordner anlegen.",
@@ -133,6 +131,9 @@ def register(
         )
     profile = _profile(repo, author, email, login, local)
     file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    import project_journal
+
+    project_journal.create(root, profile, adopt)
     with file.open("x", encoding="utf-8") as stream:
         json.dump(profile, stream, ensure_ascii=False, indent=2)
     return profile
@@ -209,5 +210,8 @@ def change(root, name, author, email, login, local, board):
 
         f.require(not any(s["project"] == name for s in control.leaders(board)), "Projektleitung zuerst abmelden.")
         profile = _profile(repo, author, email, login, local)
+        import project_journal
+
+        project_journal.check(root, profile)
         ledger.write(file, ledger.text(profile))
         return profile

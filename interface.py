@@ -34,6 +34,9 @@ def parser():
         ("melden", "Projektstand an Meta melden"),
     ]:
         cmd(action, desc, "key").add_argument("--bestaetigt", action="store_true", required=True)
+    cmd("vorschlaege", "Anfragen aus den Leitungen prüfen")
+    cmd("freigeben", "Einen aktuellen Vorschlag bestätigen. Modellkosten möglich", "code")
+    cmd("ablehnen", "Einen Vorschlag ohne weiteren Auftrag schließen", "code")
     stats = cmd("statistik", "Status der Factory-Sitzungen in Herdr")
     stats.add_argument("--projekt")
     stats.add_argument("--verlauf", action="store_true", help="Auch abgeschlossene Arbeitersitzungen anzeigen")
@@ -52,11 +55,14 @@ def parser():
     alt = cmd("ersatz", "Alternative Modelle für bestätigte Übernahmen einrichten")
     for name in ("openai", "lokal", "codex"):
         alt.add_argument("--" + name)
-    cmd("sichern", "Regeln, Skills und Leitungen prüfen und lokal committen")
+    cmd("sichern", "Zentrale Regeln oder eine Projektleitung sichern").add_argument("--projekt")
+    journal = cmd("journal", "Journalzweig und lokale Ansicht überprüfen", "projekt")
+    journal.add_argument("--wiederherstellen", action="store_true", help="Fehlende Dateien ergänzen")
     cmd("projekte", "Registrierte Profile und Projektleitungen anzeigen")
     cmd("rollen", "Aktuelle Rollen und Modellzuordnung ansehen")
     cmd("skills", "Zentrale Bibliothek prüfen und anzeigen")
-    m = cmd("modelle", "OpenCode-IDs zentral setzen")
+    m = cmd("modelle", "OpenCode-IDs und Codex-Modell zentral setzen")
+    m.add_argument("--codex", help="Modell-ID für Prüfung und Codex-Übernahmen")
     m.add_argument("--opus", required=True)
     m.add_argument("--sonnet", required=True)
     pr = cmd("projekt", "Direkten Projektordner registrieren", "name")
@@ -65,6 +71,9 @@ def parser():
     pr.add_argument("--github")
     pr.add_argument("--lokal", action="store_true")
     pr.add_argument("--wechsel", action="store_true", help="Profil ohne offene Aufträge umstellen")
+    pr.add_argument(
+        "--journal-uebernehmen", action="store_true", help="Geprüften Journalzweig bei Erstregistrierung einbinden"
+    )
     pr.add_argument("--neu", action="store_true")
     cmd("doctor", "Versionen und Umgebung ohne Kontoprüfung")
     demo = cmd("demo", "Lokaler Probelauf mit zwei Aufgaben, Test und Übergabe")
@@ -84,6 +93,7 @@ def parser():
         creator.add_argument("--datei", action="append", required=True, help="genauer Pfad im Projekt, wiederholbar")
     cmd("zeige", "Vollständiger Auftrag mit Verlauf", "key")
     cmd("start", "Arbeitsplatz reservieren, lokalen Klon vorbereiten", "key")
+    cmd("festhalten", "Geprüfte Dateiauswahl lokal im Arbeitsklon committen", "key", "text")
     preview = cmd("brief", "Auftrag für die nächste Rolle vorab lesen", "key")
     cmd("archivieren", "Auftrag ohne Freigabe stilllegen, Inhalte behalten", "key").add_argument(
         "--bestaetigt", action="store_true", required=True
@@ -99,7 +109,7 @@ def parser():
     w = cmd("wache", "Verknüpfte GitHub-Fragen im Vordergrund abrufen")
     w.add_argument("--einmal", action="store_true")
     w.add_argument("--intervall", type=int, default=120)
-    l = cmd("sitzung", "Kostenpflichtige Modellnutzung möglich. Frische Herdr-Sitzung öffnen", "key")
+    l = cmd("sitzung", "Neue Herdr-Sitzung öffnen. Codex nur eingeschränkt. Modellkosten möglich", "key")
     for action in (preview, l):
         action.add_argument("--rolle", choices=[r for r in library.MODES if r not in library.LEADERS])
         action.add_argument("--skill", action="append", default=[])
@@ -128,7 +138,7 @@ def parser():
 
 
 def show_role(task):
-    print(task["role"], "·", task["kind"], "·", task["resolved"] or task["model"] or "Kontovorgabe")
+    print(task["role"], "·", task["kind"], "·", task["resolved"] or task["model"] or "Modell fehlt")
     print("Skills   ", ", ".join(task["skills"]))
 
 
@@ -143,7 +153,7 @@ def display(a, result):
         print(result["prompt"])
     elif a.action == "rollen":
         for role, r in result["rollen"].items():
-            model = r["modell"] or "Kontovorgabe"
+            model = r["modell"] or "Modell fehlt"
             print(f"{role:14} {r['cli']:10} {model:16} {', '.join(result['immer'] + r['skills'])}")
         print("OpenCode      ", result["modelle"])
     elif a.action in ("statistik", "leitstand", "projekte"):

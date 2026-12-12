@@ -7,7 +7,8 @@ from datetime import datetime, timezone
 import control
 import herdr_link as link
 import jobs as f
-import ledger
+import project_journal
+import session_runner
 import usage
 from usage import codex_quota
 
@@ -24,16 +25,17 @@ def stats(s, key, account=None, query=False):
         modell=s.get("resolved"),
         pane=s.get("pane"),
         minuten=minutes(s["started"]),
-        abo=account if s["kind"] == "codex" else None,
+        abo=account if s["kind"] == "codex" and not s.get("runner") else None,
         zustand="unknown",
-        messwerte={},
+        messwerte=usage.read(s, {}) if s.get("runner") else {},
     )
     try:
         info = link.inspect(s)
         state = info.get("agent_status")
         if state in ("idle", "working", "blocked", "done"):
             row["zustand"] = state
-        row["messwerte"].update(usage.read(s, info, query))
+        if not s.get("runner"):
+            row["messwerte"].update(usage.read(s, info, query))
         tokens = info.get("tokens") or {}
         if isinstance(tokens, dict):
             for name in ("input_tokens", "output_tokens", "total_tokens", "context_used", "context_window"):
@@ -54,6 +56,8 @@ def overview(board, project, query, history=False):
     active += [(s["project"] or "Meta", s) for s in control.leaders(board) if not project or s["project"] == project]
     account = codex_quota(board.home) if query and any(s["kind"] == "codex" for key, s in active) else None
     rows = [stats(s, key, account, query) for key, s in active]
+    if account and any(s.get("runner") and s["kind"] == "codex" for key, s in active):
+        rows.append(dict(id="Separates Codex-Konto", abo=account, hinweis="Keine Zuordnung zur API-Sitzung."))
     if history:
         for t in board.all():
             if project and t["profile"]["name"] != project:
@@ -109,7 +113,7 @@ def snapshot(board, t, reason):
 
 def require_previous(board, t):
     f.require(t.get("handoff") and t.get("sessions") and not t["session"], "Abgeschlossene Sitzung und Übergabe nötig.")
-    ledger.check_handoff(board.main, t)
+    project_journal.check_handoff(board.main, t)
     h = t["handoff"]
     actual = snapshot(board, t, "Vergleich")
     f.require(
@@ -147,6 +151,9 @@ def handoff(board, t, reason, note=None, request=False):
 def finish(board, t, note, kind="MANUELL"):
     s = t["session"]
     f.require(s, "Keine reservierte Sitzung.")
+    session_runner.retire(s)
+    if s.get("runner"):
+        s.setdefault("messwerte", {}).update(usage.read(s, {}))
     if note:
         t.setdefault("notes", []).append(s["role"] + " · " + f.line(note, 3800))
     if board.main:
@@ -165,6 +172,8 @@ def trigger(row, s, cfg):
     if row["abo"] and row["abo"]["verbraucht"] >= cfg["handoff_ab_verbrauch_prozent"]:
         return "Codex-Kontingent knapp"
     values = row["messwerte"]
+    if values.get("limit_prozent", 0) >= cfg["handoff_ab_verbrauch_prozent"]:
+        return "API-Ratenlimit knapp"
     if (
         values.get("context_window")
         and values.get("context_used", 0) * 100 >= values["context_window"] * cfg["handoff_ab_verbrauch_prozent"]

@@ -72,7 +72,7 @@ def checkout(source, dest, revision, job_id):
         source,
         "clone",
         "--template=",
-        "--no-hardlinks",
+        "--no-local",
         "--single-branch",
         "--no-tags",
         "--no-checkout",

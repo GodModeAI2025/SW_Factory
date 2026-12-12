@@ -14,12 +14,22 @@ MODULES = (
     "demo",
     "clone_guard",
     "herdr_link",
+    "herdr_start",
     "issue_bridge",
+    "github_reads",
     "project_profiles",
     "skill_library",
     "transfer",
     "setup_factory",
     "ledger",
+    "journal_git",
+    "model_bridge",
+    "proposals",
+    "meter",
+    "protocol_lines",
+    "session_runner",
+    "process_guard",
+    "project_journal",
     "capacity",
     "decisions",
     "control",
@@ -71,7 +81,7 @@ def install(target):
     if target != ROOT:
         if APP != ROOT:
             raise ValueError("Für weitere Installationen das entpackte Paket verwenden.")
-        for name in (*ledger.ROOT_FILES, "00-Skills", "01-ADRs", ".herdr-factory", "Leitung", "Auftraege", "Handoffs"):
+        for name in (*ledger.ROOT_FILES, "00-Skills", "01-ADRs", ".herdr-factory"):
             if (target / name).exists() or (target / name).is_symlink():
                 raise ValueError(f"{name} ist im Ziel bereits vorhanden. Anderen Hauptordner wählen.")
         skills = ROOT / "00-Skills"
@@ -116,6 +126,10 @@ def install(target):
         to_track += [
             Path(name)
             for name in (
+                "docs/index.html",
+                "docs/style.css",
+                "docs/beispiel.js",
+                "tests/measure.py",
                 "README.md",
                 "KONZEPT.md",
                 "TRANSFER.md",
@@ -141,7 +155,13 @@ def dialog():
     opus = input("OpenCode-ID für Opus im Format Anbieter/Modell [später] > ").strip()
     if opus:
         sonnet = input("OpenCode-ID für Sonnet im Format Anbieter/Modell > ").strip()
-        subprocess.run([hf, "modelle", "--opus", opus, "--sonnet", sonnet], check=True)
+        codex = input("Codex-Modell für die Responses-API [später] > ").strip()
+        subprocess.run(
+            [hf, "modelle", "--opus", opus, "--sonnet", sonnet, *(["--codex", codex] if codex else [])], check=True
+        )
+    print(
+        "Registrierung erstellt im gewählten Projekt factory/, den lokalen Zweig factory/stand und eine Git-Ausnahme."
+    )
     while name := input("Direkter Projektordner [fertig] > ").strip():
         kind = input("1 mit origin, 2 lokal vorhanden, 3 neu lokal anlegen [1] > ").strip() or "1"
         if kind not in ("1", "2", "3"):
