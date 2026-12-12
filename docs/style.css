@@ -232,6 +232,9 @@ footer .brand { font-size: 1.1rem }
   .snippet { padding: 1.1rem }
   pre { padding-top: 2.3rem }
   pre code { font-size: .81rem }
+  footer .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem 1rem }
+  footer .brand { grid-column: 1 / -1; margin-bottom: .5rem }
+  footer a { display: flex; align-items: center; justify-self: start; min-height: 44px }
 }
 @media (max-width: 378px) {
   .btn { font-size: clamp(.78rem, 3.65vw, .85rem); padding-inline: .25rem; min-height: 46px; gap: .4rem }

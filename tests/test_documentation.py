@@ -24,6 +24,7 @@ import archify
 import docs
 
 DOCS = ROOT / "docs"
+IMPRINT = "https://godmodeai2025.github.io/MarkZimmermann/"
 
 
 class LandingPage(HTMLParser):
@@ -64,11 +65,15 @@ class Published(unittest.TestCase):
         for file in (DOCS / "index.html", DOCS / "architektur/index.html"):
             page = LandingPage(file)
             self.assertEqual(len(page.ids), len(set(page.ids)))
+            if file == DOCS / "index.html":
+                self.assertEqual(page.links.count(IMPRINT), 1)
             for asset in page.assets:
                 self.assertTrue((file.parent / asset).is_file(), asset)
             for href in page.links:
                 if href.startswith("#"):
                     self.assertIn(href[1:], page.ids)
+                elif href == IMPRINT:
+                    self.assertEqual(file, DOCS / "index.html")
                 elif href.startswith("https://"):
                     self.assertTrue(href.startswith(archify.REPOSITORY))
                     parts = re.split("/(?:blob|tree)/main/", urlsplit(href).path)
