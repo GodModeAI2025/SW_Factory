@@ -1,0 +1,12 @@
+{
+  "max_last_pro_cpu": 0.9,
+  "min_ram_mib": 4096,
+  "min_frei_mib": 8192,
+  "mac_max_mbps": 200,
+  "mac_max_tps": 8000,
+  "linux_max_io_psi": 10,
+  "handoff_nach_minuten": 20,
+  "handoff_ab_verbrauch_prozent": 85,
+  "takt_sekunden": 30,
+  "issue_sekunden": 120
+}

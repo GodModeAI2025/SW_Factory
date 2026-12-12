@@ -1,0 +1,30 @@
+#!/bin/bash
+set -eu
+fail() { printf '%s\n' "$1" >&2; exit 1; }
+root=$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd -P)
+[[ ! -L "$0" && ! -L "$root/.herdr-factory" && ! -L "$root/.herdr-factory/app" ]] ||
+  fail 'Bitte den unverlinkten Starter im Hauptordner verwenden.'
+if [[ ( -e "$root/.git" && ( ! -f "$root/.hf-root" || ! -f "$root/.git/HEAD" ) ) || -L "$root/.git" || ( -f "$root/HEAD" && -d "$root/objects" && -d "$root/refs" ) ]]; then
+  fail 'Ein fremdes Git-Repository kann kein Factory-Hauptordner sein.'
+fi
+command -v git >/dev/null && git --version >/dev/null 2>&1 ||
+  fail 'Bitte Git installieren (macOS: xcode-select --install, Linux: Paket git).'
+app="$root"
+if [[ -d "$root/.herdr-factory/app" ]]; then app="$root/.herdr-factory/app"; fi
+for py in python3 /opt/homebrew/bin/python3 /usr/local/bin/python3; do
+  if "$py" -B -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then
+    if [[ $# == 0 ]]; then
+      [[ -d "$root/.git" ]] || fail 'Zuerst ./hf einrichten verwenden.'
+      [[ -t 0 ]] || fail 'Im Herdr-Terminal ./hf aufrufen oder ./hf leitstand --bestaetigt verwenden.'
+      printf 'Nur Meta starten und Leitstand für verknüpfte Issues, Codex-Kontingent, Meldungen und Übergabeanfragen aktivieren? Modellkosten möglich. [j/N] '
+      read -r ok || exit 1
+      case "$ok" in j|ja|J|Ja) set -- leitstand --bestaetigt --anfordern --codex-abo ;; *) exit 0 ;; esac
+    fi
+    if [[ "${1:-}" == einrichten ]]; then
+      shift
+      exec "$py" -B "$app/setup_factory.py" "$@"
+    fi
+    exec "$py" -B "$app/factory.py" --hauptordner "$root" "$@"
+  fi
+done
+fail 'Bitte Python ab 3.10 über python.org oder den Paketmanager installieren.'

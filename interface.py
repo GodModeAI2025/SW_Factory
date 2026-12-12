@@ -1,0 +1,174 @@
+"""Befehle und Anzeige der Herdr Factory."""
+
+import argparse
+import json
+from pathlib import Path
+
+import skill_library as library
+from jobs import question_text
+
+
+def parser():
+    p = argparse.ArgumentParser(description="Herdr Factory · lokale Aufträge und Entscheidungen")
+    p.add_argument("--state", help="getrennte lokale Kartei")
+    p.add_argument("--hauptordner", type=Path, help="gemeinsamer Projektordner")
+    p.add_argument("--json", action="store_true", help="maschinenlesbare Ausgabe")
+    sub = p.add_subparsers(dest="action", required=True)
+
+    def cmd(name, helptext, *args):
+        tool = sub.add_parser(name, help=helptext, description=helptext)
+        for arg in args:
+            tool.add_argument(arg)
+        return tool
+
+    for label, desc, args in (
+        ("meta", "Meta im Hauptordner", ()),
+        ("orchestrator", "Leitung eines Projekts", ("projekt",)),
+    ):
+        lead = cmd(label, desc + " · ohne Option Vorschau", *args)
+        group = lead.add_mutually_exclusive_group()
+        group.add_argument("--bestaetigt", action="store_true", help="kostenpflichtiger Start möglich")
+        group.add_argument("--beendet", action="store_true", help="nach Sitzungsende abmelden")
+    for action, desc in [
+        ("delegieren", "Aktiven Auftrag an Projektleitung geben"),
+        ("melden", "Projektstand an Meta melden"),
+    ]:
+        cmd(action, desc, "key").add_argument("--bestaetigt", action="store_true", required=True)
+    stats = cmd("statistik", "Status der Factory-Sitzungen in Herdr")
+    stats.add_argument("--projekt")
+    stats.add_argument("--verlauf", action="store_true", help="Auch abgeschlossene Arbeitersitzungen anzeigen")
+    desk = cmd("leitstand", "Arbeiter, Handoffs und verknüpfte Issues im Vordergrund betreuen")
+    desk.add_argument("--einmal", action="store_true")
+    desk.add_argument("--bestaetigt", action="store_true", help="Meta und Modellbenachrichtigungen zulassen")
+    desk.add_argument("--anfordern", action="store_true", help="bei Warnung zusätzlich den Arbeiter um Übergabe bitten")
+    for tool in (desk, stats):
+        tool.add_argument(
+            "--codex-abo", action="store_true", help="bei Codex-Arbeitern Kontingent des aktuellen Kontos abrufen"
+        )
+    handoff = cmd("handoff", "Technischen Stand lokal sichern", "key")
+    handoff.add_argument("--notiz")
+    handoff.add_argument("--anfordern", action="store_true")
+    handoff.add_argument("--bestaetigt", action="store_true")
+    alt = cmd("ersatz", "Alternative Modelle für bestätigte Übernahmen einrichten")
+    for name in ("openai", "lokal", "codex"):
+        alt.add_argument("--" + name)
+    cmd("sichern", "Regeln, Skills und Leitungen prüfen und lokal committen")
+    cmd("projekte", "Registrierte Profile und Projektleitungen anzeigen")
+    cmd("rollen", "Aktuelle Rollen und Modellzuordnung ansehen")
+    cmd("skills", "Zentrale Bibliothek prüfen und anzeigen")
+    m = cmd("modelle", "OpenCode-IDs zentral setzen")
+    m.add_argument("--opus", required=True)
+    m.add_argument("--sonnet", required=True)
+    pr = cmd("projekt", "Direkten Projektordner registrieren", "name")
+    pr.add_argument("--autor", required=True)
+    pr.add_argument("--email", required=True)
+    pr.add_argument("--github")
+    pr.add_argument("--lokal", action="store_true")
+    pr.add_argument("--wechsel", action="store_true", help="Profil ohne offene Aufträge umstellen")
+    pr.add_argument("--neu", action="store_true")
+    cmd("doctor", "Versionen und Umgebung ohne Kontoprüfung")
+    demo = cmd("demo", "Lokaler Probelauf mit zwei Aufgaben, Test und Übergabe")
+    demo.add_argument("--wahl", choices=["1", "2"], default="1")
+    demo.add_argument("--interaktiv", action="store_true")
+    cmd("scan", "Git-Projekte direkt unter einem Ordner anzeigen", "ordner")
+    cmd("check", "Lanes und Rechnerreserven prüfen").add_argument("key", nargs="?")
+    cmd("liste", "Alle Aufträge und offenen Fragen")
+    n = cmd("neu", "Lokalen Auftrag anlegen", "projekt", "titel")
+    gh = cmd("issue", "Offenes GitHub-Issue lesen und als lokalen Auftrag speichern", "projekt", "repo")
+    gh.add_argument("nummer", type=int)
+    for creator in (n, gh):
+        creator.add_argument("--ziel", required=True)
+        creator.add_argument(
+            "--ressource", action="append", default=[], help="Geteilte Ressource, z. B. simulator, db oder port:8080"
+        )
+        creator.add_argument("--datei", action="append", required=True, help="genauer Pfad im Projekt, wiederholbar")
+    cmd("zeige", "Vollständiger Auftrag mit Verlauf", "key")
+    cmd("start", "Arbeitsplatz reservieren, lokalen Klon vorbereiten", "key")
+    preview = cmd("brief", "Auftrag für die nächste Rolle vorab lesen", "key")
+    cmd("archivieren", "Auftrag ohne Freigabe stilllegen, Inhalte behalten", "key").add_argument(
+        "--bestaetigt", action="store_true", required=True
+    )
+    cmd("pause", "Arbeitsplatz freigeben, Klon beibehalten", "key")
+    q = cmd("frage", "Eine fachliche Entscheidung anfordern", "key", "text")
+    q.add_argument("--option", action="append", default=[])
+    cmd("antwort", "Genau eine offene Frage lokal beantworten", "key", "text")
+    s = cmd("senden", "Rückfrage explizit als GitHub-Kommentar veröffentlichen", "key", "repo")
+    s.add_argument("issue", type=int)
+    s.add_argument("--erlaube", action="append", required=True)
+    s.add_argument("--bestaetigt", action="store_true", required=True)
+    w = cmd("wache", "Verknüpfte GitHub-Fragen im Vordergrund abrufen")
+    w.add_argument("--einmal", action="store_true")
+    w.add_argument("--intervall", type=int, default=120)
+    l = cmd("sitzung", "Kostenpflichtige Modellnutzung möglich. Frische Herdr-Sitzung öffnen", "key")
+    for action in (preview, l):
+        action.add_argument("--rolle", choices=[r for r in library.MODES if r not in library.LEADERS])
+        action.add_argument("--skill", action="append", default=[])
+    l.add_argument(
+        "--uebernehmen",
+        choices=["codex", "openai", "lokal"],
+        help="Letzte Rolle mit anderer CLI oder anderem Modell fortsetzen",
+    )
+    l.add_argument("--bestaetigt", action="store_true", required=True)
+    end = cmd("abmelden", "Nach manuellem Sitzungsende Reservierung lösen", "key")
+    end.add_argument("--beendet", action="store_true", required=True)
+    end.add_argument("--notiz")
+    check = cmd("test", "Vertrauenswürdigen Test in einem frischen Klon starten", "key")
+    check.add_argument("befehl", nargs=argparse.REMAINDER)
+    u = cmd("urteil", "Externes oder menschliches Prüfurteil festhalten", "key", "sha")
+    u.add_argument("--von", required=True)
+    u.add_argument("--befund", required=True)
+    outcome = u.add_mutually_exclusive_group(required=True)
+    outcome.add_argument("--ok", action="store_true")
+    outcome.add_argument("--zurueck", action="store_true")
+    cmd("abnehmen", "Genau diesen geprüften Commit lokal akzeptieren", "key", "sha")
+    cmd("patch", "Abgenommene Änderung in eine neue Patchdatei schreiben", "key", "ziel")
+    cmd("export", "Übergebenen Stand mit Historie in einen neuen Ordner sichern", "key", "ziel")
+    cmd("import", "Eigene Übergabe gegen lokale Projektbasis einlesen", "quelle", "projekt")
+    return p
+
+
+def show_role(task):
+    print(task["role"], "·", task["kind"], "·", task["resolved"] or task["model"] or "Kontovorgabe")
+    print("Skills   ", ", ".join(task["skills"]))
+
+
+def display(a, result):
+    if a.json or a.action == "zeige":
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    elif a.action == "demo":
+        print("  Patch       ", result["patch"])
+        print("  Kartei      ", result["kartei"])
+    elif a.action == "brief":
+        show_role(result)
+        print(result["prompt"])
+    elif a.action == "rollen":
+        for role, r in result["rollen"].items():
+            model = r["modell"] or "Kontovorgabe"
+            print(f"{role:14} {r['cli']:10} {model:16} {', '.join(result['immer'] + r['skills'])}")
+        print("OpenCode      ", result["modelle"])
+    elif a.action in ("statistik", "leitstand", "projekte"):
+        for item in result:
+            print(" · ".join(f"{key}={value}" for key, value in item.items()))
+        if not result:
+            print("Keine Einträge.")
+    elif isinstance(result, list):
+        if not result:
+            print("Keine Einträge.")
+        for item in result:
+            print("  ".join(str(item[k]) for k in item if k != "pending"))
+            if item.get("pending"):
+                print("  ↳", item["pending"]["key"], question_text(item["pending"]))
+    elif "events" in result:
+        print(result["id"], "·", result["status"], "·", result["title"])
+        if result["clone"]:
+            print("Klon    ", result["clone"])
+        if result["pending"]:
+            print("Frage   ", result["pending"]["key"], question_text(result["pending"]))
+        if result["tested"]:
+            print("Commit  ", result["tested"]["head"])
+        if result["session"]:
+            show_role(result["session"])
+            print("Pane    ", result["session"]["pane"])
+    else:
+        for key, value in result.items():
+            print(f"{key:14} {value}")

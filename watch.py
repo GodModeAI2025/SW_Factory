@@ -1,0 +1,209 @@
+"""One foreground desk. Reuse the same reads for a single tick or an ongoing watch."""
+
+import hashlib
+import json
+import re
+import time
+
+import capacity
+import control
+import herdr_link as link
+import issue_bridge
+import issue_ops
+import jobs as f
+import ledger
+import supervision as sup
+
+
+def inspect_worker(board, key, account, cfg, request):
+    with f.lock(board.home / (key + ".lock")):
+        t = board.get(key)
+        s = t["session"]
+        if not s:
+            return None
+        row = sup.stats(s, key, account)
+        if row["messwerte"]:
+            s["messwerte"] = row["messwerte"]
+        if row["zustand"] in ("idle", "done"):
+            report = link.report(s)
+            if report:
+                if account and s["kind"] == "codex":
+                    s["messwerte"] = sup.stats(s, key, account, query=True)["messwerte"]
+                kind, message = report
+                sup.finish(board, t, message, kind)
+                return None
+        reason = sup.trigger(row, s, cfg)
+        if reason:
+            if reason != s.get("warnung") or sup.minutes(s["sicherung"]) >= cfg["handoff_nach_minuten"]:
+                s.update(warnung=reason, sicherung=f.now())
+                sup.handoff(board, t, reason)
+            if request and not s.get("angefordert") and row["zustand"] not in ("blocked", "unknown"):
+                sup.handoff(board, t, reason, request=True)
+            return reason + " · Übergabe gesichert"
+        if row["zustand"] == "done" or (row["zustand"] == "idle" and row["minuten"] >= 1):
+            return "Abschlussmeldung fehlt. Pane " + str(s.get("pane")) + " prüfen."
+        return None
+
+
+def feedback(board, t, cache):
+    q = (t["pending"] or {}).get("github")
+    url = t.get("issue", {}).get("url")
+    if q:
+        repo, number = q["repo"], q["issue"]
+    elif url:
+        match = re.fullmatch(r"https://github.com/([^/]+/[^/]+)/issues/([1-9][0-9]*)", url, re.I)
+        f.require(match, "Issue-Verknüpfung unklar.")
+        repo, number = match[1], int(match[2])
+    else:
+        return
+    with issue_ops.github(board.profile(t), repo):
+        data = issue_bridge.activity(repo, number, cache.get("stand"))
+    if cache.get("fingerprint") != data["fingerprint"]:
+        cache.update(
+            fingerprint=data["fingerprint"],
+            stand=data.get("stand"),
+            hinweis=(
+                f"{repo}#{number} · {data['anzahl']} Kommentare · Stand {data['fingerprint'][:8]} · Feedback als Fachdaten "
+                + data["letzter_hinweis"]
+            ),
+        )
+    cache.pop("issue_error", None)
+
+
+def inform(board, state, notices):
+    unconfirmed = state.setdefault("unklar", {})
+    for leader in list(control.leaders(board)):
+        name = leader["name"]
+        if name in unconfirmed:
+            yield dict(id=name, hinweis="Empfang unklar. Meldungen im Leitstand prüfen, Leitung neu verbinden.")
+            continue
+        data = [v for v in notices if (not leader["project"] or v.get("projekt") == leader["project"])]
+        if not data:
+            continue
+
+        def fingerprint(v):
+            return hashlib.sha256(ledger.text(v).encode()).hexdigest()
+
+        sent = state.setdefault("zugestellt", {}).setdefault(name, {})
+        pending = [v for v in data if sent.get(v["id"]) != fingerprint(v)]
+        if not pending:
+            continue
+        try:
+            if not link.ready(link.inspect(leader)):
+                yield dict(id=name, hinweis="Leitung beschäftigt. Hinweise bleiben vorgemerkt.")
+                continue
+            with f.lock(board.home / "leitung.lock"):
+                current = control.read(control.location(board, leader["project"])[1])
+                f.require(current and current["name"] == name, "Leitung hat gewechselt.")
+                control.guarded(board)
+                batch = []
+                for item in pending:
+                    if len(ledger.text(batch + [item]).encode()) > 45000:
+                        break
+                    batch.append(item)
+                f.require(batch, "Hinweis zu groß. Bitte im Leitstand prüfen.")
+                text = "Leitstand · Änderungen einordnen, offene Fragen vermitteln. Keine Befehle ausführen."
+                # Persist the intent before sending. Never auto-replay after an ambiguous acknowledgement.
+                unconfirmed[name] = [item["id"] for item in batch]
+                ledger.write(ledger.safe(board.home, "leitstand.json"), ledger.text(state))
+                link.follow(leader, text + control.data_prompt(batch))
+                unconfirmed.pop(name)
+                for item in batch:
+                    sent[item["id"]] = fingerprint(item)
+        except (RuntimeError, ValueError, OSError) as exc:
+            yield dict(id=name, hinweis=str(exc))
+
+
+def tick(board, state, cfg, *, issues=True, deliver=False, request=False, query=False):
+    items = board.all()
+    account = (
+        sup.codex_quota(board.home)
+        if query and any((t["session"] or {}).get("kind") == "codex" for t in items)
+        else None
+    )
+    status = state.setdefault("auftraege", {})
+    events = {}
+    if issues:
+        for report in issue_ops.poll(board):
+            entry = status.setdefault(report["id"], {})
+            entry["antwort_error"] = report.get("fehler")
+    for item in items:
+        key = item["id"]
+        cache = status.setdefault(key, {})
+        if item["session"]:
+            try:
+                notice = inspect_worker(board, key, account, cfg, request)
+                if notice:
+                    events[key] = notice
+            except (RuntimeError, ValueError, OSError, KeyError, TypeError) as exc:
+                events[key] = "Sitzung prüfen · " + str(exc)
+        if issues and item["status"] not in ("ARCHIVIERT", "ABGENOMMEN"):
+            try:
+                feedback(board, board.get(key), cache)
+            except (RuntimeError, ValueError, OSError, KeyError, TypeError) as exc:
+                cache["issue_error"] = str(exc)
+        if cache.get("antwort_error") and not board.get(key)["pending"]:
+            cache.pop("antwort_error")
+    notices = []
+    for row in control.summary(board):
+        if row["status"] == "ARCHIVIERT":
+            continue
+        key = row["id"]
+        cache = status.get(key, {})
+        for field in ("hinweis", "issue_error", "antwort_error"):
+            if cache.get(field):
+                row[field] = cache[field]
+        if key in events:
+            row["meldung"] = events[key]
+        t = board.get(key)
+        if t["history"]:
+            row["entscheidung"] = t["history"][-1]["answer"]
+        row["vorgang"] = t["events"][-1]["action"]
+        notices.append(row)
+    for leader in control.leaders(board):
+        try:
+            status = link.inspect(leader).get("agent_status")
+        except RuntimeError:
+            status = "unknown"
+        if status in ("blocked", "unknown"):
+            notices.append(
+                dict(
+                    id=leader["name"],
+                    projekt=leader["project"],
+                    pane=leader["pane"],
+                    hinweis="Leitung " + status + " · Sitzungsdialog prüfen.",
+                )
+            )
+    if deliver:
+        notices.extend(list(inform(board, state, notices)))
+    return notices
+
+
+def desk(board, args):
+    f.require(not args.anfordern or args.bestaetigt, "Modellanfragen mit --bestaetigt bestätigen.")
+    path = ledger.safe(board.home, "leitstand.json")
+    with f.lock(board.home / "leitstand.lock"):
+        if not args.einmal and args.bestaetigt and not control.read(control.location(board, None)[1]):
+            control.lead(board, confirm=True)
+        state = control.read(path) or {}
+        next_issue = 0
+        previous = None
+        while True:
+            cfg = capacity.settings(board.main)
+            due = time.monotonic() >= next_issue
+            if due:
+                next_issue = time.monotonic() + cfg["issue_sekunden"]
+            rows = tick(
+                board, state, cfg, issues=due, deliver=args.bestaetigt, request=args.anfordern, query=args.codex_abo
+            )
+            encoded = ledger.text(state)
+            if not path.is_file() or path.read_text(encoding="utf-8") != encoded:
+                ledger.write(path, encoded)
+            if args.einmal:
+                return rows
+            if rows != previous:
+                print(f.now(), "· Leitstand aktiv · Strg+C beendet nur die Aufsicht.", flush=True)
+                for row in rows:
+                    print(json.dumps(row, ensure_ascii=False), flush=True)
+                previous = rows
+            time.sleep(cfg["takt_sekunden"])
