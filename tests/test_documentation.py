@@ -33,6 +33,8 @@ class LandingPage(HTMLParser):
         self.ids = []
         self.links = []
         self.assets = []
+        self.videos = []
+        self.downloads = []
         self.roles = set()
         self.routes = []
         self.select = None
@@ -44,6 +46,11 @@ class LandingPage(HTMLParser):
             self.ids.append(data["id"])
         if tag == "a":
             self.links.append(data["href"])
+            if "download" in data:
+                self.downloads.append(data["href"])
+        if tag == "video":
+            self.videos.append(data)
+            self.assets.append(data["poster"])
         if "src" in data or tag == "link":
             self.assets.append(data.get("src") or data["href"])
         if tag == "select":
@@ -64,6 +71,25 @@ def generated(key):
 
 
 class Published(unittest.TestCase):
+    def test_feature_film_plays_on_request_and_downloads_the_same_mp4(self):
+        page = LandingPage(DOCS / "index.html")
+        self.assertIn("film.js", page.assets)
+        self.assertTrue({"film", "kino", "player", "kapitel"}.issubset(page.ids))
+        video, = page.videos
+        self.assertEqual(video["preload"], "none")
+        self.assertTrue({"controls", "playsinline"}.issubset(video))
+        self.assertNotIn("autoplay", video)
+        self.assertIn(video["src"], page.downloads)
+        self.assertEqual(page.links.count(video["src"]), 2)
+        self.assertTrue((DOCS / video["poster"]).read_bytes().startswith(b"\xff\xd8"))
+        with (DOCS / video["src"]).open("rb") as stream:
+            header = stream.read(1024 * 1024)
+        self.assertEqual(header[4:8], b"ftyp")
+        start = header.index(b"mdat")
+        self.assertLess(header.index(b"moov"), start)
+        for track in (b"avc1", b"mp4a"):
+            self.assertTrue(track in header[:start], track)
+
     def test_examples_are_local_and_each_link_and_field_resolves(self):
         for file in (DOCS / "index.html", DOCS / "architektur/index.html"):
             page = LandingPage(file)

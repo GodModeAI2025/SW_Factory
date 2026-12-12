@@ -102,7 +102,51 @@ h1 {
 }
 h1 em { font-style: normal; color: var(--mint) }
 .intro { max-width: 28em; width: 94%; font-size: clamp(1.08rem, 1.42vw, 1.23rem); line-height: 1.56; letter-spacing: -.009em }
-.hero-art { position: relative; width: 110%; height: auto; margin: -4% -5%; pointer-events: none }
+.hero-art { position: relative; display: block; width: 110%; margin: -4% -5%; color: var(--ink); text-decoration: none }
+.hero-art img { width: 100%; height: auto }
+#film-start {
+  display: flex; align-items: center; gap: .65rem; position: absolute; left: 50%; top: 92%; transform: translate(-50%, -50%);
+  font-weight: 590; font-size: clamp(.85rem, 1.25vw, 1.03rem); padding: .68rem 1rem; border: 1px solid #5ecfb3a1;
+  white-space: nowrap; border-radius: 2rem; background: #0b2028; box-shadow: 0 6px 26px #050b12b3;
+}
+#film-start::before { content: ""; background: var(--mint); width: .87em; height: 1em; clip-path: polygon(0 0,100% 50%,0 100%) }
+#film-start small { font: 500 .81em var(--mono); color: var(--mint) }
+.hero-art:is(:hover, :focus-visible) #film-start { background: #16373a; border-color: var(--mint) }
+html:has(#kino[open]) { overflow: hidden }
+#kino:not([open]) { display: none }
+#kino {
+  padding: 0; width: min(94vw, 1100px, max(21rem, (94dvh - 7rem) * 16 / 9)); max-width: 94vw;
+  max-height: 94dvh; overscroll-behavior: contain; color: var(--ink); background: var(--surface);
+  border: 1px solid #394957; border-radius: 16px; box-shadow: 0 30px 100px #000b;
+}
+#kino::backdrop { background: #03080ee6; backdrop-filter: blur(7px) }
+.film-bar { display: flex; align-items: center; justify-content: space-between; padding: .3rem .6rem .3rem 1.1rem }
+.film-bar h2 { font-size: 1.07rem; letter-spacing: -.02em }
+.film-bar small { margin-left: .55rem; font: 400 .76rem var(--mono); letter-spacing: 0 }
+.film-bar button { width: 44px; height: 44px; border-radius: 50%; font-size: 1.65rem; line-height: 1 }
+.film-bar button:hover { background: var(--raised); color: var(--mint) }
+#player { display: block; width: 100%; height: auto; aspect-ratio: 16/9; max-height: 73dvh; background: #000 }
+#kino :focus-visible { outline-offset: -3px }
+#kino summary, .film-save { font-size: .92rem; font-weight: 560; min-height: 50px; padding-inline: 1.1rem }
+#kino summary { width: fit-content; gap: .45rem }
+.film-save { position: relative; float: right; display: flex; align-items: center; text-decoration: none }
+.film-save:hover { text-decoration: underline }
+#kapitel { clear: both; padding: 0; list-style: none }
+#kapitel button {
+  display: flex; gap: 1.15rem; width: 100%; text-align: left; padding: .8rem 1.1rem; min-height: 46px;
+  color: var(--muted); font-size: .94rem; border-top: 1px solid var(--line);
+}
+#kapitel button span { color: var(--mint); font: 540 .88rem/1.6 var(--mono) }
+#kapitel button:hover { color: var(--ink); background: var(--raised) }
+#kino details p { padding: .8rem 1.1rem; font-size: .81rem; color: var(--soft); border-top: 1px solid var(--line) }
+@media (max-width: 900px) {
+  #film-start { padding: .65rem .82rem; gap: .48rem }
+}
+@media (max-width: 480px) {
+  #kino summary, .film-save { padding-inline: .62rem; font-size: clamp(.76rem, 3.25vw, .89rem) }
+  #kapitel button { gap: .7rem; font-size: .87rem; padding: .75rem }
+  .film-bar small { font-size: .67rem }
+}
 .actions { margin-top: 2rem; gap: .87rem; flex-wrap: wrap }
 .btn { min-height: 52px; padding: .78rem 1.23rem; justify-content: center; font-size: .99rem; text-decoration: none }
 .btn.main { background: var(--mint); color: #09241f; border-color: transparent; gap: 1rem; font-weight: 640 }
@@ -237,11 +281,13 @@ footer .brand { font-size: 1.1rem }
   footer a { display: flex; align-items: center; justify-self: start; min-height: 44px }
 }
 @media (max-width: 378px) {
+  #film-start { top: 91%; padding-inline: .62rem; gap: .36rem; font-size: .78rem }
   .btn { font-size: clamp(.78rem, 3.65vw, .85rem); padding-inline: .25rem; min-height: 46px; gap: .4rem }
   .prompt, .btn.main span, .repo svg { display: none }
   .intro { font-size: 1rem }
   h1 { font-size: 13.3vw }
   .actions { gap: .5rem }
 }
+@media (max-width: 350px) { #film-start small { display: none } }
 @media (prefers-reduced-motion: no-preference) { :root { scroll-behavior: smooth } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important } }

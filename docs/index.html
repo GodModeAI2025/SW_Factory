@@ -8,12 +8,17 @@
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Koordiniere OpenCode und Codex in Herdr. Trenne Projekte, Git-Konten und Modellzugänge. Probiere aus, wie Rollen, Budgets und Übergaben zusammenarbeiten.">
   <title>Herdr Factory · Viele Projekte. Ein Leitstand.</title>
+  <meta property="og:title" content="Herdr Factory · Viele Projekte. Ein Leitstand.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://godmodeai2025.github.io/SW_Factory/">
+  <meta property="og:image" content="https://godmodeai2025.github.io/SW_Factory/assets/herdr-factory.jpg">
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="struktur.css">
   <script defer src="daten.js"></script>
   <script defer src="architektur.js"></script>
   <script defer src="beispiel.js"></script>
+  <script defer src="film.js"></script>
 </head>
 <body id="oben">
 <a class="skip" href="#inhalt">Zum Inhalt</a>
@@ -46,8 +51,11 @@
         <a class="btn" href="#start"><span class="prompt" aria-hidden="true">›_</span> Demo starten</a>
       </div>
     </div>
-    <img class="hero-art" src="assets/factory.svg" width="720" height="542" fetchpriority="high"
-      alt="Über dem Leitstand sitzt die Meta. Separate Verbindungen führen zu Projekt A und Projekt B.">
+    <a class="hero-art" id="film" href="assets/herdr-factory.mp4" aria-labelledby="film-start">
+      <img src="assets/factory.svg" width="720" height="542" fetchpriority="high"
+        alt="Über dem Leitstand sitzt die Meta. Separate Verbindungen führen zu Projekt A und Projekt B.">
+      <span id="film-start">Film ansehen <small>1:04</small></span>
+    </a>
   </section>
 
   <section id="architektur" class="wrap chapter">
@@ -270,6 +278,17 @@ cd ../MeineProjekte
     </div>
   </section>
 </main>
+<dialog id="kino" aria-labelledby="filmtitel">
+  <div class="film-bar">
+    <h2 id="filmtitel">Herdr Factory <small>1:04 · Full HD</small></h2>
+    <button class="film-close" type="button" aria-label="Film schließen" autofocus>×</button>
+  </div>
+  <video id="player" controls playsinline preload="none" width="1920" height="1080"
+    poster="assets/herdr-factory.jpg" src="assets/herdr-factory.mp4" aria-label="Herdr Factory im Überblick, Musik und deutsche Bildtexte"></video>
+  <a class="film-save" href="assets/herdr-factory.mp4" download="Herdr-Factory-Featurefilm.mp4">MP4 laden · 43 MB ↓</a>
+  <details><summary>Kapitel und Text</summary><ol id="kapitel"></ol>
+    <p>Musik „Hazy After Hours“ von Alejandro Magaña (A. M.), Mixkit.</p></details>
+</dialog>
 <footer><div class="wrap">
   <a class="brand" href="#oben"><img src="assets/logo.svg" width="25" height="25" alt="">Herdr Factory</a>
   <a href="https://github.com/GodModeAI2025/SW_Factory/blob/main/docs/README.md">Handbuch</a>

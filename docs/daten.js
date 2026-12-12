@@ -2,12 +2,12 @@
 const FACTORY = {
   repo: {
     "url": "https://github.com/GodModeAI2025/SW_Factory",
-    "revision": "a19ee1de5b98b4a284b641d826ad358658e2d5b5"
+    "revision": "101c34ba459fc62ad32a55e406f6a0a226152aaa"
   },
   viewer: {
     "start": 42,
-    "end": 238461,
-    "sha256": "49587b68d27ade766b93d620d1606a11bf3b12d5a51acb9575908c546ba97241"
+    "end": 238460,
+    "sha256": "e9d4f92fb6ca13f9f95563d5245336fbf17740f636c6ab3c9f9ff99ddb4c90dd"
   },
   regeln: {
     "handoff_nach_minuten": 20,

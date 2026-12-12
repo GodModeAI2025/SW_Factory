@@ -21,7 +21,7 @@ Die Prüfungen gelten für die in [ADR-0003](../01-ADRs/ADR-0003-projektjournal.
 
 ## Was wird ausgeführt?
 
-Die vollständige Suite umfasst 292 Tests in 35 Testmodulen. Für die Zählung sind die beiden optionalen Gruppen für native CLIs und macOS-Prozessschutz aktiviert.
+Die vollständige Suite umfasst 293 Tests in 35 Testmodulen. Für die Zählung sind die beiden optionalen Gruppen für native CLIs und macOS-Prozessschutz aktiviert.
 
 | Bereich | Tests | Beispiele |
 |---|---:|---|
@@ -33,8 +33,8 @@ Die vollständige Suite umfasst 292 Tests in 35 Testmodulen. Für die Zählung s
 | GitHub-Schnittstelle | 23 | Login, Zeilenenden, Berechtigungen, Mehrdeutigkeit, Seitennavigation, ETags, Wartezeiten |
 | Statistik, Handoff und Effizienz | 17 | Messwerte, längere Verläufe, Wiederaufnahme, begrenzte Übersicht, keine zusätzliche Modellnachricht bei bloßer Zähleränderung |
 | Modellzugang und Budget | 26 | Projekt- und Rollengrenzen, parallele Anfragen, Denkstufe, Zugangswechsel, lokale Modelle und persönliche Übergabe |
-| Dokumentation | 13 | Links, Rollen, Takt, Modulliste, Quellbelege, Versionsbindung, Archify-Download und veraltete Ausgaben |
-| **Gesamt** | **292** | Die folgenden praktischen Kontrollen sind zusätzliche Nachweise. |
+| Dokumentation | 14 | Links, Film, Rollen, Takt, Modulliste, Quellbelege, Versionsbindung, Archify-Download und veraltete Ausgaben |
+| **Gesamt** | **293** | Die folgenden praktischen Kontrollen sind zusätzliche Nachweise. |
 
 Im Paketverzeichnis auf einem geeigneten Mac mit den installierten CLIs
 
@@ -80,6 +80,8 @@ Im [öffentlichen synthetischen Issue](https://github.com/GodModeAI2025/SW_Facto
 Der Live-Test verwendete ein einziges GitHub-Konto. Die Prüfung verschiedener Anmeldungen, fremder Antworten und widersprüchlicher Kommentare erfolgte mit lokalen Testantworten. Es wurde kein privates Projekt veröffentlicht.
 
 ### Oberfläche und Paket
+
+Für den [Film](https://godmodeai2025.github.io/SW_Factory/#film) prüfte Chrome die Wiedergabe mit Bild und Tonspur, alle neun Kapitelsprünge und das Schließen per Taste oder Klick. Beim ersten Seitenaufruf blieb die MP4-Datei ungeladen. Der Direktlink öffnete den Player ohne automatischen Start. Die Tests für kleine Bildschirme liefen in simulierten Browserfenstern.
 
 Die [interaktive Erklärung](https://godmodeai2025.github.io/SW_Factory/) wurde offline in Chromium bei 19 Breiten von 320 bis 1.920 Pixeln geprüft. Dazu gehörten alle neun Bausteine und ihre 26 Quellverweise, Pfeiltasten und Direktlinks, zwölf Kombinationen von Projekt und Rolle mit Denkstufe, alle drei Zugangswege, das Erreichen und Zurücksetzen des Rollenlimits, umbenannte Ordner, ungeeignete Eingaben, der Text beim Kopieren und horizontale Überläufe. Die Prüfung kontrolliert den an die Zwischenablage übergebenen Text mit einer Testfunktion.
 

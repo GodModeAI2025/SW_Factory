@@ -4,7 +4,7 @@
 
 Steuere **OpenCode und Codex über Herdr**. Du gibst ein Ziel vor und entscheidest über Vorschläge. Jedes Projekt behält sein Git, seinen Autor und seine Übergaben. Die Factory startet beim bestätigten Aufruf nur den Meta-Orchestrator. Weitere Sitzungen kommen bei Bedarf hinzu.
 
-**[Interaktive Startseite](https://godmodeai2025.github.io/SW_Factory/)** · [Systemkarte in Archify](https://godmodeai2025.github.io/SW_Factory/architektur/) · [Handbuch](docs/README.md) · [Prüfprotokoll](docs/PRUEFUNG.md) · [ZIP von main](https://github.com/GodModeAI2025/SW_Factory/archive/refs/heads/main.zip)
+**[Film ansehen · 1:04](https://godmodeai2025.github.io/SW_Factory/#film)** · [Interaktive Startseite](https://godmodeai2025.github.io/SW_Factory/) · [Systemkarte in Archify](https://godmodeai2025.github.io/SW_Factory/architektur/) · [Handbuch](docs/README.md) · [Prüfprotokoll](docs/PRUEFUNG.md) · [ZIP von main](https://github.com/GodModeAI2025/SW_Factory/archive/refs/heads/main.zip)
 
 ## Lokal ausprobieren
 
