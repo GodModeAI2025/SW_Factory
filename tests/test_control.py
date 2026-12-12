@@ -208,7 +208,7 @@ class Decisions(Managed):
             for n in (301, 300):
                 (p / "test.py").write_text("a=1\n" * (n - 1) + "a=1")
                 f.git(p, "add", "test.py")
-                f.git(p, "commit", "-qm", "test")
+                f.git(p, "-c", "user.name=App A", "-c", "user.email=a@example.invalid", "commit", "-qm", "test")
                 if n > 300:
                     with self.assertRaisesRegex(ValueError, "300"):
                         self.run_hf("test", key, "--", sys.executable, "-V")
@@ -222,3 +222,63 @@ class Decisions(Managed):
         with self.assertRaises(ValueError):
             self.run_hf("projekt", "App A", "--wechsel", "--lokal", "--autor", "X", "--email", "x@example.invalid")
         self.assertEqual(self.run_hf("projekte")[0]["author"], "Z")
+
+
+class FactoryBoundaries(Managed):
+    def test_factory_history_never_moves_to_an_unrelated_branch(self):
+        before = f.head(self.root)
+        f.git(self.root, "switch", "-c", "probe")
+        with self.assertRaisesRegex(ValueError, "main"):
+            self.register("Anderes Projekt")
+        self.assertEqual(f.head(self.root), before)
+        self.assertFalse((self.root / "Anderes Projekt").exists())
+
+    def test_wildcards_cannot_hide_a_lane_but_literal_route_names_are_valid(self):
+        import jobs
+
+        self.assertEqual(jobs.scope(["app/[id].tsx"]), ["app/[id].tsx"])
+        for path in ["*.py", "src/**", "a?.py"]:
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                jobs.scope([path])
+
+    def test_incorrect_author_inside_history_stops_release_even_if_last_commit_matches(self):
+        self.register("A")
+        key = self.new("A")
+        with patch("capacity.measure", return_value=good()):
+            p = Path(self.run_hf("start", key)["clone"])
+            (p / "test.py").write_text("a=1")
+            f.git(p, "add", "test.py")
+            f.git(
+                p,
+                "-c",
+                "user.name=A",
+                "-c",
+                "user.email=a@example.invalid",
+                "commit",
+                "-qm",
+                "1",
+                "--author=Falsch <b@example.invalid>",
+            )
+            (p / "test.py").write_text("a=2")
+            f.git(p, "-c", "user.name=A", "-c", "user.email=a@example.invalid", "commit", "-qam", "2")
+            with self.assertRaisesRegex(ValueError, "Git-Identität"):
+                self.run_hf("test", key, "--", sys.executable, "-V")
+            self.assertEqual(self.board.get(key)["status"], "AKTIV")
+
+    def test_remote_project_cannot_be_mistaken_for_a_local_project(self):
+        self.register("A")
+        f.git(self.root / "A", "remote", "add", "origin", "https://github.com/Test/A.git")
+        with self.assertRaisesRegex(ValueError, "origin"):
+            self.run_hf("projekt", "A", "--wechsel", "--lokal", "--autor", "A", "--email", "a@example.invalid")
+
+    def test_project_profile_rebind_requires_original_name(self):
+        self.register("A")
+        self.new("A")
+        p = self.root / ".herdr-factory/projekte/A.json"
+        alias = p.with_name("a.json")
+        if not alias.exists():
+            alias.hardlink_to(p)
+            (self.root / "A").rename(self.root / "a")
+        with self.assertRaises(ValueError):
+            self.run_hf("projekt", "a", "--wechsel", "--lokal", "--autor", "B", "--email", "b@example.invalid")
+        self.assertIn("a@example.invalid", p.read_text())

@@ -97,6 +97,7 @@ def _profile(repo, author, email, login, local):
     f.head(repo)
     origin, github = _origin(repo)
     f.require(origin or local, "Ohne origin ist eine ausdrückliche lokale Registrierung erforderlich.")
+    f.require(not (origin and local), "Ein Projekt mit origin ohne --lokal registrieren.")
     f.require(
         login is None or (github and isinstance(login, str) and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}", login)),
         "Ein Login benötigt ein eindeutiges GitHub-Ziel und einen Benutzernamen ohne @.",
@@ -143,7 +144,7 @@ def load(root: Path, name: str) -> dict:
     p = json.loads(file.read_text(encoding="utf-8"))
     f.require(isinstance(p, dict), "Ungültiges Projektprofil.")
     _identity(p.get("author"), p.get("email"))
-    current = _profile(repo, p["author"], p["email"], p.get("login"), local=True)
+    current = _profile(repo, p["author"], p["email"], p.get("login"), local=p.get("origin") is None)
     f.require(p == current, "Projekt oder origin weicht von der Registrierung ab.")
     return current
 
@@ -176,6 +177,19 @@ def verify_identity(clone: Path, profile: dict) -> None:
     )
 
 
+def verify_commits(clone, start, end, profile):
+    """Keep earlier authors on import, check every new author and committer since that handover."""
+    f.git(clone, "merge-base", "--is-ancestor", start, end)
+    if start == end:
+        return
+    data = f.git_bytes(clone, "log", "--format=%an%x00%ae%x00%cn%x00%ce", start + ".." + end, "--").splitlines()
+    expected = "\0".join([profile["author"], profile["email"]] * 2).encode()
+    f.require(
+        data and all(row == expected for row in data),
+        "Abweichende Git-Identität in den Auftragscommits. Autor und Committer vor der Freigabe prüfen.",
+    )
+
+
 def change(root, name, author, email, login, local, board):
     """Only rebind after all live and pending jobs are closed."""
     import ledger
@@ -184,6 +198,7 @@ def change(root, name, author, email, login, local, board):
     f.require(file.is_file(), "Kein Profil für den Wechsel.")
     _identity(author, email)
     with f.lock(board.home / "profile.lock"):
+        f.require(json.loads(file.read_text(encoding="utf-8"))["name"] == name, "Originalen Projektnamen verwenden.")
         f.require(
             not any(
                 t["profile"]["name"] == name and t["status"] not in ("ABGENOMMEN", "ARCHIVIERT") for t in board.all()

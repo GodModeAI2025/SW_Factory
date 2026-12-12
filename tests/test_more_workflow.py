@@ -79,7 +79,9 @@ print(json.dumps(dict(result=result)))
         self.assertEqual(self.cli("zeige", j)["session"]["pane"], "w89:p66")
         self.cli("sitzung", j, "--bestaetigt", env=env, fail=True)
         self.cli("abmelden", j, "--beendet")
-        h = self.save(c, "a.py", "wert = 6")
+        (c / "a.py").write_text("wert = 6")
+        git(c, "-c", "user.name=Alex Eins", "-c", "user.email=eins@example.invalid", "commit", "-qam", "Test")
+        h = git(c, "rev-parse", "HEAD")
         self.cli("test", j, "--", sys.executable, "-c", "import a; assert a.wert == 6")
         session = self.cli("sitzung", j, "--bestaetigt", env=dict(env, TEST_CLI="codex"))["session"]
         self.assertTrue(session["submitted"])
@@ -142,6 +144,8 @@ print(json.dumps(dict(result=result)))
     def test_bound_transfer_retains_target_and_demands_matching_registered_project(self):
         self.setup_project()
         j, c = self.active()
+        (c / "a.py").write_text("wert = 7")
+        git(c, "-c", "user.name=Alex Eins", "-c", "user.email=eins@example.invalid", "commit", "-qam", "Vor Übergabe")
         self.cli("pause", j)
         exp = self.root / "export"
         self.cli("export", j, exp)
@@ -161,6 +165,12 @@ print(json.dumps(dict(result=result)))
         self.cli("projekt", clone.name, "--autor", "Bob", "--email", "b@example.invalid", "--github", "Bob")
         other = self.cli("import", exp, clone.name)
         self.assertEqual(git(Path(other["clone"]), "config", "--local", "user.name"), "Bob")
+        dest = Path(other["clone"])
+        self.assertEqual(git(dest, "log", "-1", "--format=%an"), "Alex Eins")
+        self.cli("start", j)
+        (dest / "a.py").write_text("wert = 8")
+        git(dest, "-c", "user.name=Bob", "-c", "user.email=b@example.invalid", "commit", "-qam", "Nach Übergabe")
+        self.assertEqual(self.cli("test", j, "--", sys.executable, "-V")["status"], "GETESTET")
 
 
 if __name__ == "__main__":

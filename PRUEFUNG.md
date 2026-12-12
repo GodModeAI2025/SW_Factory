@@ -23,11 +23,11 @@ Nach der Klärung von Hauptordner, Git, Leitstand, Übergaben und ADRs habe ich 
 | GitHub-Schnittstelle | 19 | Kontobindung, unveränderter Rohtext, eindeutige Antwort, Pagination und Konflikte |
 | Herdr | 16 | Installiertes Schema, Ziel, Parameter, Bestätigungen und Rückkanal |
 | Git-Übertragung | 12 | Integrität, Historie, geschützte Ziele und abweichende Basis |
-| Factory-Git, ADRs und Ressourcen | 13 | Getrennter Index, Metadaten, Dateigröße, übergreifende Lanes und Messwerte |
+| Factory-Git, ADRs und Ressourcen | 18 | Zweig, Commit-Autoren, Projektbindung, getrennter Index, Dateigröße, Dateinamen, übergreifende Lanes und Messwerte |
 | Leitstand | 9 | Delegation, Rückfragen, Handoff, Anbieterwechsel, spätere Kommentaränderungen |
 | Störfälle | 9 | Unklarer Empfang, Wiederanlauf, schmutziger Klon, parallele Belegung und lange Historie |
 | Übernahme und Statistik | 6 | Begrenzter Verbrauch, Thread-Bindung, abgeschlossene Sitzungen, Autoren und fehlende Skills |
-| **Gesamt** | **153** | Mit aktivierten nativen Tests |
+| **Gesamt** | **158** | Mit aktivierten nativen Tests |
 
 Im Programmpaket mit Python ab 3.10, Git und den drei Modell- und Terminalprogrammen ausführbar.
 

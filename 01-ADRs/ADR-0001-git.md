@@ -14,6 +14,7 @@ Benachbarte Projektordner können verschiedenen Personen und Organisationen geh�
 - Pro direktem, eigenständigem Projektordner gelten das registrierte origin oder die Kennzeichnung lokal, der eigene Autor und die eigene E-Mail. Ein GitHub-Login wird für jeden Zugriff einzeln geprüft. Ein Konto des falschen Projekts ist ein Abbruchgrund.
 - Aufträge starten vom festgehaltenen lokalen HEAD. Neue lokale Repositories beginnen auf main. Vorhandene Standardzweige behalten ihren Namen. Kein direkter Arbeitsschritt auf main, master oder einem Quellzweig.
 - Pro Auftrag ein separater Klon ohne Remote und ein Zweig ticket/HF-XXXXXXXX mit der echten Auftragskennung. Ein schreibender Arbeiter pro Auftrag. Zusammengehörige Änderungen gezielt stagen, mit sprechender Nachricht lokal committen. Kein erzwungener Wechsel, kein Umschreiben der Historie.
+- Vor Test und Freigabe müssen Autor und Committer jedes neuen Commits zum Projektprofil passen. Bei Übernahme eines geprüften Git-Bundles behalten frühere Commits ihre Identitäten. Das Zielprofil gilt für alle folgenden Commits.
 - Die Factory legt keine verknüpften Worktrees an. Bereits vorhandene zusätzliche Worktrees gehören ihrem Betreiber. Nicht als neue Quelle registrieren, verschieben oder entfernen.
 - Der Test und die Abnahme gelten für genau einen Commit. Nur einen abgenommenen Patch weitergeben. Kein automatischer Push, Merge, Rebase oder Löschen von Arbeitsständen.
 

@@ -55,7 +55,9 @@ Beispiel mit zwei vorhandenen Repositories mit unterschiedlichem origin und eine
 
 Für ein vorhandenes lokales Projekt ohne origin nur `--lokal` verwenden. Der direkte Ordner ist der Schlüssel. Keine symbolischen Projektlinks, Unterordner oder verknüpften Worktrees. Die Shell-Konfiguration und die lokalen Git-Einstellungen bestehender Quellprojekte bleiben unverändert. Der projektbezogene Autor gilt im separaten Arbeitsklon. Ein neues Projekt erhält die lokale Identität auch im neuen Repository. Der GitHub-Login ist unabhängig vom Autor und vom Inhaber des Repositorys.
 
-Bei einem Kontowechsel zuerst die betroffene Projektleitung beenden und offene Aufträge abschließen. Unterbrochene Aufträge lassen sich mit `./hf archivieren "$ID" --bestaetigt` ohne Abnahme stilllegen. Das erhält Dateien und Historie. Wiederhole die Projektregistrierung mit `--wechsel` und den vollständigen neuen Angaben. Keine alten Aufträge werden auf das neue Konto umgebogen.
+Bei einem Kontowechsel zuerst die betroffene Projektleitung beenden und offene Aufträge abschließen. Unterbrochene Aufträge lassen sich mit `./hf archivieren "$ID" --bestaetigt` ohne Abnahme stilllegen. Das erhält Dateien und Historie. Wiederhole die Projektregistrierung mit `--wechsel` und den vollständigen neuen Angaben. Alte Aufträge behalten ihre bisherige Zuordnung.
+
+Für Sicherungen muss der Hauptordner auf `main` stehen. In den Arbeitsklonen prüft die Factory vor Test und Freigabe den Autor und den Committer aller neuen Commits. Bei einer [Übertragung](TRANSFER.md) behalten übernommene Commits ihre ursprünglichen Autoren. Ab dem übernommenen Stand gilt das Zielprofil.
 
 | Ablage | Inhalt |
 |---|---|
@@ -71,7 +73,7 @@ Nur vertrauenswürdige Projekte und Skills verwenden. Freitext, Ziele, Entscheid
 
 `./hf check` zeigt die Messwerte und belegte Lanes. `./hf check "$ID"` prüft einen konkreten Auftrag. Die Vorschau reserviert nichts. Vor jeder tatsächlichen Vergabe wird neu geprüft. Bis zu zwei Arbeiter-Lanes können gleichzeitig aktiv sein. Die Leitungen benötigen keine Arbeiter-Lane, werden aber auf Last geprüft. Die gemeinsame Sperre gilt für diese Factory auf diesem Rechner.
 
-- Dieselbe Datei, Groß-/Kleinschreibung, äquivalente Unicode-Zeichen, übergeordnete Pfade und erkennbare zusätzliche Änderungen im Arbeitsklon werden berücksichtigt. Gleiches GitHub-Ziel über SSH und HTTPS wird erkannt. Nicht erkennbare Aliase über eine gemeinsame Ressource absichern.
+- Nenne jede Datei mit einem konkreten relativen Pfad. Die Zeichen `*` und `?` sind ausgeschlossen. Groß-/Kleinschreibung, äquivalente Unicode-Zeichen, übergeordnete Pfade und erkennbare zusätzliche Änderungen im Arbeitsklon werden berücksichtigt. Gleiches GitHub-Ziel über SSH und HTTPS wird erkannt. Nicht erkennbare Aliase über eine gemeinsame Ressource absichern.
 - Verwende `--ressource simulator`, `--ressource port:8080` oder einen anderen gemeinsamen Namen an **allen** betroffenen Aufträgen. Der Name sperrt projektübergreifend. Nicht deklarierte Dienste oder semantische Abhängigkeiten lassen sich nicht zuverlässig erkennen.
 - [betrieb.json](betrieb.json) enthält veränderbare Startwerte. Mindestens 4 GiB geschätzter RAM und 8 GiB freier Platz. Einminutenlast unter 0,9 je logischer CPU. macOS unter 200 MB/s und 8.000 Transfers/s im zweiten iostat-Intervall. Linux unter 10 Prozent I/O-Druck über zehn Sekunden. Fehlende Messwerte verhindern neue Beauftragungen. Laufende Programme werden nicht beendet.
 

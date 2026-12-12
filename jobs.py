@@ -33,6 +33,8 @@ def scope(files):
         require(
             line(name) == name
             and not Path(name).is_absolute()
+            and "*" not in name
+            and "?" not in name
             and all(part.casefold() not in ("", ".", "..", ".git") for part in name.split("/")),
             "Nur konkrete relative Dateipfade zulässig.",
         )
@@ -98,8 +100,10 @@ def verify(board, t, expected=None):
     require(set(changed) <= set(t["scope"]), "Änderung außerhalb der vereinbarten Dateien.")
     if board.main:
         import decisions
+        import project_profiles
 
         decisions.check_size(c, rev, changed)
+        project_profiles.verify_commits(c, t.get("imported_head", t["base"]), rev, t["profile"])
     return rev
 
 

@@ -58,6 +58,9 @@ def managed(root):
         or git(root, "show", "HEAD:.hf-root") != MARKER
     ):
         raise ValueError("Kein eingerichtetes Factory-Git. Bitte ./hf einrichten verwenden.")
+    head = root / ".git/HEAD"
+    if head.is_symlink() or head.read_bytes().strip() != b"ref: refs/heads/main":
+        raise ValueError("Für Factory-Sicherungen den Zweig main im Hauptordner verwenden.")
 
 
 def safe(root, rel):

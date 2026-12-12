@@ -270,7 +270,7 @@ class Board:
             dest = self.home / t["id"]
             actual = transfer.import_ticket(src, dest)
             require(actual == info, "Übergabe während des Imports verändert.")
-            t.update(clone=str(dest))
+            t.update(clone=str(dest), imported_head=head(dest))
             self.checked(t, initial=True)
             if head(dest) != t["base"]:
                 verify(self, t)
