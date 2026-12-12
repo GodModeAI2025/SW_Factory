@@ -4,7 +4,7 @@
 
 Steuere **OpenCode und Codex über Herdr**. Du gibst ein Ziel vor und entscheidest über Vorschläge. Jedes Projekt behält sein Git, seinen Autor und seine Übergaben. Die Factory startet beim bestätigten Aufruf nur den Meta-Orchestrator. Weitere Sitzungen kommen bei Bedarf hinzu.
 
-**[Interaktive Startseite](https://godmodeai2025.github.io/SW_Factory/)** · [Systemkarte in Archify](https://godmodeai2025.github.io/SW_Factory/architektur/) · [Handbuch](docs/README.md) · [Prüfprotokoll](docs/PRUEFUNG.md)
+**[Interaktive Startseite](https://godmodeai2025.github.io/SW_Factory/)** · [Systemkarte in Archify](https://godmodeai2025.github.io/SW_Factory/architektur/) · [Handbuch](docs/README.md) · [Prüfprotokoll](docs/PRUEFUNG.md) · [ZIP von main](https://github.com/GodModeAI2025/SW_Factory/archive/refs/heads/main.zip)
 
 ## Lokal ausprobieren
 
@@ -53,4 +53,6 @@ Geschützte Modellstarts brauchen **macOS**, einen funktionierenden Prozessschut
 | verstehen, wie die Factory gebaut ist | [Wegweiser zum Code](src/README.md) · [Architektur und Pflege](docs/ARCHITEKTUR.md) |
 | den Prüfstand nachvollziehen | [Tests](tests/) · [Ergebnisse und offene Live-Abnahme](docs/PRUEFUNG.md) · [Quellen](docs/QUELLEN.md) |
 
-Im öffentlichen Repository liegen Programm, Regeln, Dokumentation und synthetische Tests. Veröffentliche aus einem Arbeitsbereich nur bewusst ausgewählte Zweige. Ein Push aller Zweige kann auch ein Projektjournal übertragen.
+Der Zweig `main` enthält die vollständige Factory mit beiden Startern, Programm, Skills, ADRs, Handbuch, Website, Archify-Export, Werkzeugen und Tests. [So prüfst und sicherst du den Stand](src/README.md#vollständiges-quellpaket).
+
+Deine Projekte behalten ihr eigenes Git. Veröffentliche aus einem Arbeitsbereich nur bewusst ausgewählte Zweige. Ein Push aller Zweige kann auch ein Projektjournal übertragen.

@@ -26,6 +26,21 @@ Der Einstieg ist [`./hf`](../hf) im Hauptordner. Im Quellpaket startet er die Mo
 | GitHub | [issue_ops](issue_ops.py) prüft das Zielkonto. [issue_bridge](issue_bridge.py) behandelt Fragen und Antworten. [github_reads](github_reads.py) bündelt Abrufe und beachtet Wartezeiten. |
 | Rechnerwechsel | [transfer](transfer.py) kontrolliert den Export und Import eines Arbeitsklons. |
 
+## Vollständiges Quellpaket
+
+Der öffentliche Zweig [main](https://github.com/GodModeAI2025/SW_Factory/tree/main) ist die gemeinsame Quelle für Installation, Tests und Website. Das [ZIP](https://github.com/GodModeAI2025/SW_Factory/archive/refs/heads/main.zip) enthält den aktuellen Dateistand. Der [Archify-Download](../docs/architektur/archify.zip) liegt darin unter `docs/architektur/`. Entpacke ihn und öffne `factory.html` für die Offline-Karte.
+
+Für eine Sicherung samt Git-Historie kannst du in einem vollständigen, aktuellen Factory-Klon auf `main` ein Bundle erzeugen. Das Bundle enthält den lokalen Stand von `main` mit dessen Vorgeschichte. Prüfe vorab, dass dieser Stand dem gewünschten öffentlichen Commit entspricht.
+
+```sh
+git status --short --branch
+git log -1 --oneline main
+git bundle create ../Herdr-Factory.bundle refs/heads/main
+git bundle verify ../Herdr-Factory.bundle
+```
+
+Wiederherstellung in einem neuen Ordner mit `git clone -b main ../Herdr-Factory.bundle ../Factory-Kopie`. Ein separates Projektjournal bleibt beim jeweiligen Projekt.
+
 ## Ändern und prüfen
 
 Im Wurzelverzeichnis des Quellpakets
@@ -35,6 +50,8 @@ python3 -B -m unittest discover -s tests -v
 python3 -B tools/docs.py --check
 ```
 
-Ein neues Laufzeitmodul braucht einen Eintrag in `MODULES` in [setup_factory.py](setup_factory.py) und eine Zuordnung in diesem Wegweiser. Neue Dateien außerhalb der freigegebenen Pfade sind zum Schutz benachbarter Projekte standardmäßig ignoriert. Prüfe jede neue Datei einzeln, bevor du sie gezielt in Git aufnimmst.
+Im Quellpaket zeigt `git status -uall` neue Dateien in den [freigegebenen Verzeichnissen](../.gitignore). Prüfe jede neue Datei einzeln. Für zusätzliche Laufzeitmodule ergänze `MODULES` in [setup_factory.py](setup_factory.py) und diesen Wegweiser. Ergänze bei Bedarf auch die dort geführte Liste der Paketdateien. [GitHub Actions](../.github/workflows/docs.yml) stellt das Paket in einem leeren Ordner wieder her und vergleicht alle Dateinamen, Inhalte und Ausführungsrechte mit dem geprüften Commit.
+
+Ein separat eingerichteter Hauptordner erhält [eigene Git-Regeln](arbeitsbereich.gitignore). Dadurch kann dort zum Beispiel ein Projekt namens `docs` sein eigenes Git führen. Die Factory sichert ausschließlich die für den jeweiligen Befehl ausgewählten Dateien.
 
 Für die vollständige macOS-Prüfung gilt das [Prüfprotokoll](../docs/PRUEFUNG.md). Änderungen an der Architektur und den Quellen erfordern eine [Aktualisierung der Dokumentation](../docs/ARCHITEKTUR.md).

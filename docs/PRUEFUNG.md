@@ -21,11 +21,11 @@ Die Prüfungen gelten für die in [ADR-0003](../01-ADRs/ADR-0003-projektjournal.
 
 ## Was wird ausgeführt?
 
-Die vollständige Suite umfasst 262 Tests in 32 Testmodulen. Für die Zählung sind die beiden optionalen Gruppen für native CLIs und macOS-Prozessschutz aktiviert.
+Die vollständige Suite umfasst 264 Tests in 32 Testmodulen. Für die Zählung sind die beiden optionalen Gruppen für native CLIs und macOS-Prozessschutz aktiviert.
 
 | Bereich | Tests | Beispiele |
 |---|---:|---|
-| Git, Installation, Identität, Last und Journal | 70 | Autor pro Projekt, unabhängige Klone, Pfadkonflikte, I/O, vorhandener Index, Journalwiederherstellung, fremde Referenzen, geschützte Umgebung für Git |
+| Git, Installation, Identität, Last und Journal | 72 | Getrennte Git-Regeln, Autor pro Projekt, unabhängige Klone, Pfadkonflikte, I/O, vorhandener Index, Journalwiederherstellung, fremde Referenzen, geschützte Umgebung für Git |
 | Arbeitsablauf, Störungen und Übertragung | 43 | Erst scheiternder Test, geänderter Stand, Review, Abnahme, Patch, Übernahme mit neuer Prüfung |
 | Herdr, Leitstand und bestätigte Vorschläge | 49 | Ziel und Terminal, Textausgabe, Codex-Ordnerdialog, Seitenleiste, falscher Kanal, veralteter Vorschlag, Rückfrage |
 | Skills und echte Modellprogramme | 29 | Rollenauswahl, Kopien der Skills, lokale Testantworten über vier Modellwege |
@@ -33,7 +33,7 @@ Die vollständige Suite umfasst 262 Tests in 32 Testmodulen. Für die Zählung s
 | GitHub-Schnittstelle | 23 | Login, Zeilenenden, Berechtigungen, Mehrdeutigkeit, Seitennavigation, ETags, Wartezeiten |
 | Statistik, Handoff und Effizienz | 16 | Messwerte, längere Verläufe, Wiederaufnahme, begrenzte Übersicht, keine zusätzliche Modellnachricht bei bloßer Zähleränderung |
 | Dokumentation | 12 | Links, Rollen, Takt, Modulliste, Quellbelege, Versionsbindung, Archify-Download und veraltete Ausgaben |
-| **Gesamt** | **262** | Die folgenden praktischen Kontrollen sind zusätzliche Nachweise. |
+| **Gesamt** | **264** | Die folgenden praktischen Kontrollen sind zusätzliche Nachweise. |
 
 Im Paketverzeichnis auf einem geeigneten Mac mit den installierten CLIs
 
