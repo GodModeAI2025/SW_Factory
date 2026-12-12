@@ -62,6 +62,6 @@ Der Pfad zeigt auf den Ordner mit `skill-release.json` und `bin/`. Die verwendet
 
 ## Einbettung und Lizenzen
 
-Die Startseite lädt das große Archiv erst beim Öffnen der Archify-Ansicht. Der Browser prüft dessen SHA-256-Wert, entpackt den HTML-Eintrag und zeigt ihn in einem getrennten Frame. Im Frame zeigen geteilte Links auf die Website. Die Einbettung entfernt dort den automatischen Fokus eines Dialogs. Das Offline-Original bleibt unverändert. Ohne Unterstützung für das Entpacken im Browser gibt es die SVG-Übersicht und den Download.
+Die Startseite lädt das große Archiv erst beim Öffnen der Archify-Ansicht. Der Browser prüft dessen SHA-256-Wert, entpackt den HTML-Eintrag und zeigt ihn in einem getrennten Frame. Im Frame zeigen geteilte Links auf die Website. Die Einbettung entfernt dort den automatischen Fokus eines Dialogs und stellt die Details auf schmalen Bildschirmen unter die Grafik. Im unveränderten Offline-Viewer ist für die vollständige Detailansicht ein breites Fenster sinnvoll. Das Offline-Original bleibt unverändert. Ohne Unterstützung für das Entpacken im Browser gibt es die SVG-Übersicht und den Download.
 
 [Archify](https://github.com/tt-a1i/archify) stammt von tt-a1i und den im Paket genannten Mitwirkenden. Die Lizenz- und Urheberhinweise für den Viewer, seine Vorlagen und die eingebettete Schrift liegen im Download. Die deutsche Beschriftung der Factory und die Zuordnung zum Quellcode werden in diesem Repository gepflegt.

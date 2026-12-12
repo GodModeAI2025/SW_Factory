@@ -22,6 +22,35 @@
     [hidden] { display: none }
     @media (max-width: 630px) { strong { display: none } nav { font-size: .84rem } }
   </style>
+  <style id="viewer-layout" media="not all">
+    @media (max-width: 999px) and (min-height: 481px) {
+      html:not([data-present="true"]) .diagram-container:has(#focus-chip:not([hidden])) {
+        display: block;
+        padding-bottom: 4.7rem;
+      }
+      html:not([data-present="true"]) #focus-chip {
+        position: relative;
+        inset: auto !important;
+        margin: .9rem auto 0;
+        width: 100%;
+        max-width: 38rem;
+        overflow-y: auto;
+      }
+      .diagram-container:has(#focus-chip:not([hidden])) .diagram-nav { translate: none }
+      #focus-chip .relationship-lens-drag-handle { display: none }
+      #focus-chip button { min-height: 28px }
+    }
+    @media (min-width: 721px) and (max-width: 850px) { .header h1 { font-size: 1.1rem } }
+    @media (max-width: 720px) { .diagram-nav { max-width: calc(100% - 1rem); overflow-x: auto } }
+    @media (max-width: 550px) {
+      #focus-chip .relationship-lens-head { grid-template-columns: minmax(0, 1fr); gap: .35rem }
+      #focus-chip .relationship-lens-actions { flex-direction: row; align-items: center; flex-wrap: wrap }
+      #focus-chip #btn-focus-clear { position: absolute; top: .25rem; right: .35rem }
+      #focus-chip .semantic-passport-source strong { white-space: normal; font-size: .73rem; line-height: 1.25 }
+      #focus-chip .semantic-passport-source code, #focus-chip .semantic-passport-source small { font-size: .66rem }
+      #focus-chip .semantic-passport-explanation-body { font-size: .92rem }
+    }
+  </style>
   <script src="../daten.js"></script>
 </head>
 <body>
@@ -62,7 +91,9 @@
         const page = new URL("index.html", location.href).href;
         const state = new URLSearchParams(location.search).get("sicht") || "";
         const hash = new URLSearchParams(state.slice(0, 1000)).toString();
+        const css = document.getElementById("viewer-layout").textContent;
         const html = (await new Response(data).text())
+          .replace("</head>", "<style>" + css + "</style></head>")
           .replace("<html ", '<html data-reading-link-template="' + page + '?sicht={state}" ')
           .replace(" autofocus>", ">");
         const url = URL.createObjectURL(new Blob([html], {type: "text/html;charset=UTF-8"}));
