@@ -21,7 +21,7 @@ Die Prüfungen gelten für die in [ADR-0003](../01-ADRs/ADR-0003-projektjournal.
 
 ## Was wird ausgeführt?
 
-Die vollständige Suite umfasst 341 Tests in 44 Testmodulen. Für die Zählung sind die beiden optionalen Gruppen für native CLIs und macOS-Prozessschutz aktiviert.
+Die vollständige Suite umfasst 343 Tests in 44 Testmodulen. Für die Zählung sind die beiden optionalen Gruppen für native CLIs und macOS-Prozessschutz aktiviert.
 
 | Bereich | Tests | Beispiele |
 |---|---:|---|
@@ -29,7 +29,7 @@ Die vollständige Suite umfasst 341 Tests in 44 Testmodulen. Für die Zählung s
 | Arbeitsablauf, Störungen und Übertragung | 43 | Erst scheiternder Test, geänderter Stand, Review, Abnahme, Patch, Übernahme mit neuer Prüfung |
 | Herdr, Leitstand und bestätigte Vorschläge | 49 | Ziel und Terminal, Textausgabe, Codex-Ordnerdialog, Seitenleiste, falscher Kanal, veralteter Vorschlag, Rückfrage |
 | Skills und echte Modellprogramme | 29 | Rollenauswahl, Kopien der Skills, lokale Testantworten über vier Modellwege |
-| Prozessgrenze, Start, Netz und Ende | 20 | Nachbarordner, Links, privates HOME, gesperrtes Git, feste Modellroute, Abbruch, eigene Prozessgruppe |
+| Prozessgrenze, Start, Netz und Ende | 22 | Nachbarordner, Links, privates HOME, gesperrtes Git, feste Modellroute, Abbruch, eigene Prozessgruppe |
 | GitHub-Schnittstelle | 23 | Login, Zeilenenden, Berechtigungen, Mehrdeutigkeit, Seitennavigation, ETags, Wartezeiten |
 | Statistik, Handoff und Effizienz | 17 | Messwerte, längere Verläufe, Wiederaufnahme, begrenzte Übersicht, keine zusätzliche Modellnachricht bei bloßer Zähleränderung |
 | Modellzugang und Budget | 29 | Budgetnamen aus bestehenden Profilen, Projekt- und Rollengrenzen, parallele Anfragen, Denkstufe, Zugangswechsel, lokale Modelle und persönliche Übergabe |
@@ -37,7 +37,7 @@ Die vollständige Suite umfasst 341 Tests in 44 Testmodulen. Für die Zählung s
 | Auftragsklärung, Team, Vergleich und kompletter Beispielauftrag | 14 | Vier Entscheidungen, Pflichtrollen, Nacharbeit am neuen Commit, lokaler Vergleich und prüfbarer Patch |
 | Warteschlange, Fortschritt und Zeitlimit | 19 | Wartende Aufträge, unterbrochene Prozesse, Aufgabenschritte und gemeinsame Zeitgrenze |
 | Laufzeitprüfung und Paketierung | 11 | Geprüfte Programmversionen, private Kopien und Versionspakete |
-| **Gesamt** | **341** | Die folgenden praktischen Kontrollen sind zusätzliche Nachweise. |
+| **Gesamt** | **343** | Die folgenden praktischen Kontrollen sind zusätzliche Nachweise. |
 
 Im Paketverzeichnis auf einem geeigneten Mac mit den installierten CLIs
 
@@ -81,6 +81,8 @@ Ein separates, selbst erstelltes Versionsprogramm prüft das Lesen und Ausführe
 - **Echte OpenCode- und Codex-Prozesse auf dem Mac.** Leere Profile und ein isolierter Testdienst lieferten synthetische Daten für Codex Responses sowie OpenCode mit Anthropic, OpenAI und lokalem Chatmodell. Die Programme verarbeiteten vollständige gestreamte Antworten. Die Skill-Erkennung wurde in allen sechs Rollen geprüft. Ein erfolgreicher Abruf beweist keine Befolgung der Regeln durch ein Modell.
 - **Terminaldarstellung.** Die echte Codex-Oberfläche zeigte den eingeschränkten Dialog bei 56, 72 und 130 Spalten. Die OpenCode-Oberfläche stellte eine Meldung bei 72 Spalten umgebrochen und bei 130 Spalten neben einer Statusspalte dar. Abgleich gegen den vollständigen Protokollsatz, ohne die Statusspalte zu übernehmen. Veränderte, unvollständige und doppelte Meldungen sind eigene Fehlerfälle.
 - **Dateien und Netzwerk.** Echte Prozesse und Kindprozesse wurden mit Testdateien geprüft. Lesbare eigene Dateien, gesperrte Fremddateien und Links, keine Änderung an der Git-Verwaltung, keine Verbindung zu einem zweiten lokalen Port. Keine Behauptung vollständiger Sicherheit für beliebigen feindlichen Code.
+
+- **Gleichzeitiger Start und Stopp.** Bei der Prüfung blieb zunächst vereinzelt ein gerade gestarteter Unterprozess übrig. Die Factory blockierte die Freigabe. Sie wiederholt das Stoppsignal jetzt kurz, solange die Kennung der eigenen Gruppe reserviert ist. Nach der Freigabe der Kennung prüft sie ausschließlich, ob die Gruppe verschwunden ist. In einer gesonderten Serie endeten 250 von 250 lokalen Testgruppen vollständig. Bei unklarem Ende bleibt die Sperre bestehen.
 
 ### GitHub
 

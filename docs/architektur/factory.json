@@ -8,7 +8,7 @@
     "locale": "de",
     "repository": {
       "url": "https://github.com/GodModeAI2025/SW_Factory",
-      "revision": "52c7f4d3d8396eacd16a8b60eec400a06b56b8a8"
+      "revision": "9e0abdf3d3516d4d6dfea7d99170c2cd32f4422e"
     },
     "legend": {
       "mode": "hidden"
@@ -102,7 +102,7 @@
       "sources": [
         { "path": "src/workers.py", "line": 88, "end_line": 130, "label": "Arbeitsordner und Skills vorbereiten" },
         { "path": "src/workers.py", "line": 146, "end_line": 199, "label": "Prüfen, sichern und Herdr beauftragen" },
-        { "path": "src/session_runner.py", "line": 233, "end_line": 282, "label": "Sitzung, HOME und Modellweg binden" }
+        { "path": "src/session_runner.py", "line": 236, "end_line": 285, "label": "Sitzung, HOME und Modellweg binden" }
       ],
       "row": 2,
       "col": 1

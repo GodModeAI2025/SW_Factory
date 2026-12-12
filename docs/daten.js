@@ -2,12 +2,12 @@
 const FACTORY = {
   repo: {
     "url": "https://github.com/GodModeAI2025/SW_Factory",
-    "revision": "52c7f4d3d8396eacd16a8b60eec400a06b56b8a8"
+    "revision": "9e0abdf3d3516d4d6dfea7d99170c2cd32f4422e"
   },
   viewer: {
     "start": 42,
-    "end": 238480,
-    "sha256": "f5a1a16d1de7bc41b0c080912e6ac3470d99df45dc2c787d696ef9cca5d539d3"
+    "end": 238479,
+    "sha256": "b4220d0f4ab31228f45bd4a4f9ea9281bf01e8e18da8be18f260aff7185e7f9b"
   },
   regeln: {
     "handoff_nach_minuten": 20,
@@ -181,7 +181,7 @@ const FACTORY = {
       "sources": [
         {"path": "src/workers.py", "line": 88, "end_line": 130, "label": "Arbeitsordner und Skills vorbereiten"},
         {"path": "src/workers.py", "line": 146, "end_line": 199, "label": "Prüfen, sichern und Herdr beauftragen"},
-        {"path": "src/session_runner.py", "line": 233, "end_line": 282, "label": "Sitzung, HOME und Modellweg binden"},
+        {"path": "src/session_runner.py", "line": 236, "end_line": 285, "label": "Sitzung, HOME und Modellweg binden"},
         {"path": "src/workers.py", "line": 202, "end_line": 239, "label": "Im gleichen Terminal fortsetzen"},
         {"path": "src/runtime_files.py", "line": 70, "end_line": 92, "label": "Freigegebene Werkzeuge kopieren"}
       ],
