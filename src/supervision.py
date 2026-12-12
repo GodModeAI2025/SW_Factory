@@ -5,6 +5,7 @@ import os
 import re
 from datetime import datetime, timezone
 
+import activity
 import budget
 import control
 import herdr_link as link
@@ -12,6 +13,8 @@ import jobs as f
 import project_journal
 import session_runner
 import usage
+import toolchain
+import time_limit
 from usage import codex_quota
 
 
@@ -23,7 +26,7 @@ def shareable(text):
     return text
 
 
-def personal(board, t, question, confirm):
+def personal(board, t, question, confirm, cli=None):
     project = board.profile(t)["name"]
     with budget.locked(board.workspace(t), project) as (_, state):
         f.require(state["regeln"]["modus"] != "lokal", "Kein externer Austausch im lokalen Modellmodus.")
@@ -31,19 +34,23 @@ def personal(board, t, question, confirm):
         f.require(not confirm and t["status"] == "WARTET" and (t["pending"] or {}).get("persoenlich"),
                   "Offene persönliche Frage fehlt. Mit --frage erst eine Vorschau erstellen.")
         q = t["pending"]
+        target = q.get("persoenlich_mit", "claude")
+        f.require(not cli or cli == target, "Andere persönliche CLI vereinbart.")
     else:
+        target = cli or "claude"
         f.require(t["status"] in ("BEREIT", "AKTIV", "GETESTET"), "Keine persönliche Rückfrage möglich.")
         question = shareable(question)
         if confirm:
-            q = board.question(t, question, [], personal=True)["pending"]
+            q = board.question(t, question, [], personal=target)["pending"]
         else:
             q = dict(text=question, key=None)
-    return dict(status="WARTET" if q["key"] else "Vorschau", kennung=q["key"],
+    program = {"claude": "Claude Code", "codex": "Codex"}[target]
+    return dict(status="WARTET" if q["key"] else "Vorschau", kennung=q["key"], cli=target,
                 vorlage="Bitte beurteile nur diese Frage und nenne die wichtigsten Gründe. "
                         "Keine Datei- oder Kontozugriffe, keine Befehle.\n" + shareable(q["text"]),
                 weiter=(f"./hf antwort {q['key']} 'Eigene geprüfte Entscheidung'" if q["key"] else
                         "Text prüfen. --bestaetigt hält den Auftrag an und verwirft eine frühere Testfreigabe."),
-                hinweis="Keine Übertragung. Nur die geprüfte Vorlage im eigenen Claude Code verwenden.")
+                hinweis=f"Keine Übertragung. Nur die geprüfte Vorlage im eigenen {program} verwenden.")
 
 
 def minutes(started):
@@ -54,6 +61,7 @@ def stats(s, key, account=None, query=False):
     row = dict(
         id=key,
         rolle=s["role"],
+        fachrolle=s.get("fachrolle"),
         cli=s["kind"],
         modell=s.get("resolved"),
         denkstufe=s.get("denkstufe"),
@@ -64,6 +72,10 @@ def stats(s, key, account=None, query=False):
         zustand="unknown",
         messwerte=usage.read(s, {}) if s.get("runner") else {},
     )
+    if detail := activity.read(s):
+        row["fortschritt"] = detail
+    if "frist" in s:
+        row["rest_sekunden"] = max(0, s["frist"] - int(datetime.now(timezone.utc).timestamp()))
     if s.get("zugang"):
         try:
             current = budget.current(s)
@@ -113,11 +125,13 @@ def overview(board, project, query, history=False):
                     dict(
                         id=t["id"],
                         rolle=s["role"],
+                        fachrolle=s.get("fachrolle"),
                         cli=s["kind"],
                         modell=s["resolved"],
                         denkstufe=s.get("denkstufe"),
                         wechsel=s.get("wechsel"),
-                        zugang_beim_start=s.get("zugang"),
+                        zugang_beim_start=budget.named(s.get("zugang")),
+                        fortschritt=activity.read(s),
                         minuten=max(0, int(duration.total_seconds() // 60)),
                         zustand="beendet",
                         start=s["started"],
@@ -199,6 +213,8 @@ def handoff(board, t, reason, note=None, request=False):
 def finish(board, t, note, kind="MANUELL"):
     s = t["session"]
     f.require(s, "Keine reservierte Sitzung.")
+    if kind == "WERKZEUG":
+        toolchain.parse(shareable(note))
     session_runner.retire(s)
     if s.get("runner"):
         s.setdefault("messwerte", {}).update(usage.read(s, {}))
@@ -206,15 +222,22 @@ def finish(board, t, note, kind="MANUELL"):
         t.setdefault("notes", []).append(s["role"] + " · " + f.line(note, 3800))
     if board.main:
         t["handoff"] = snapshot(board, t, "Abschluss " + kind)
+    if detail := activity.read(s):
+        s["fortschritt"] = detail
+    s["ende"] = kind
     s["ended"] = f.now()
     t.setdefault("sessions", []).append(s)
     t["session"] = None
     if kind == "FRAGE":
         return board.question(t, note, [])
+    if kind == "WERKZEUG":
+        return toolchain.request(board, t, note)
     return board.save(t, "Sitzungsende " + kind)
 
 
 def trigger(row, s, cfg):
+    if reason := time_limit.warning(s):
+        return reason
     if row["messwerte"].get("anbieter_stopp"):
         return "Anbieter meldet ein Ausgabenlimit oder Abrechnungsproblem"
     if row.get("gesperrt"):

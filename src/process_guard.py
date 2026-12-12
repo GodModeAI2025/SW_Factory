@@ -6,6 +6,7 @@ import subprocess as sp
 import sys
 from pathlib import Path
 
+import runtime_files
 from jobs import require
 
 SANDBOX = "/usr/bin/sandbox-exec"
@@ -87,6 +88,7 @@ def environment(home, identity=None):
         for role in ("AUTHOR", "COMMITTER"):
             env["GIT_" + role + "_NAME"] = identity["author"]
             env["GIT_" + role + "_EMAIL"] = identity["email"]
+    runtime_files.enable(home, env)
     return env
 
 
@@ -102,11 +104,19 @@ def command(argv, cwd, home, role, port=0, skills=None):
     )
     name = argv[0]
     given = (cwd / name) if "/" in name else shutil.which(name)
+    runtime = runtime_files.prepared(home)
+    if runtime:
+        require(role not in ("meta", "orchestrator"), "Keine Laufzeit im Leitungsprofil.")
+        if "/" not in name and (runtime / "bin" / name).is_file():
+            given = runtime / "bin" / name
     require(given, "Programm fehlt.")
     binary = Path(given).resolve(strict=True)
     require(binary.is_file() and os.access(binary, os.X_OK), "Programm ist nicht ausführbar.")
     params = dict(WORK=cwd, HOME=home, BIN=binary)
     policy = BASE
+    if runtime:
+        params["TOOLS"] = runtime
+        policy += '(allow file-read* file-map-executable (subpath (param "TOOLS")))\n'
     if role == "meta":
         params["DEF"] = cwd / "AGENTS.md"
         policy += '(allow file-read* (literal (param "DEF")) (literal (param "WORK")))\n'

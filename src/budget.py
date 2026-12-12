@@ -14,6 +14,7 @@ import meter
 import project_journal
 import project_profiles
 import skill_library as library
+import time_limit
 from jobs import require
 
 DEFAULTS = dict(modus="rollen", profil="STANDARD", budgetname=None, anfragen=None, ausgabe=None, rollen={})
@@ -178,6 +179,7 @@ def ticket(board, project, plan):
 
 
 def check(ticket, reserve=False):
+    time_limit.check(ticket)
     project, role = ticket["project"], ticket["role"]
     with locked(Path(ticket["area"]), project) as (path, state):
         require(role in library.MODES and (role == "meta") == (project is None), "Falsche Budgetrolle.")
@@ -211,6 +213,7 @@ def live(session):
 
 
 def check_session(session):
+    time_limit.check(session)
     if session.get("runner"):
         require(not meter.read(session).get("anbieter_stopp"), "Abrechnung beim Anbieter prüfen. Sitzung gesperrt.")
     require(live(session).get("rest") != 0, "API-Budget erschöpft. Keine weitere Modellnachricht.")
@@ -225,7 +228,7 @@ def current(session):
 
 
 def binding(plan):
-    return [plan[k] for k in ("kind", "role", "resolved", "denkstufe", "regel", "digest", "zugang")]
+    return [plan[k] for k in ("kind", "role", "resolved", "denkstufe", "regel", "digest", "zugang")] + [plan.get("fachrolle")]
 
 
 def confirm(plan, expected):
@@ -246,6 +249,8 @@ def describe(plan):
         return ""
     items = [plan["role"], plan["kind"], plan["resolved"] or "Modell fehlt", "Denkstufe " + plan["denkstufe"],
              a["art"], "Budgetname " + a["budgetname"]]
+    if plan.get("fachrolle"):
+        items.insert(0, plan["fachrolle"])
     if a["art"] == "API":
         rest = "unbegrenzt" if a["rest"] is None else str(a["rest"])
         items += ["Profil " + a["profil"], f"API-Anfragen übrig {rest} ({a['monat']} UTC)",

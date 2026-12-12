@@ -204,6 +204,8 @@ def terminate(proc):
 
 
 def monitor(child, folder, values, server):
+    deadline = (values.get("ticket") or {}).get("frist")
+    stop = time.monotonic() + max(0, deadline - time.time()) if deadline else None
     tty = os.isatty(0)
     if tty:
         signal.signal(signal.SIGTTOU, signal.SIG_IGN)
@@ -215,6 +217,9 @@ def monitor(child, folder, values, server):
         if running(child):
             ledger.write(folder / "bereit.json", ledger.text({"target": values["target"], "args": values["args"]}))
         while running(child) and not (folder / "stopp").exists():
+            if deadline and (time.monotonic() >= stop or time.time() >= deadline):
+                ledger.write(folder / "zeitlimit", "Zeitlimit.\n")
+                break
             time.sleep(0.12)
     finally:
         server.shutdown()

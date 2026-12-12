@@ -3,6 +3,7 @@
 import re
 from pathlib import Path
 
+import activity
 import ledger
 
 
@@ -11,7 +12,7 @@ def valid(line, channel):
         return False
     return bool(
         re.fullmatch(
-            rf"(?:HF_OUT {channel} (?:FRAGE|HANDOFF|FERTIG) .{{1,1800}}|HF_PLAN {channel} [1-9][0-9]{{0,7}} .{{1,2048}}) HF_ENDE",
+            rf"(?:HF_OUT {channel} (?:FRAGE|HANDOFF|WERKZEUG|FERTIG) .{{1,1800}}|HF_PLAN {channel} [1-9][0-9]{{0,7}} .{{1,2048}}) HF_ENDE",
             line,
         )
     )
@@ -25,6 +26,7 @@ class Capture:
         self.channel = channel
         self.text = ""
         self.complete = False
+        self.observer = activity.Observer()
 
     def append(self, value):
         if not isinstance(value, str) or len(self.text) + len(value) > 16384:
@@ -33,6 +35,7 @@ class Capture:
             self.text += value
 
     def event(self, data):
+        self.observer.event(data)
         if self.text is None or self.complete:
             return
         kind = data.get("type")
@@ -62,6 +65,7 @@ class Capture:
                 self.complete = choice.get("finish_reason") == "stop"
 
     def save(self):
+        self.observer.save(self.folder, self.channel, self.text)
         if self.complete and self.text:
             matches = [line.strip() for line in self.text.split("\n") if valid(line.strip(), self.channel)]
             if len(matches) == 1:

@@ -40,6 +40,14 @@ MODULES = (
     "interface",
     "supervision",
     "workers",
+    "workflow",
+    "activity",
+    "teams",
+    "toolchain",
+    "runtime_files",
+    "time_limit",
+    "diff_view",
+    "scheduling",
     "watch",
     "usage",
     "issue_ops",
@@ -119,6 +127,13 @@ def install(target):
             raise ValueError("Verlinkte Verwaltungsordner sind unzulässig.")
         folder.mkdir(mode=0o700, exist_ok=True)
     program = Path(".herdr-factory/app") if (meta / "app").is_dir() else Path("src")
+    ledger.initialize(target, package_paths(target, program))
+    budget.initialize(meta / "zustand", None)
+    print(f"Hauptordner eingerichtet unter {target}", flush=True)
+    return target / "hf"
+
+
+def package_paths(target, program=Path("src")):
     to_track = [*ledger.ROOT_FILES, *(program / (m + ".py") for m in MODULES)]
     to_track += [
         p.relative_to(target)
@@ -134,6 +149,8 @@ def install(target):
                 "docs/style.css",
                 "docs/beispiel.js",
                 "docs/film.js",
+                "docs/ablauf.js",
+                "docs/ablauf.css",
                 "src/README.md",
                 "src/arbeitsbereich.gitignore",
                 "tests/_paths.py",
@@ -155,12 +172,14 @@ def install(target):
                 "docs/architektur/factory.svg",
                 "docs/architektur/factory.json",
                 "tools/docs.py",
+                "tools/release.py",
                 "tools/archify.py",
                 "tools/archify-de/basis.json",
                 "tools/archify-de/ansicht.json",
                 "tools/archify-de/navigation.json",
                 "README.md",
                 "docs/KONZEPT.md",
+                "docs/ARBEITSABLAUF.md",
                 "docs/TRANSFER.md",
                 "docs/GITHUB.md",
                 "docs/PRUEFUNG.md",
@@ -172,10 +191,7 @@ def install(target):
             if (target / name).is_file()
         ]
         to_track += [p.relative_to(target) for p in (target / "tests").glob("test_*.py")]
-    ledger.initialize(target, to_track)
-    budget.initialize(meta / "zustand", None)
-    print(f"Hauptordner eingerichtet unter {target}", flush=True)
-    return target / "hf"
+    return to_track
 
 
 def dialog():

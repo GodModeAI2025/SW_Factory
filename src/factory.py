@@ -13,6 +13,7 @@ if sys.version_info < (3, 10):
 sys.dont_write_bytecode = True
 
 import budget
+import diff_view
 import control
 import ledger
 import project_journal as journal
@@ -22,6 +23,11 @@ import session_runner
 import skill_library as library
 import supervision
 import watch
+import workflow
+import time_limit
+import teams
+import toolchain
+import scheduling
 from board import Board
 from interface import display, parser
 from issue_ops import github, poll, send
@@ -38,7 +44,7 @@ from jobs import (
 )
 from ledger import git
 from setup_factory import ROOT as HERE
-from workers import brief, launch, plan_for
+from workers import brief, launch, plan_for, resume
 
 __all__ = ["Board", "TestFailed", "clean", "checkout", "git", "head", "brief", "require", "run", "parser", "display"]
 
@@ -82,6 +88,12 @@ def run(a):
         "handoff",
         "ersatz",
         "zugang",
+        "team",
+        "umgebung",
+        "werkzeug",
+        "laufzeit",
+        "zeitlimit",
+        "warteschlange", "einreihen", "austragen", "wiederanlauf",
         "persoenlich",
         "sichern",
         "journal",
@@ -90,6 +102,7 @@ def run(a):
         "projekt",
         "modelle",
         "sitzung",
+        "fortsetzen",
         "issue",
         "senden",
         "wache",
@@ -133,26 +146,20 @@ def run(a):
         return models
     if op == "zugang":
         return budget.configure(b, a)
+    if op == "team":
+        return teams.configure(b, a)
+    if op == "umgebung":
+        return toolchain.inspect(b, a.projekt, a.pruefen)
+    if op == "warteschlange":
+        return scheduling.queue(b, a.bestaetigt)
+    if op == "wiederanlauf":
+        return scheduling.recovery(b, a.key, a.bestaetigt)
     if op == "modelle":
         models = library.models(library.DEFAULT, a.opus, a.sonnet, a.codex, a.denkstufe)
         ledger.commit(main, ["00-Skills/rollen.json"], "Modelle eingerichtet")
         return models
     if op in ("rollen", "skills", "sichern"):
-        cfg = library.read_config(library.DEFAULT)
-        for key in library.MODES:
-            library.select(
-                list("a" + ext for exts in cfg["dateitypen"].values() for ext in exts),
-                "LEITUNG" if key in library.LEADERS else "GETESTET" if key == "reviewer" else "AKTIV",
-                key,
-            )
-        if op == "rollen":
-            return cfg
-        names = sorted(p.name for p in library.DEFAULT.iterdir() if p.is_dir())
-        for name in names:
-            library.read_skill(library.DEFAULT, name)
-        if op == "sichern":
-            ledger.save_rules(main, names)
-        return dict(ordner=str(library.DEFAULT), skills=names)
+        return library.overview(op, main)
     if op == "demo":
         from demo import demo
 
@@ -177,25 +184,15 @@ def run(a):
                 require(job["status"] in ("BEREIT", "AKTIV", "GETESTET"), "Auftrag derzeit nicht startbar.")
             return b.admit(job)
     if op == "liste":
-        return [
-            dict(
-                id=t["id"],
-                projekt=Path(t["repo"]).name,
-                status=t["status"],
-                title=t["title"],
-                pending=t["pending"] if t["status"] == "WARTET" else None,
-            )
-            for t in b.all()
-            if not own or t["profile"]["name"] == own
-        ]
+        return b.summary(own)
     if op == "neu":
-        return b.add(a.projekt, a.titel, a.ziel, a.datei, resources=a.ressource)
+        return b.add(a.projekt, a.titel, a.ziel, a.datei, resources=a.ressource, clarify=a.klaeren)
     if op == "issue":
         from issue_bridge import read_issue
 
         with github(profiles.load(main, a.projekt), a.repo):
             issue = read_issue(a.repo, a.nummer)
-        return b.add(a.projekt, issue["title"], a.ziel, a.datei, issue=issue, resources=a.ressource)
+        return b.add(a.projekt, issue["title"], a.ziel, a.datei, issue=issue, resources=a.ressource, clarify=a.klaeren)
     if op == "import":
         return b.restore(a.quelle, a.projekt)
     if op == "wache":
@@ -216,6 +213,8 @@ def run(a):
         return b.get(key)
     with lock(b.home / (key + ".lock")):
         t = b.get(key)
+        if op == "zeitlimit":
+            return time_limit.configure(b, t, a.minuten, a.bestaetigt)
         if op in ("melden", "delegieren"):
             return control.lead(b, t["profile"]["name"] if op == "delegieren" else None, confirm=True, t=t,
                                 expected=getattr(a, "erwartet", None))
@@ -230,13 +229,21 @@ def run(a):
             return brief(t, plan=plan_for(b, t, a.rolle, a.skill, a.uebernehmen)) if main else brief(t, a.rolle, a.skill)
         if op == "abmelden":
             return supervision.finish(b, t, a.notiz)
+        if op == "fortsetzen":
+            return resume(b, t, a.text, getattr(a, "erwartet", None))
         require(not t["session"], "Sitzung und Pane prüfen, nach Ende mit abmelden --beendet freigeben.")
         if op == "archivieren":
             require(t["status"] not in ("ABGENOMMEN", "ARCHIVIERT"), "Auftrag bereits abgeschlossen.")
+            t.pop("warteschlange", None)
             t.update(status="ARCHIVIERT")
             return b.save(t, "Archiviert ohne Freigabe")
+        if op in ("einreihen", "austragen"):
+            return scheduling.enqueue(b, t, remove=op == "austragen")
         if op == "start":
             return b.start(t)
+        if op == "klaeren":
+            workflow.clarify(t)
+            return b.save(t, "Auftragsklärung begonnen")
         if op == "pause":
             require(t["status"] in ("AKTIV", "GETESTET", "GEPRUEFT"), "Kein pausierbarer Auftrag.")
             t.update(status="BEREIT", tested=None, review=None)
@@ -246,8 +253,12 @@ def run(a):
                           reason=a.grund, approval=getattr(a, "freigabe", None), expected=getattr(a, "erwartet", None))
         if op == "frage":
             return b.question(t, a.text, a.option)
+        if op == "werkzeug":
+            return toolchain.request(b, t, a.name + " " + a.version + " " + supervision.shareable(a.grund))
+        if op == "laufzeit":
+            return toolchain.provide(b, t, a.bestaetigt, a.sha256)
         if op == "persoenlich":
-            return supervision.personal(b, t, a.frage, a.bestaetigt)
+            return supervision.personal(b, t, a.frage, a.bestaetigt, a.cli)
         if op == "antwort":
             if (t["pending"] or {}).get("persoenlich"):
                 require(not hasattr(a, "freigabe"), "Persönliche Frage selbst mit ./hf antwort entscheiden.")
@@ -259,8 +270,10 @@ def run(a):
             return control.commit_job(b, t, a.text)
         if op == "test":
             return b.test(t, a.befehl)
+        if op == "vergleich":
+            return diff_view.show(b, t)
         if op == "urteil":
-            return b.review(t, a.sha, a.von, a.befund, a.ok)
+            return b.review(t, a.sha, a.von, a.befund, a.ok, {k: getattr(a, k) for k in workflow.GRADES})
         if op == "abnehmen":
             return b.accept(t, a.sha)
         if op == "patch":

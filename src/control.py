@@ -5,6 +5,7 @@ import os
 import secrets
 import shutil
 
+import activity
 import budget
 import decisions
 import herdr_link as link
@@ -15,6 +16,7 @@ import project_profiles as profiles
 import session_runner
 import skill_library as library
 import usage
+import teams
 
 
 def environment():
@@ -112,6 +114,15 @@ def summary(board, project=None):
             rows[-1].update(frage_id=question["key"], optionen=question["options"])
             if question.get("persoenlich"):
                 rows[-1]["frage"] = "Persönliche Entscheidung ausstehend. Keine Antwort vorschlagen."
+        if t.get("nacharbeit"):
+            rows[-1].update(nacharbeit=t["nacharbeit"], runde=len(t.get("pruefungen", [])))
+        if detail := activity.read(latest):
+            rows[-1]["fortschritt"] = detail
+        if team := teams.group(t):
+            rows[-1]["team"] = {name: info["rolle"] for name, info in team.items()}
+            if t["status"] not in ("GEPRUEFT", "ABGENOMMEN", "ARCHIVIERT"):
+                rows[-1]["pflicht_offen"] = teams.outstanding(t)
+            rows[-1]["fachrolle"] = latest.get("fachrolle")
         if t.get("history"):
             last = t["history"][-1]
             rows[-1].update(beantwortet=last["key"], entscheidung=last["answer"])

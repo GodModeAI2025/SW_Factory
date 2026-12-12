@@ -16,6 +16,8 @@ import jobs as f
 import ledger
 import proposals
 import supervision as sup
+import scheduling
+import time_limit
 
 
 def inspect_worker(board, key, account, cfg, request):
@@ -24,6 +26,9 @@ def inspect_worker(board, key, account, cfg, request):
         s = t["session"]
         if not s:
             return None
+        if time_limit.ended(s) and scheduling.inspect(board, t)["zustand"] == "unterbrochen":
+            sup.finish(board, t, "Zeitlimit erreicht. Arbeitsstand vor der Fortsetzung prüfen.", "ZEITLIMIT")
+            return "Zeitlimit erreicht · Übergabe gesichert"
         row = sup.stats(s, key, account)
         if row["messwerte"]:
             s["messwerte"] = row["messwerte"]
@@ -40,11 +45,12 @@ def inspect_worker(board, key, account, cfg, request):
             if reason != s.get("warnung") or sup.minutes(s["sicherung"]) >= cfg["handoff_nach_minuten"]:
                 s.update(warnung=reason, sicherung=f.now())
                 sup.handoff(board, t, reason)
-            if request and not s.get("angefordert") and row["zustand"] not in ("blocked", "unknown") and not row.get("gesperrt"):
+            if (request and not s.get("angefordert") and row["zustand"] not in ("blocked", "unknown")
+                    and not row.get("gesperrt") and row.get("rest_sekunden") != 0):
                 sup.handoff(board, t, reason, request=True)
             return reason + " · Übergabe gesichert"
         if row["zustand"] == "done" or (row["zustand"] == "idle" and row["minuten"] >= 1):
-            return "Abschlussmeldung fehlt. Pane " + str(s.get("pane")) + " prüfen."
+            return "Abschlussmeldung fehlt. Fortsetzung im Leitstand oder Übergabe prüfen."
         return None
 
 
@@ -92,7 +98,9 @@ def inform(board, state, notices):
 
         def fingerprint(v):
             # Deliver fresh counts with a relevant update, never bill a turn for a token increment.
-            change = {k: value for k, value in v.items() if k != "messwerte"}
+            change = {k: value for k, value in v.items() if k not in ("messwerte", "fortschritt")}
+            if detail := v.get("fortschritt"):
+                change["schritt"] = [detail.get(k) for k in ("schritt", "gesamt", "erledigt")]
             return hashlib.sha256(ledger.text(change).encode()).hexdigest()
 
         sent = state.setdefault("zugestellt", {}).setdefault(name, {})
@@ -165,6 +173,8 @@ def tick(board, state, cfg, *, issues=True, deliver=False, request=False, query=
             contents = ledger.text(cache)
             if not paths[key].exists() or paths[key].read_text(encoding="utf-8") != contents:
                 ledger.write(paths[key], contents)
+    for row in scheduling.queue(board, deliver, items):
+        events[row["id"]] = row["reservierung"]
     notices = []
     for row in control.summary(board):
         if row["status"] == "ARCHIVIERT":
@@ -178,6 +188,8 @@ def tick(board, state, cfg, *, issues=True, deliver=False, request=False, query=
             row["meldung"] = events[key]
         t = board.get(key)
         row["vorgang"] = t["events"][-1]["action"]
+        if t["session"] and key in events:
+            row["wiederanlauf"] = scheduling.inspect(board, t)["zustand"]
         notices.append(row)
     for leader in control.leaders(board):
         try:

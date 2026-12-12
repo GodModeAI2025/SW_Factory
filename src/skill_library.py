@@ -267,3 +267,23 @@ def takeover(plan, provider):
         resolved=value,
         replacement=provider,
     )
+
+
+def overview(op, main):
+    import ledger
+
+    cfg = read_config(DEFAULT)
+    for key in MODES:
+        select(
+            list("a" + ext for exts in cfg["dateitypen"].values() for ext in exts),
+            "LEITUNG" if key in LEADERS else "GETESTET" if key == "reviewer" else "AKTIV",
+            key,
+        )
+    if op == "rollen":
+        return cfg
+    names = sorted(p.name for p in DEFAULT.iterdir() if p.is_dir())
+    for name in names:
+        read_skill(DEFAULT, name)
+    if op == "sichern":
+        ledger.save_rules(main, names)
+    return dict(ordner=str(DEFAULT), skills=names)

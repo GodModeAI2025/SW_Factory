@@ -152,6 +152,14 @@ def public(t):
             "status",
             "notes",
             "review",
+            "pruefungen",
+            "klaerung",
+            "vorgaben",
+            "werkzeuge",
+            "pakete",
+            "zeitlimit",
+            "vorlauf",
+            "warteschlange",
             "events",
             "nacharbeit",
             "handoff",
@@ -168,6 +176,8 @@ def public(t):
             k: s[k]
             for k in (
                 "role",
+                "fachrolle",
+                "durchgang",
                 "kind",
                 "resolved",
                 "denkstufe",
@@ -178,6 +188,10 @@ def public(t):
                 "started",
                 "ended",
                 "submitted",
+                "ende",
+                "fortschritt",
+                "fortsetzung",
+                "frist",
                 "messwerte",
             )
             if k in s

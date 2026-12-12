@@ -88,7 +88,7 @@ class FlowBase(unittest.TestCase):
     def setup_project(self):
         self.managed = True
         setup_factory.install(self.root)
-        git(self.src, "remote", "add", "origin", "git@github.com:Firma/Projekt.git")
+        git(self.src, "remote", "add", "origin", "git@github.com:Beispielkonto/Projekt.git")
         self.cli(
             "projekt", self.src.name, "--autor", "Alex Eins", "--email", "eins@example.invalid", "--github", "Owner"
         )

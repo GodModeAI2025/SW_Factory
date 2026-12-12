@@ -10,13 +10,17 @@ Der Einstieg ist [`./hf`](../hf) im Hauptordner. Im Quellpaket startet er die Mo
 |---|---|
 | Start | [setup_factory](setup_factory.py) richtet das lokale Git und die Regeln ein. [interface](interface.py) definiert die Befehle. [factory](factory.py) verteilt sie. [demo](demo.py) zeigt den Ablauf mit Beispieldaten. |
 | Leitung | [watch](watch.py) betreibt den Leitstand. [control](control.py) unterscheidet Meta und Projektleitung. [proposals](proposals.py) bindet eine Entscheidung an den passenden Vorschlag. |
+| Auftrag | [workflow](workflow.py) stellt jeweils eine Frage, erfasst die Schwere der Befunde und rekonstruiert Entscheidungen nach einem Import. [teams](teams.py) legt die Fachrollen fest und prüft Pflichtbeiträge. |
+| Startbedingungen | [toolchain](toolchain.py) liest Versionsvorgaben aus dem Git-Baum und prüft angeforderte Laufzeiten. [runtime_files](runtime_files.py) kopiert freigegebene Pakete in die isolierte Sitzung. [scheduling](scheduling.py) prüft wartende Aufträge und erkennt unterbrochene Sitzungen. |
 | Freigabe | [board](board.py) prüft Reihenfolge und Arbeitsplätze. [jobs](jobs.py) vergleicht Dateien, Ressourcen und Git-Stände. [capacity](capacity.py) wertet Speicher, Last und I/O aus. |
 | Arbeitskopie | [clone_guard](clone_guard.py) prüft die Projektbindung. [workers](workers.py) stellt Arbeitsordner, Auftrag und Sitzung zusammen. [skill_library](skill_library.py) wählt Rolle, Modell und Skills. |
 | Herdr | [herdr_link](herdr_link.py) verbindet das Terminal. [herdr_start](herdr_start.py) prüft die Startbedingungen. [protocol_lines](protocol_lines.py) gleicht Meldungen mit der Terminalanzeige ab. |
 | Modellzugriff | [session_runner](session_runner.py) startet und beendet die Sitzung. [process_guard](process_guard.py) begrenzt den Prozess. [model_bridge](model_bridge.py) vermittelt Modellanfragen. |
 | Kosten und Zugänge | [budget](budget.py) trennt die Meta und jedes Projekt, prüft den Budgetnamen und reserviert vor jedem API-Versuch eine Anfrage. |
-| Aufsicht | [meter](meter.py) erfasst Zahlen aus Modellantworten. [usage](usage.py) liest verfügbare Nutzungsdaten. [supervision](supervision.py) entscheidet über Zwischenstände. |
+| Zeitgrenze | [time_limit](time_limit.py) zählt die Sitzungsdauer je Auftrag und berechnet die Frist. Die laufende Sitzung überwacht sie selbst. |
+| Aufsicht | [meter](meter.py) erfasst Zahlen aus Modellantworten. [activity](activity.py) erkennt Arbeitsschritte. [usage](usage.py) liest verfügbare Nutzungsdaten. [supervision](supervision.py) entscheidet über Zwischenstände. |
 | Test und Abnahme | [decisions](decisions.py) liest die ADRs und prüft Dateilängen. [board](board.py) prüft Testlauf, Review und Abnahme am selben Commit und erzeugt den Patch. |
+| Vergleich | [diff_view](diff_view.py) zeigt Basis und Arbeitscommit mit Zeilennummern in einer privaten HTML-Datei des Projekts. |
 
 ## Welche Daten wohin gehören
 
@@ -41,6 +45,16 @@ git bundle verify ../Herdr-Factory.bundle
 ```
 
 Wiederherstellung in einem neuen Ordner mit `git clone -b main ../Herdr-Factory.bundle ../Factory-Kopie`. Ein separates Projektjournal bleibt beim jeweiligen Projekt.
+
+## Lokales Versionspaket
+
+Im sauberen Quell-Git mit vollständiger Historie erzeugt [release.py](../tools/release.py) nach Prüfung der Dokumentation ein ZIP mit dem ausführbaren Starter, eine SHA-256-Datei und die letzten 20 Commit-Titel. Die Kennung setzt sich aus dem Commit-Datum in UTC und den ersten zwölf Stellen der Git-ID zusammen. Das Programm lädt nichts hoch. Prüfe Inhalte, Änderungstitel und Berechtigungen, bevor du ein Paket weitergibst.
+
+```sh
+python3 -B tools/release.py ../Ausgaben
+```
+
+Mit `--seit COMMIT` erhältst du die Änderungen seit einem früheren Stand. Das Programm gleicht die Liste der Paketdateien und ihre Git-Objekte ab und überschreibt keine vorhandene Version. Das ZIP enthält keine Git-Historie. Für die Wiederherstellung mit Historie dient das Bundle.
 
 ## Ändern und prüfen
 

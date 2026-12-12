@@ -162,6 +162,8 @@ def recover(main, repo, data, anchor, pending, profile):
     if t:
         require(t["profile"] == profile and location(main, t) == data, "Fremder Zwischenstand.")
         expected = ledger.projections(t)
+    elif job.get("team") is not None:
+        expected = {j.TEAM: job["team"]}
     else:
         expected = {j.AGENT: safe(repo, "factory/" + j.AGENT).read_text(encoding="utf-8")}
     if new != old:
@@ -174,7 +176,7 @@ def recover(main, repo, data, anchor, pending, profile):
         require(name in after and j.matches(value.encode(), after[name]), "Unerwarteter Journalinhalt.")
     if tip != new:
         require(anchor.read_text().strip() == old, "Unklarer Journalstand.")
-        materialize(repo, {k: v for k, v in before.items() if t or k != j.AGENT})
+        materialize(repo, {k: v for k, v in before.items() if j.AGENT not in expected or k != j.AGENT})
         j.advance(repo, profile, old, new)
     finish(main, repo, data, anchor, pending)
 
@@ -194,6 +196,9 @@ def finish(main, repo, data, anchor, pending, known=None):
     changes = ledger.projections(t) if t else {}
     if t:
         require(location(main, t) == data, "Projektbindung des Zwischenstands prüfen.")
+    elif job.get("team") is not None:
+        changes = {j.TEAM: job["team"]}
+    if changes:
         before, after = known or (j.tree(repo, old), j.tree(repo, new))
         for name, content in changes.items():
             dest = safe(repo, "factory/" + name)
@@ -204,6 +209,7 @@ def finish(main, repo, data, anchor, pending, known=None):
                 )
         for name, content in changes.items():
             write(safe(repo, "factory/" + name), content)
+    if t:
         key = t["id"] + ".json"
         route = safe(main, ".herdr-factory/zustand/" + key)
         ref = {"id": t["id"], "projekt": repo.name}
@@ -215,7 +221,7 @@ def finish(main, repo, data, anchor, pending, known=None):
     pending.unlink()
 
 
-def save(main, profile, message, t=None):
+def save(main, profile, message, t=None, *, team=None):
     with locked(main, profile["name"]) as (repo, data, anchor):
         pending = safe(data, "vorgang.json")
         require(not pending.exists(), "Unvollständige Sicherung. Mit journal --wiederherstellen prüfen.")
@@ -238,6 +244,12 @@ def save(main, profile, message, t=None):
                 if name not in files:
                     require(not safe(repo, "factory/" + name).exists(), "Fremde Datei im Journalziel.")
             materialize(repo, files)
+        elif team:
+            expected, content = team
+            require(tip == expected, "Projektjournal inzwischen geändert. Team erneut prüfen.")
+            materialize(repo, files)
+            require(j.TEAM in files or not safe(repo, "factory/" + j.TEAM).exists(), "Teamdatei bereits belegt.")
+            changes = {j.TEAM: content.encode()}
         else:
             materialize(repo, {name: oid for name, oid in files.items() if name != j.AGENT})
             raw = safe(repo, "factory/" + j.AGENT).read_bytes()
@@ -248,7 +260,7 @@ def save(main, profile, message, t=None):
             changes = {j.AGENT: raw}
         updated = {}
         new = j.build(repo, profile, tip, files, changes, message, snapshot_out=updated)
-        write(pending, text(dict(vorher=tip, danach=new, auftrag=t)))
+        write(pending, text(dict(vorher=tip, danach=new, auftrag=t, team=team[1] if team else None)))
         if tip != new:
             j.advance(repo, profile, tip, new)
         finish(main, repo, data, anchor, pending, (files, updated))

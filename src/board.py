@@ -11,8 +11,12 @@ import capacity
 import clone_guard
 import ledger
 import process_guard
+import runtime_files
+import toolchain
 import project_journal as journal
 import project_profiles as profiles
+import workflow
+import teams
 from jobs import (
     ID,
     SLOTS,
@@ -31,7 +35,6 @@ from jobs import (
     root,
     same_source,
     verify,
-    waiting,
 )
 from ledger import git, git_bytes
 
@@ -60,6 +63,14 @@ class Board:
 
     def workspace(self, t):
         return journal.location(self.main, t) if self.main else self.home
+
+    def summary(self, project=None):
+        return [
+            dict(id=t["id"], projekt=Path(t["repo"]).name, status=t["status"], title=t["title"],
+                 pending=t["pending"] if t["status"] == "WARTET" else None,
+                 **({"wartet_seit": t["warteschlange"]["zeit"]} if t.get("warteschlange") else {}))
+            for t in self.all() if not project or t["profile"]["name"] == project
+        ]
 
     def checked(self, t, initial=False):
         profile = self.profile(t)
@@ -96,7 +107,7 @@ class Board:
             ledger.write(file, ledger.text(t))
         return t
 
-    def add(self, source, title, goal, files, issue=None, resources=None):
+    def add(self, source, title, goal, files, issue=None, resources=None, *, clarify=False):
         repo, profile = self.source(source)
         require(not self.home.is_relative_to(repo), "Zustandsordner außerhalb des Projekts wählen.")
         key = "HF-" + secrets.token_hex(4).upper()
@@ -107,6 +118,7 @@ class Board:
             if profile:
                 journal.validate_scope(t)
                 t["profile"] = profile
+                teams.snapshot(self, t)
             if issue:
                 require(
                     profile
@@ -115,6 +127,8 @@ class Board:
                     "Issue gehört nicht zum Profil.",
                 )
                 t["issue"] = issue
+            if clarify:
+                workflow.clarify(t)
             return self.save(t, "Angelegt")
 
     def admit(self, t=None):
@@ -139,6 +153,7 @@ class Board:
 
     def start(self, t):
         require(t["status"] == "BEREIT", "Nur ein bereiter Auftrag kann starten.")
+        workflow.ready(t, self)
         with lock(self.home / "slots.lock"):
             self.admit(t)
             if not t["clone"]:
@@ -149,33 +164,30 @@ class Board:
             else:
                 self.checked(t)
             t.update(status="AKTIV", tested=None)
+            t.pop("warteschlange", None)
             return self.save(t, "Arbeitsplatz reserviert")
 
     def question(self, t, text, options, *, personal=False):
-        require(t["status"] in ("BEREIT", "AKTIV", "GETESTET", "GEPRUEFT"), "Keine weitere Frage möglich.")
-        require(not options or 2 <= len(options) <= 4, "Zwei bis vier Optionen oder Freitext angeben.")
-        key = t["id"] + "-Q" + str(len(t["history"]) + 1)
-        q = dict(key=key, text=line(text), options=[line(o, 500) for o in options])
-        if personal:
-            q["persoenlich"] = True
-        t.update(status="WARTET", pending=q, tested=None, review=None)
+        key = workflow.ask(t, text, options, personal=personal)
         return self.save(t, "Rückfrage " + key)
 
     def answer(self, t, key, text, author="lokal", comment=None):
-        q = waiting(t, key)
-        t["history"].append(dict(q, answer=line(text), author=line(author), comment=comment, at=now()))
-        t.update(status="BEREIT", pending=None)
+        workflow.answer(t, key, text, author, comment)
         return self.save(t, "Entscheidung " + key)
 
     def test(self, t, cmd):
         require(t["status"] == "AKTIV" and cmd, "Prüfbefehl nach -- und aktiver Auftrag erforderlich.")
+        teams.check(t, ("architekt", "entwickler"))
         with lock(self.home / "slots.lock"):
             self.admit(t)
         rev = verify(self, t)
+        workflow.check_revision(t, rev)
         with tempfile.TemporaryDirectory(prefix="hf-test-", dir=self.workspace(t) if self.main else None) as tmp:
             check = Path(tmp) / "check"
             checkout(Path(t["clone"]), check, rev, t["id"])
             if self.main:
+                toolchain.check(t, self)
+                runtime_files.stage_for(self, t, Path(tmp))
                 run = process_guard.test_run(cmd, check)
             else:
                 env = ledger.local_env()
@@ -192,12 +204,12 @@ class Board:
         t.update(status="GETESTET", tested=dict(head=rev, cmd=cmd, at=now()))
         return self.save(t, "Prüfbefehl erfolgreich")
 
-    def review(self, t, sha, who, finding, ok):
+    def review(self, t, sha, who, finding, ok, notes=None):
         require(t["status"] == "GETESTET" and t["tested"]["head"] == sha, "Passender Test fehlt.")
         verify(self, t, sha)
-        t["review"] = dict(head=sha, by=line(who), finding=line(finding), ok=ok, at=now())
-        t["nacharbeit"] = None if ok else t["review"]["finding"]
-        t.update(status="GEPRUEFT" if ok else "BEREIT")
+        if ok:
+            teams.check(t, teams.ROLES, sha)
+        workflow.review(t, sha, who, finding, ok, notes)
         return self.save(t, "Prüfurteil dokumentiert")
 
     def accept(self, t, sha):
@@ -224,16 +236,7 @@ class Board:
         clone = self.checked(t)
         if head(clone) != t["base"]:
             verify(self, t)
-        ticket = {
-            k: t.get(k)
-            for k in ("id", "base", "title", "goal", "scope", "history", "pending", "nacharbeit", "notes", "resources")
-        }
-
-        def offline(q):
-            return {k: v for k, v in q.items() if k != "github"}
-
-        ticket["history"] = [offline(q) for q in t["history"]]
-        ticket["pending"] = offline(t["pending"]) if t["pending"] else None
+        ticket = workflow.portable(t)
         if t.get("profile"):
             ticket["project"] = {k: t["profile"][k] for k in ("name", "origin")}
         if t.get("issue"):
@@ -255,6 +258,7 @@ class Board:
             journal.check(self.main, profile)
             require(info.get("project") == {k: profile[k] for k in ("name", "origin")}, "Falsches Zielprojekt.")
             t["profile"] = profile
+            teams.snapshot(self, t)
         else:
             require("project" not in info, "Gebundene Übergabe nur über den Hauptordner importieren.")
         if "issue_url" in info:
@@ -268,20 +272,8 @@ class Board:
                 "Falsches Issue-Ziel.",
             )
             t["issue"] = {"url": url}
-        if info.get("nacharbeit"):
-            t["nacharbeit"] = line(info["nacharbeit"])
         t["resources"] = resource_names(info.get("resources") or [])
-        t["notes"] = [line(note, 4050) for note in info.get("notes") or []]
-        require(isinstance(info["history"], list), "Ungültige Historie.")
-        for n, q in enumerate(info["history"] + ([info["pending"]] if info["pending"] else []), 1):
-            require(q["key"] == f"{t['id']}-Q{n}" and isinstance(q["options"], list), "Ungültige Frage.")
-            item = dict(key=q["key"], text=line(q["text"]), options=[line(x, 500) for x in q["options"]])
-            if q.get("persoenlich") is True:
-                item["persoenlich"] = True
-            if n <= len(info["history"]):
-                t["history"].append(dict(item, answer=line(q["answer"]), author=line(q["author"]), at=line(q["at"])))
-            else:
-                t.update(pending=item, status="WARTET")
+        workflow.restore(t, info)
         with lock(self.home / (t["id"] + ".lock")):
             require(not self.path(t["id"]).exists(), "Auftrag bereits vorhanden.")
             dest = clone_guard.destination(self.workspace(t), t, bool(self.main), create=True)

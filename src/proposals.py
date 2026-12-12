@@ -15,6 +15,7 @@ import ledger
 import project_profiles
 import skill_library as library
 import workers
+import teams
 from jobs import require
 
 GUIDE = """
@@ -22,8 +23,11 @@ Du hast keinen direkten Zugriff auf hf oder Herdr. Schlage jeweils einen Schritt
 Format HF_PLAN KANAL NUMMER AKTION DATEN HF_ENDE. Verwende als KANAL den Sitzungscode unten und als NUMMER eine
 neue aufsteigende ganze Zahl ab 1. Kein Markdown. Nach der Zeile auf Rückmeldung warten. Keine Befehle vorschlagen.
 NEU erwartet ["Projekt","Titel","Ziel",["pfad/datei"],["simulator","port:9000"]]. Nenne alle geteilten Ressourcen, sonst [].
+Die Factory klärt bei NEU vier Punkte einzeln. Zeige jeweils eine offene Frage mit Empfehlung und Begründung.
 START und HANDOFF erwarten nur die Auftragskennung. Die Meta kann DELEGIEREN mit der Auftragskennung vorschlagen.
-ARBEIT erwartet die Kennung und eine Rolle aus architekt, entwickler, tester, reviewer.
+EINREIHEN erwartet die Kennung. Der Leitstand reserviert erst bei freien Ressourcen. Das startet kein Modell.
+WEITER erwartet Kennung und kurzen Hinweis für eine bereite Sitzung ohne Abschlussmeldung im selben Auftrag.
+ARBEIT erwartet die Kennung und eine Rolle aus architekt, entwickler, tester, reviewer oder dem Team des Auftrags.
 WECHSEL erwartet die Kennung, codex, lokal oder openai und einen kurzen Grund nach gesicherter Übergabe.
 Keine Logins, Tokens oder Kontowechsel anfordern. Bei einer Sperre den Stand sichern und auf Freigabe warten.
 FRAGE und FESTHALTEN erwarten Kennung und Text. ANTWORT erwartet die vollständige Fragekennung und den Antworttext.
@@ -56,12 +60,12 @@ def parse(board, s, text):
         name, title, goal, paths = spec[:4]
         require(not s["project"] or s["project"] == name, "Fremdes Projekt.")
         profile = project_profiles.load(board.main, name)
-        args = ["neu", name, jobs.line(title), "--ziel", jobs.line(goal)]
+        args = ["neu", name, jobs.line(title), "--ziel", jobs.line(goal), "--klaeren"]
         for path in jobs.scope(paths):
             args.extend(["--datei", path])
         for resource in jobs.resource_names(spec[4] if len(spec) == 5 else []):
             args.extend(["--ressource", resource])
-        return name, args, [profile, jobs.head(board.main / name)]
+        return name, args, [profile, jobs.head(board.main / name), teams.assigned(board, name)[1]]
     key, _, value = payload.partition(" ")
     ticket = key.split("-Q")[0]
     require(re.fullmatch(jobs.ID, ticket), "Unzulässige Kennung.")
@@ -71,11 +75,15 @@ def parse(board, s, text):
     require(key == ticket or action == "ANTWORT", "Auftragskennung prüfen.")
     if action == "START" and not value:
         args = ["start", key]
+    elif action == "EINREIHEN" and not value:
+        args = ["einreihen", key, "--bestaetigt"]
     elif action == "DELEGIEREN" and not value and not s["project"]:
         args = ["delegieren", key, "--bestaetigt"]
     elif action == "HANDOFF" and not value:
         args = ["handoff", key, "--anfordern", "--bestaetigt"]
-    elif action == "ARBEIT" and value in ("architekt", "entwickler", "tester", "reviewer"):
+    elif action == "WEITER":
+        args = ["fortsetzen", key, "--text=" + jobs.line(value, 1200), "--bestaetigt"]
+    elif action == "ARBEIT" and (value in teams.ROLES or value in teams.group(t)):
         args = ["sitzung", key, "--rolle", value, "--bestaetigt"]
     elif action == "WECHSEL":
         way, _, reason = value.partition(" ")
@@ -85,7 +93,8 @@ def parse(board, s, text):
             args.append("--grund=" + jobs.line(reason, 240))
     elif action in ("FESTHALTEN", "FRAGE", "ANTWORT"):
         if action == "ANTWORT":
-            require(not jobs.waiting(t, key).get("persoenlich"), "Diese Frage entscheidet die Person selbst.")
+            q = jobs.waiting(t, key)
+            require(not q.get("persoenlich") and q.get("thema") != "review", "Diese Frage entscheidet die Person selbst.")
         args = [action.lower(), key, jobs.line(value)]
     else:
         raise ValueError("Keine zulässige Leitungsanfrage.")
@@ -101,9 +110,9 @@ def preview(board, name, args):
         if current:
             return budget.current(current)
         return budget.plan_for(board, name, library.select([], "LEITUNG", "orchestrator"))
-    if args[0] in ("sitzung", "handoff"):
+    if args[0] in ("sitzung", "handoff", "fortsetzen"):
         t = board.get(args[1])
-        if args[0] == "handoff":
+        if args[0] in ("handoff", "fortsetzen"):
             require(t["session"], "Keine aktive Sitzung.")
             return budget.current(t["session"])
         if args[2] == "--rolle":

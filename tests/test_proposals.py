@@ -70,7 +70,8 @@ class Requests(DeskBase):
         self.assertEqual(len(self.board.all()), 2)
         item = self.run_hf("freigeben", row["code"])
         self.assertEqual(item["goal"], "$(false)")
-        key = self.run_hf("frage", item["id"], "Stil?")["pending"]["key"]
+        key = item["pending"]["key"]
+        self.assertEqual(item["pending"]["thema"], "ziel")
         change = self.suggest(self.meta, "ANTWORT " + key + " Nord", 2)[0]
         self.run_hf("freigeben", change["code"])
         self.assertEqual(self.board.get(item["id"])["history"][0]["answer"], "Nord")
@@ -90,6 +91,8 @@ class Requests(DeskBase):
         self.assertIn("code", row)
         other = self.run_hf("freigeben", row["code"])
         self.assertEqual(other["resources"], ["port:9000", "simulator"])
+        for reply in ("Ziel", "Datei", "Sonderfall", "Test"):
+            other = self.run_hf("antwort", other["pending"]["key"], reply)
         self.run_hf("start", other["id"])
         job = self.run_hf("neu", "B", "Andere App", "--ziel", "test", "--datei", "test.py", "--ressource", "Simulator")
         with self.assertRaisesRegex(ValueError, "Ressource"):

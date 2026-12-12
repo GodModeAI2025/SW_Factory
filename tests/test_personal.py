@@ -50,6 +50,17 @@ class Personal(DeskBase):
         self.assertIn("Leere Liste ausdrücklich testen.", prompt)
         self.assertNotIn("Randfälle", prompt)
 
+    def test_personal_codex_has_no_host_access_and_keeps_its_destination(self):
+        preview = self.run_hf(*self.args, "--cli", "codex")
+        self.assertIn("Codex", preview["hinweis"])
+        self.assertFalse(self.board.get(self.key)["pending"])
+        result = self.run_hf(*self.args, "--cli", "codex", "--bestaetigt")
+        self.assertEqual(self.run_hf("persoenlich", self.key), result)
+        with self.assertRaises(ValueError):
+            self.run_hf("persoenlich", self.key, "--cli", "claude")
+        self.assertEqual(result["vorlage"], preview["vorlage"])
+        self.assertFalse(self.panes or self.prompts)
+
     def test_no_external_exchange_when_local_or_busy(self):
         self.run_hf("zugang", "--projekt", "A", "--modus", "lokal", "--bestaetigt")
         with self.assertRaisesRegex(ValueError, "lokalen Modellmodus"):

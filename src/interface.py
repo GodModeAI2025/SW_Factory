@@ -64,6 +64,16 @@ def parser():
     journal.add_argument("--wiederherstellen", action="store_true", help="Fehlende Dateien ergänzen")
     cmd("projekte", "Registrierte Profile und Projektleitungen anzeigen")
     cmd("rollen", "Aktuelle Rollen und Modellzuordnung ansehen")
+    team = cmd("team", "Fachrollen und Pflichtschritte für neue Aufträge verwalten")
+    owner = team.add_mutually_exclusive_group(required=True)
+    owner.add_argument("--projekt")
+    owner.add_argument("--meta", action="store_true", help="Für alle Projekte")
+    team.add_argument("--name", help="Name der Fachrolle, z. B. barrierefreiheit")
+    team.add_argument("--rolle", choices=("architekt", "entwickler", "tester", "reviewer"))
+    team.add_argument("--skill", action="append", default=[], help="Zentraler Skill, wiederholbar")
+    team.add_argument("--pflicht", action="store_true")
+    team.add_argument("--entfernen", action="store_true")
+    team.add_argument("--bestaetigt", action="store_true")
     cmd("skills", "Zentrale Bibliothek prüfen und anzeigen")
     m = cmd("modelle", "OpenCode-IDs und Codex-Modell zentral setzen")
     m.add_argument("--codex", help="Modell-ID für Prüfung und Codex-Übernahmen")
@@ -107,12 +117,36 @@ def parser():
     gh.add_argument("nummer", type=int)
     for creator in (n, gh):
         creator.add_argument("--ziel", required=True)
+        creator.add_argument("--klaeren", action="store_true", help="Vier Rückfragen vor der ersten Reservierung")
         creator.add_argument(
             "--ressource", action="append", default=[], help="Geteilte Ressource, z. B. simulator, db oder port:8080"
         )
         creator.add_argument("--datei", action="append", required=True, help="genauer Pfad im Projekt, wiederholbar")
+    cmd("klaeren", "Ziel, Grenzen, Sonderfälle und Abnahme nacheinander klären", "key")
+    env = cmd("umgebung", "Laufzeiten am aktuellen Git-Stand des Projekts prüfen", "projekt")
+    env.add_argument("--pruefen", action="store_true", help="Versionsabfrage im geschützten Suchpfad")
+    need = cmd("werkzeug", "Fehlende Laufzeit mit Versionsnummer und Grund anfordern", "key", "name", "version")
+    need.add_argument("--grund", required=True)
+    package = cmd("laufzeit", "Eine angeforderte Laufzeit im Projekt prüfen und gezielt bereitstellen", "key")
+    package.add_argument("--sha256", help="Vom vorherigen Aufruf angezeigter Paketfingerabdruck")
+    package.add_argument("--bestaetigt", action="store_true", help="Privates Paket prüfen und Werkzeugfrage beantworten")
     cmd("zeige", "Vollständiger Auftrag mit Verlauf", "key")
+    cmd("vergleich", "Private HTML-Ansicht von Basis und Arbeitscommit erstellen", "key")
+    limit = cmd("zeitlimit", "Gemeinsame Laufzeit aller Arbeitersitzungen eines Auftrags", "key")
+    limit.add_argument("--minuten", type=int, help="Gesamtzeit in Minuten. 0 hebt die Grenze auf")
+    limit.add_argument("--bestaetigt", action="store_true")
     cmd("start", "Arbeitsplatz reservieren, lokalen Klon vorbereiten", "key")
+    queue = cmd("warteschlange", "Reihenfolge und Sperren prüfen")
+    queue.add_argument("--bestaetigt", action="store_true", help="Freie Arbeitsplätze reservieren, keine Modellstarts")
+    add = cmd("einreihen", "Künftige Reservierung durch den bestätigten Leitstand zulassen", "key")
+    add.add_argument("--bestaetigt", action="store_true", required=True)
+    cmd("austragen", "Geplante Reservierung zurücknehmen", "key")
+    restart = cmd("wiederanlauf", "Unterbrochene Sitzungen und reservierte Aufträge prüfen")
+    restart.add_argument("key", nargs="?")
+    restart.add_argument("--bestaetigt", action="store_true", help="Beendete Sitzung sichern und freigeben")
+    follow = cmd("fortsetzen", "Im bestehenden Gespräch eine Nachricht senden. Modellkosten möglich", "key")
+    follow.add_argument("--text", required=True, help="Fachlicher Hinweis zum selben Auftrag")
+    follow.add_argument("--bestaetigt", action="store_true", required=True)
     cmd("festhalten", "Geprüfte Dateiauswahl lokal im Arbeitsklon committen", "key", "text")
     preview = cmd("brief", "Auftrag für die nächste Rolle vorab lesen", "key")
     cmd("archivieren", "Auftrag ohne Freigabe stilllegen, Inhalte behalten", "key").add_argument(
@@ -123,6 +157,7 @@ def parser():
     q.add_argument("--option", action="append", default=[])
     personal = cmd("persoenlich", "Eigene Rückfrage zum manuellen Weitergeben vorbereiten, ohne Modellstart", "key")
     personal.add_argument("--frage", help="Nur den beabsichtigten Fragetext angeben. Ohne Option offene Frage anzeigen.")
+    personal.add_argument("--cli", choices=("claude", "codex"), help="Selbst bediente CLI, ohne automatischen Start")
     personal.add_argument("--bestaetigt", action="store_true", help="Frage im Projekt speichern und Auftrag anhalten")
     cmd("antwort", "Genau eine offene Frage lokal beantworten", "key", "text")
     s = cmd("senden", "Rückfrage explizit als GitHub-Kommentar veröffentlichen", "key", "repo")
@@ -134,7 +169,7 @@ def parser():
     w.add_argument("--intervall", type=int, default=120)
     l = cmd("sitzung", "Neue Herdr-Sitzung öffnen. Codex nur eingeschränkt. Modellkosten möglich", "key")
     for action in (preview, l):
-        action.add_argument("--rolle", choices=[r for r in library.MODES if r not in library.LEADERS])
+        action.add_argument("--rolle", help="Arbeitsrolle oder im Auftrag festgelegte Fachrolle")
         action.add_argument("--skill", action="append", default=[])
         action.add_argument("--uebernehmen", choices=["codex", "openai", "lokal"],
                             help="Letzte Rolle mit anderer CLI oder anderem Modell fortsetzen")
@@ -148,6 +183,8 @@ def parser():
     u = cmd("urteil", "Externes oder menschliches Prüfurteil festhalten", "key", "sha")
     u.add_argument("--von", required=True)
     u.add_argument("--befund", required=True)
+    for level in ("muss", "soll", "hinweis"):
+        u.add_argument("--" + level, action="append", default=[], metavar="TEXT", help="Einzelbefund, wiederholbar")
     outcome = u.add_mutually_exclusive_group(required=True)
     outcome.add_argument("--ok", action="store_true")
     outcome.add_argument("--zurueck", action="store_true")
@@ -160,6 +197,8 @@ def parser():
 
 def show_role(task):
     print(budget.describe(task) or " · ".join((task["role"], task["kind"], task["resolved"] or "Modell fehlt")))
+    if task.get("fachrolle"):
+        print("Fachrolle", task["fachrolle"])
     print("Skills   ", ", ".join(task["skills"]))
 
 

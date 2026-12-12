@@ -1,17 +1,24 @@
 """Arbeitsbrief, dokumentierter Modellwechsel und Auslieferung an eine einzelne Lane."""
 
+import hashlib
 import json
 import secrets
+from pathlib import Path
 
 import budget
+import capacity
 import control
 import decisions
 import herdr_link
 import jobs as f
 import ledger
+import runtime_files
 import session_runner
 import skill_library as library
 import supervision
+import teams
+import toolchain
+import time_limit
 
 
 def brief(t, role=None, extra=(), plan=None):
@@ -27,6 +34,14 @@ def brief(t, role=None, extra=(), plan=None):
     )
     if t.get("tested"):
         details["kopf"] = t["tested"]["head"]
+    if t.get("klaerung"):
+        details["anforderungen"] = t["klaerung"]
+    if plan.get("fachrolle"):
+        details["fachrolle"] = plan["fachrolle"]
+    if tools := t.get("vorgaben", {}).get("umgebung"):
+        details["laufzeiten"] = tools
+    if t.get("werkzeuge"):
+        details["werkzeuge"] = t["werkzeuge"]
     if t.get("nacharbeit"):
         details["nacharbeit"] = t["nacharbeit"]
     if t.get("handoff"):
@@ -38,7 +53,7 @@ def brief(t, role=None, extra=(), plan=None):
         ("notizen", (t.get("notes") or [])[-1:]),
         ("entscheidungen", [
             dict(frage="Persönliche Entscheidung" if q.get("persoenlich") else f.question_text(q), antwort=q["answer"])
-            for q in t["history"]
+            for q in t["history"] if q.get("thema") not in t.get("klaerung", {})
         ]),
         ("notizen", (t.get("notes") or [])[:-1]),
     ]:
@@ -59,9 +74,12 @@ def brief(t, role=None, extra=(), plan=None):
 def plan_for(board, t, role=None, extra=(), replacement=None):
     if replacement:
         previous = supervision.require_previous(board, t)
+        previous = t["sessions"][-1].get("fachrolle") or previous
         f.require(not role or role == previous, "Eine Übernahme behält die Rolle.")
         role = previous
-    plan = library.select(t["scope"], t["status"], role, extra)
+    plan = teams.select(t, role, extra)
+    if plan["role"] == "entwickler":
+        teams.check(t, ("architekt",))
     if replacement:
         plan = library.takeover(plan, replacement)
     return budget.plan_for(board, t["profile"]["name"], plan)
@@ -72,6 +90,9 @@ def launch(board, t, role, extra, replacement=None, *, reason=None, approval=Non
     f.require(t["status"] in ("AKTIV", "GETESTET"), "Start oder erfolgreicher Test erforderlich.")
     plan = plan_for(board, t, role, extra, replacement)
     budget.confirm(plan, expected)
+    if t.get("zeitlimit"):
+        f.require(time_limit.status(t)["rest_sekunden"], "Zeitlimit erreicht. Vor neuer Modellarbeit zeitlimit prüfen.")
+    toolchain.check(t, board)
     if reason is not None:
         reason = f.line(supervision.shareable(reason), 240)
     ticket = budget.ticket(board, t["profile"]["name"], plan)
@@ -94,6 +115,7 @@ def launch(board, t, role, extra, replacement=None, *, reason=None, approval=Non
     name = t["id"].lower() + "-" + plan["role"] + "-" + secrets.token_hex(3)
     session = board.workspace(t) / ("session-" + name)
     session.mkdir(mode=0o700)
+    runtime_files.stage_for(board, t, session)
     cwd = clone
     if not developer:
         cwd = session / "arbeit" / t["profile"]["name"]
@@ -108,10 +130,16 @@ def launch(board, t, role, extra, replacement=None, *, reason=None, approval=Non
     if developer and not opencode:
         prompt += "\nDie ausgewählten Skills liegen im privaten HOME unter .agents/skills."
     prompt += (
+        "\nBei einem neuen Arbeitsschritt kannst du in der laufenden Antwort eine Zeile melden. "
+        "Format HF_SCHRITT " + channel + " 2/5 TEST HF_ENDE. Verwende die echten Schrittzahlen und "
+        "PLAN, LESEN, CODE, TEST, REVIEW oder DOKU. Keine zusätzliche Modellrunde dafür."
         "\nArbeitsende ohne laufende Hintergrundarbeit als einzelne, unformatierte Zeile melden. "
         "Format HF_OUT KANAL ART TEXT HF_ENDE. Ersetze KANAL durch "
         + channel
-        + " und ART durch FRAGE, HANDOFF oder FERTIG. TEXT enthält bis 1800 Zeichen mit Stand, Test, "
+        + " und ART durch FRAGE, HANDOFF, WERKZEUG oder FERTIG. "
+        "Bei WERKZEUG nenne im TEXT einen Namen aus python, java, node, dotnet, eine Versionsnummer und "
+        "einen kurzen Grund, etwa java 21 Build benötigt dieses JDK. Nichts installieren. "
+        "Sonst enthält TEXT bis 1800 Zeichen mit Stand, Test, "
         "offener Entscheidung oder nächstem Schritt. Keine Geheimnisse. Danach nicht weiterarbeiten."
     )
 
@@ -129,6 +157,8 @@ def launch(board, t, role, extra, replacement=None, *, reason=None, approval=Non
                                    grund=reason or previous.get("warnung") or default, freigabe=approval or "direkt")
         t["session"] = dict(
             task,
+            regelstand=f.head(board.main),
+            durchgang=len(t.get("pruefungen", [])),
             name=name,
             pane=None,
             submitted=False,
@@ -140,6 +170,7 @@ def launch(board, t, role, extra, replacement=None, *, reason=None, approval=Non
             started=f.now(),
             channel=channel,
         )
+        time_limit.start(t, ticket, t["session"])
         t["handoff"] = supervision.snapshot(board, t, "Sitzungsstart")
         board.save(t, "Start reserviert")
 
@@ -166,3 +197,43 @@ def launch(board, t, role, extra, replacement=None, *, reason=None, approval=Non
     )
     t["session"]["submitted"] = True
     return board.save(t, "Auftrag übermittelt")
+
+
+def resume(board, t, text, expected=None):
+    """Im ursprünglichen Terminal weiterarbeiten. Keine Übernahme eines fremden CLI-Verlaufs."""
+    s = t["session"]
+    f.require(s and s.get("submitted") and t["status"] in ("AKTIV", "GETESTET"),
+              "Keine bestätigte aktive Sitzung. Mit wiederanlauf prüfen.")
+    f.require(not s.get("angefordert") and not s.get("warnung"), "Übergabe bereits nötig. Erst den Stand sichern.")
+    folder = board.workspace(t) / ("session-" + s["name"])
+    f.require(Path(s["runner"]) == folder and folder.resolve() == folder, "Sitzungsort prüfen.")
+    f.require(s.get("regelstand") == f.head(board.main), "Regelstand geändert. Neue Sitzung freigeben.")
+    plan = teams.select(t, s.get("fachrolle") or s["role"], s["skills"])
+    ledger.check_rules(board.main, plan)
+    if s.get("replacement"):
+        plan = library.takeover(plan, s["replacement"])
+    plan = budget.plan_for(board, t["profile"]["name"], plan)
+    current = budget.current(s)
+    budget.confirm(current, expected)
+    budget.confirm(plan, budget.binding(current))
+    budget.check_session(s)
+    control.guarded(board, t)
+    toolchain.check(t, board)
+    f.require(f.head(board.checked(t)) == s["head"], "Commit geändert. Neue Sitzung freigeben.")
+    if s["role"] != "entwickler":
+        f.clean(board.checked(t))
+    f.require(herdr_link.ready(herdr_link.inspect(s)), "Sitzung ist noch nicht bereit.")
+    f.require(not herdr_link.report(s), "Abschluss liegt vor. Erst mit leitstand --einmal verarbeiten.")
+    status = supervision.stats(s, t["id"])
+    f.require(not supervision.trigger(status, s, capacity.settings(board.main)), "Übergabe vor Fortsetzung prüfen.")
+    value = f.line(supervision.shareable(text), 1200)
+    key = hashlib.sha256(value.encode()).hexdigest()
+    previous = s.get("fortsetzung", {})
+    f.require(not previous or previous.get("empfangen"), "Empfang unklar. Keine erneute Übermittlung.")
+    f.require(previous.get("kennung") != key, "Diese Nachricht wurde bereits übermittelt.")
+    s["fortsetzung"] = dict(kennung=key, zeit=f.now(), nummer=previous.get("nummer", 0) + 1)
+    board.save(t, "Fortsetzung angefordert")
+    herdr_link.follow(s, "Bleibe beim bisherigen Auftrag, Dateiumfang und Abschlussformat."
+                      + control.data_prompt(dict(auftrag=t["id"], hinweis=value)))
+    s["fortsetzung"]["empfangen"] = True
+    return board.save(t, "Fortsetzung im selben Terminal bestätigt")

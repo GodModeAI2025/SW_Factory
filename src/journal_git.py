@@ -12,6 +12,8 @@ BRANCH = "refs/heads/factory/stand"
 REMOTE = "refs/remotes/origin/factory/stand"
 MARK = ".hf-journal.json"
 AGENT = "AGENTS.md"
+TEAM = "Team.json"
+CONTROL = (MARK, AGENT, TEAM)
 ALLOWED = re.compile(rf"Auftraege/{ID}\.json|Handoffs/{ID}\.md")
 
 
@@ -99,7 +101,7 @@ def tree(repo, tip):
             path.startswith(b"factory/")
             and mode == "100644"
             and kind == "blob"
-            and (rel in (MARK, AGENT) or ALLOWED.fullmatch(rel)),
+            and (rel in CONTROL or ALLOWED.fullmatch(rel)),
             "Unbekannte oder verlinkte Datei im Journalzweig.",
         )
         result[rel] = oid
@@ -169,7 +171,7 @@ def _tree(repo, items):
 def build(repo, profile, old, entries, changes, message, *, snapshot_out=None):
     updated = dict(entries)
     for name, raw in changes.items():
-        require(name in (MARK, AGENT) or ALLOWED.fullmatch(name), "Kein zulässiger Journalpfad.")
+        require(name in CONTROL or ALLOWED.fullmatch(name), "Kein zulässiger Journalpfad.")
         updated[name] = git(repo, "hash-object", "-w", "--stdin", "--no-filters", data=raw)
     if snapshot_out is not None:
         snapshot_out.update(updated)

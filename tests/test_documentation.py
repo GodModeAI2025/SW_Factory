@@ -2,6 +2,7 @@
 
 import json
 import re
+import shlex
 import sys
 import unittest
 import zipfile
@@ -17,6 +18,7 @@ from _paths import ROOT
 
 import setup_factory
 import skill_library
+import interface
 
 sys.path.insert(0, str(ROOT / "tools"))
 import archify
@@ -71,6 +73,24 @@ def generated(key):
 
 
 class Published(unittest.TestCase):
+    def test_project_walkthrough_shows_only_recognized_cli_examples(self):
+        page = LandingPage(DOCS / "index.html")
+        for item in ("auftrag", "rundgang", "ablauf-titel"):
+            self.assertIn(item, page.ids)
+        self.assertIn("ablauf.js", page.assets)
+        self.assertIn("ablauf.css", page.assets)
+        self.assertIn(archify.REPOSITORY + "/blob/main/docs/ARBEITSABLAUF.md", page.links)
+        commands = re.findall(r'command: "([^"]+)"', (DOCS / "ablauf.js").read_text())
+        self.assertEqual(len(commands), 7)
+        cli = interface.parser()
+        for command in commands:
+            parts = shlex.split(command)
+            self.assertEqual(parts[0], "./hf")
+            cli.parse_args(parts[1:])
+        guide = (DOCS / "ARBEITSABLAUF.md").read_text().replace(chr(92) + "\n", " ")
+        for field in re.findall(r"^\./hf (.*)$", guide, re.M):
+            cli.parse_args(shlex.split(field))
+
     def test_feature_film_plays_on_request_and_downloads_the_same_mp4(self):
         page = LandingPage(DOCS / "index.html")
         self.assertIn("film.js", page.assets)
