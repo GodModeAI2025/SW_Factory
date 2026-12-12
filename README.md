@@ -29,6 +29,10 @@ Die Demo simuliert die Modellarbeit. Git, Tests und die Prüfung des Patches lau
 3. **Arbeiten.** Jede Arbeits-CLI erhält eine isolierte Kopie, ein privates HOME und die ausgewählten Skills. Rückfragen und Übergaben bleiben im jeweiligen Projekt unter `factory/` auf dem lokalen Zweig `factory/stand`.
 4. **Abnehmen.** Test, unabhängiges Urteil und deine Abnahme müssen denselben Commit betreffen. Anschließend kannst du einen Patch erzeugen. Das Einspielen und Veröffentlichen bleiben eigene Schritte.
 
+[**Einen Auftrag in sieben Schritten begleiten**](https://godmodeai2025.github.io/SW_Factory/#auftrag) · [Alle Befehle zum Beispiel](docs/ARBEITSABLAUF.md)
+
+Der Leitstand klärt neue Aufträge der Leitung mit vier einzelnen Fragen. Er zeigt fehlende Pflichtrollen, wartet auf freie Arbeitsplätze und meldet den beobachteten Arbeitsschritt. Du kannst eine Laufzeit freigeben, ein Zeitlimit setzen und Änderungen vor der Abnahme nebeneinander prüfen. Offene Muss- oder Soll-Befunde gehen zur Nacharbeit. Nach zwei Rückgaben entscheidest du, wie es weitergeht.
+
 ## Für eigene Projekte einrichten
 
 ```sh
@@ -46,7 +50,7 @@ Geschützte Modellstarts brauchen **macOS**, einen funktionierenden Prozessschut
 
 Du kannst pro Projekt einen eigenen API-Zugang wählen und die Zahl der Anfragen pro Monat und Rolle begrenzen. Die Meta hat ein eigenes Budget. Im lokalen Modellmodus laufen alle Rollen über deinen Modellserver. Die Cloud-Meta erhält dann keine Meldungen aus diesem Projekt.
 
-Für eine persönliche Rückfrage kannst du eine geprüfte Textvorlage selbst in Claude Code verwenden. Die Factory übernimmt keine persönlichen Logins. Manche Abos bieten separates Guthaben für dein verknüpftes API-Konto. Danach können weitere Kosten anfallen.
+Für eine persönliche Rückfrage kannst du eine geprüfte Textvorlage selbst in Claude Code oder Codex verwenden. Die Factory übernimmt keine persönlichen Logins. Manche Abos bieten separates Guthaben für dein verknüpftes API-Konto. Danach können weitere Kosten anfallen.
 
 **[Budget im Browser ausprobieren](https://godmodeai2025.github.io/SW_Factory/#zugang)** · [Zwei Projekte mit eigenen Zugängen einrichten](docs/ZUGAENGE.md) · [Abo und API unterscheiden](docs/ZUGAENGE.md#was-ein-abo-abdecken-kann)
 

@@ -15,6 +15,17 @@ Die Modellvermittlung zählt pro Sitzung Anfragen sowie vom Anbieter gemeldete E
 
 Ein HTTP-Status 429 oder gemeldete Restwerte können auf ein knappes **API-Ratenlimit** hinweisen. Das kann ein kurzes Zeitfenster betreffen. Wie viel Geld, Kontext oder Abo-Laufzeit noch verfügbar ist, lässt sich daraus nicht ableiten. Die optionale Abfrage über [Codex App Server](https://developers.openai.com/codex/app-server/) betrifft den Host. Dieser Login wird keiner geschützten API-Sitzung zugerechnet. Ein für das Konto gemeldeter Reset ist ein Unix-Zeitstempel. Andere Abonnements und ein künftiges Vertragsende können wir daraus nicht erkennen.
 
+### Fortsetzen, übergeben oder neu starten?
+
+| Situation | Nächster Schritt |
+|---|---|
+| Der Leitstand wurde geschlossen, die ursprüngliche CLI ist noch bereit | `./hf fortsetzen "$ID" --text "Prüfe den Sonderfall." --bestaetigt` sendet nach erneuter Prüfung einen Hinweis in genau dieses Gespräch. |
+| Eine Sitzung hat eine Frage, einen Werkzeugbedarf oder einen Abschluss gemeldet | `./hf leitstand --einmal` verarbeitet die eindeutige Rückmeldung. Beantworte die Frage, bevor du eine neue Sitzung freigibst. |
+| Der Prozess ist unterbrochen | `./hf wiederanlauf "$ID"` zeigt die lokale Einschätzung. Erst bei eindeutigem Ende oder abgebrochenem Start mit `--bestaetigt` die Übergabe sichern. |
+| Das Modell soll wechseln | Den Stand sichern, die Sitzung schließen und das Zielmodell mit einem neuen privaten Profil freigeben. |
+
+Es gibt keine automatische Suche nach dem letzten Gespräch eines Benutzerkontos. Gesprächsdateien und Anmeldungen wechseln nicht zwischen Profilen. [Beispiel mit Arbeitsschritt und Zeitgrenze](ARBEITSABLAUF.md)
+
 ## Wann wird gesichert?
 
 1. Schon bei der Reservierung einer Arbeitersitzung entstehen der technische Stand und `Produkt/factory/Handoffs/HF-XXXXXXXX.md`. Im selben lokalen Zweig `factory/stand` liegt der Auftragsverlauf unter `Auftraege/`.
@@ -83,6 +94,8 @@ Der nächste Brief enthält die Aufgabe, Regeln, Dateien, Grenzen und den letzte
 ./hf import ./Uebergabe Produkt
 ./hf liste
 ```
+
+Frühere Urteile bleiben als Verlauf lesbar. Die Klärung und die Werkzeugentscheidungen werden aus den Fragen rekonstruiert. Offene Nacharbeit, gesetztes Zeitlimit und bereits verbrauchte Sitzungszeit reisen mit. Das Ziel bestimmt die Rollenbesetzung neu. Sitzungsprofile, Paketfreigaben, private HTML-Ansichten, Reservierungen und Warteschlangeneinträge werden nicht übertragen. Stelle fehlende Laufzeiten am Ziel erneut bereit.
 
 Die Übernahme prüft Hashwerte, Git-Objekte und Abstammung. Eine offene Frage bleibt offen. Sonst beginnt der Auftrag wieder in `BEREIT`. Frühere Autoren bleiben erhalten. Für neue Commits gilt die Identität des Zielprojekts. Nacharbeit und fachliche Notizen bleiben erhalten. Freigaben, laufende Sitzungen, Rohtext des ursprünglichen Issues und GitHub-Sendeverbindungen werden nicht übertragen. Eine übertragene Issue-URL kann beim nächsten Leitstandslauf wieder beobachtet werden. Offene Fragen beantwortest du lokal oder verbindest sie ausdrücklich erneut mit GitHub.
 

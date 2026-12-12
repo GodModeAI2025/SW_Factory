@@ -8,7 +8,7 @@ Du steuerst die Factory vor Ort. Wo das Modell rechnet und wer bezahlt, hängt v
 |---|---|---|
 | Ein Projekt mit mehreren Rollen bearbeiten | Rollenmatrix mit Cloud-APIs | Ein passender API-Schlüssel und freigegebene Modell-IDs |
 | Ein Projekt vollständig mit einem lokalen Modell bearbeiten | Modus `lokal` | OpenCode und ein lokal rechnender, kompatibler Modellserver |
-| Eine Frage im eigenen Claude Code beurteilen | Persönliche Rückfrage | Du prüfst die Vorlage, teilst sie selbst und gibst deine Entscheidung zurück |
+| Eine Frage selbst in Claude Code oder Codex beurteilen | Persönliche Rückfrage | Du prüfst die Vorlage, teilst sie selbst und gibst deine Entscheidung zurück |
 
 **Die Factory meldet niemanden bei einem persönlichen Konto an.** Sie liest keine Claude-Code-Anmeldung aus und richtet kein gemeinsames Abo ein. Weder die aktuelle Berechtigung noch ein Restguthaben lässt sich aus einem API-Schlüssel, einem Ratenlimit oder einer Tokenzahl ablesen.
 
@@ -106,7 +106,7 @@ Für eine eigene Rückfrage beende zuerst die laufende Arbeitersitzung. Formulie
 ./hf persoenlich "$ID"
 ```
 
-Der erste Aufruf zeigt die Vorschau. Der zweite speichert die Frage im Projektjournal, setzt den Auftrag auf `WARTET` und hebt einen bestehenden Teststand auf. Der dritte zeigt die offene Vorlage erneut. Sie enthält nur eine kurze Arbeitsanweisung und deine Frage. Du kopierst den Text nach eigener Prüfung in dein selbst bedientes Claude Code. Es gibt keinen automatischen Start, keine Tokenübergabe und keine Prüfung deines Abos.
+Der erste Aufruf zeigt die Vorschau. Der zweite speichert die Frage im Projektjournal, setzt den Auftrag auf `WARTET` und hebt einen bestehenden Teststand auf. Der dritte zeigt die offene Vorlage erneut. Sie enthält nur eine kurze Arbeitsanweisung und deine Frage. Du kopierst den Text nach eigener Prüfung in die von dir bediente CLI. Ohne Auswahl ist die Vorlage für Claude Code vorgesehen. Mit `--cli codex` wählst du bei der Vorschau und Bestätigung Codex. Für dieselbe offene Frage bleibt die Wahl erhalten. Es gibt keinen automatischen Start, keine Tokenübergabe und keine Prüfung deines Abos.
 
 Gib mit `./hf antwort "$FRAGE_ID" "Leere Listen ausdrücklich testen."` deine eigene Entscheidung zurück. Verwende die angezeigte Fragekennung. Die Antwort macht den Auftrag wieder bereit. Starte ihn anschließend separat. Frage und Antwort stehen im lokalen Journal. Die Projektleitung kann es lesen. In spätere Arbeitsaufträge übernimmt die Factory nur deine Entscheidung. Sie sperrt die Veröffentlichung dieser Frage über `senden`. Im Modus `lokal` ist die persönliche Rückfrage gesperrt.
 

@@ -4,7 +4,7 @@
 
 **Mehrere Git-Projekte über eine einzige Anlaufstelle in Herdr steuern.** Du gibst der Meta ein Ziel. Die zuständige Projektleitung plant den Auftrag. Der Leitstand zeigt dir die vorgeschlagenen Schritte, prüft freie Kapazität und ordnet die Rückfragen zu. Die Rollen für Entwicklung, Test und Review arbeiten in eigenen Kopien. Am Ende erhältst du einen geprüften lokalen Patch.
 
-[Ausprobieren](#schnellstart) · [Ordner und CLI](#wo-startet-die-cli) · [Rollen](#rollen-modelle-und-skills) · [Arbeitsablauf](#ein-auftrag-vom-ziel-zum-patch) · [GitHub](GITHUB.md) · [Modellwechsel](TRANSFER.md) · [Prüfprotokoll](PRUEFUNG.md) · [Quellen](QUELLEN.md)
+[Ausprobieren](#schnellstart) · [Ordner und CLI](#wo-startet-die-cli) · [Rollen](#rollen-modelle-und-skills) · [Arbeitsablauf mit Fachrollen](ARBEITSABLAUF.md) · [GitHub](GITHUB.md) · [Modellwechsel](TRANSFER.md) · [Prüfprotokoll](PRUEFUNG.md) · [Quellen](QUELLEN.md)
 
 > **Interaktives Beispiel** · Öffne nach dem Klonen [docs/index.html](index.html) lokal im Browser. Auf dem Mac geht das mit `open docs/index.html`. Ändere beide Projektnamen und wechsle zwischen den sechs Rollen. Du siehst jeweils den Startordner, das private HOME, die ausgewählten Skills und die Zugriffsgrenze. Das Beispiel läuft offline und liest keine Projekte aus.
 
@@ -111,6 +111,8 @@ Jede weitere Sitzung hat ein eigenes `session-…/home/`. Bei der Meta liegt es 
 
 ## Rollen, Modelle und Skills
 
+Die sechs Grundrollen sind vorgegeben. [Eigene Fachrollen und Pflichtprüfungen](ARBEITSABLAUF.md#wer-muss-mitarbeiten) kannst du vor der Auftragserstellung mit `./hf team --meta` für alle Projekte oder mit `./hf team --projekt Rechnung` für ein einzelnes Projekt festlegen.
+
 Die zentrale [Rollenmatrix](../00-Skills/rollen.json) und die [Meta-Anweisung](../AGENTS.md) sind Teil des Factory-Gits.
 
 | Rolle | Standardprogramm | Modell | Rollenskill |
@@ -139,7 +141,7 @@ Die [Rollenmatrix](../00-Skills/rollen.json) gibt für die Entwicklung die Denks
 
 Stelle `HF_ANTHROPIC_API_KEY` und für Codex `HF_OPENAI_API_KEY` über deine geschützte Umgebung bereit. Der Leitstand und der vertrauenswürdige Starter in neuen Herdr-Panes müssen die benötigten Variablen sehen. Richte sie deshalb vor dem Herdr-Start ein. Trage Geheimnisse niemals in Git, Aufträge, Prompts oder Befehlsargumente ein. `doctor` prüft die Konfiguration ohne Modellaufruf. Ob ein Anbieter das Modell freigibt, zeigt erst eine echte Anfrage.
 
-Die CLI erhält nur den Zugang zur lokalen Vermittlung ihrer eigenen Sitzung. Diese lässt genau den eingerichteten Modellweg zu. Direkter Netzwerkzugriff, GitHub und die Bedienung von Herdr bleiben den Modellprozessen versperrt. Die gewählte Modellanfrage kann Quelltext an den Anbieter übertragen und Kosten auslösen. Claude-Modelle laufen hier über OpenCode. Die eigenständige Claude-Code-CLI bedienst du für persönliche Fragen selbst.
+Die CLI erhält nur den Zugang zur lokalen Vermittlung ihrer eigenen Sitzung. Diese lässt genau den eingerichteten Modellweg zu. Direkter Netzwerkzugriff, GitHub und die Bedienung von Herdr bleiben den Modellprozessen versperrt. Die gewählte Modellanfrage kann Quelltext an den Anbieter übertragen und Kosten auslösen. Claude-Modelle laufen hier über OpenCode. Für persönliche Fragen bedienst du Claude Code oder Codex selbst.
 
 ### Zugänge und Grenzen prüfen
 
@@ -171,6 +173,10 @@ Die Meta schlägt einen Schritt vor. Bei vielen Aufträgen sieht die Meta zuerst
 | Aktiven Auftrag an die Projektleitung geben | `./hf delegieren "$ID" --bestaetigt` |
 | Stand an die laufende Meta melden | `./hf melden "$ID" --bestaetigt` |
 | Einmal Sitzungen und verknüpfte Issues prüfen | `./hf leitstand --einmal` |
+| Reservierungen ohne Modellstart prüfen | `./hf warteschlange` |
+| Laufzeiten des Projekts erkennen | `./hf umgebung Rechnung` |
+| Arbeit nach einer Unterbrechung einordnen | `./hf wiederanlauf` |
+| Dauer des Auftrags prüfen | `./hf zeitlimit "$ID"` |
 | Messwerte mit vergangenen Arbeitersitzungen | `./hf statistik --projekt Rechnung --verlauf` |
 
 `Strg+C` beendet die Aufsicht im Vordergrund. Die Reservierungen bleiben erhalten. Bei einem erneuten `./hf` wird die vorhandene Meta berücksichtigt. Ein Login-Dialog, ein unbekannter Prozesszustand oder eine mehrdeutige Meldung kann eine Kontrolle der unteren Pane erfordern. Nur der eindeutig erkannte Codex-Einstieg `Open restricted` im vorgesehenen Ordner wird beim bestätigten Start automatisch gewählt. Es gibt keine automatische Vertrauensfreigabe.
@@ -191,10 +197,12 @@ Die Aufsicht erhält Sitzungsdaten und verfügbare Tokenzahlen ohne Nachfrage be
 
 ## Ein Auftrag vom Ziel zum Patch
 
+Dieses kurze Beispiel setzt ein bereits geklärtes Ziel und die Grundrollen voraus. Bei einem Vorschlag `NEU` aus der Leitung klärt die Factory nacheinander Ziel, Grenzen, Sonderfall und Abnahme. Für dieselben Fragen im direkten Aufruf ergänze `--klaeren`. Der [ausführliche Rundgang](ARBEITSABLAUF.md) zeigt auch die Warteschlange, Fachrollen, Laufzeiten, Zeitgrenze, Fortsetzung und Nacharbeit.
+
 Im Hauptordner kannst du alle technischen Schritte auch selbst steuern. Dieses Beispiel setzt das registrierte Projekt Rechnung voraus. Die Ausgabe des ersten Befehls liefert die echte Kennung. Ersetze die Beispielkennung und später den vollständigen getesteten Commit.
 
 ```sh
-./hf neu Rechnung "Leere Beträge" --ziel "Leere Beträge als 0 ausgeben" --datei export.py --datei test_export.py
+./hf neu Rechnung "Leere Beträge" --ziel "Fehlende Beträge leer lassen und 0,00 erhalten" --datei export.py --datei test_export.py
 ID=HF-0123ABCD
 ./hf check "$ID"
 ./hf start "$ID"
@@ -206,6 +214,7 @@ ID=HF-0123ABCD
 
 ```sh
 ./hf festhalten "$ID" "Leere Beträge im Export behandeln"
+./hf vergleich "$ID"
 ./hf test "$ID" -- python3 -B -m unittest -v test_export
 ./hf sitzung "$ID" --rolle reviewer --bestaetigt
 ```
@@ -231,7 +240,7 @@ git -C Rechnung apply --check ../Ergebnis.patch
 | Wo sehe ich das Journal? | `./hf journal Rechnung` prüft es. `git -C Rechnung log --oneline factory/stand` zeigt seine Historie. Kein Checkout des Journalzweigs im Codeordner. |
 | Was kann ich wiederherstellen? | `./hf journal Rechnung --wiederherstellen` ergänzt fehlende Ansichtsdateien. Abweichende Inhalte werden nicht überschrieben. Nach bewusster Bearbeitung von `Rechnung/factory/AGENTS.md` verwende `./hf sichern --projekt Rechnung`. |
 | Was bleibt privat? | Profile, Rohtexte, Sitzungsdaten und Zugänge gehören nicht ins gemeinsame Git. Ein Journal kann vertrauliche Entscheidungen enthalten. Veröffentliche es nur bewusst. Ein manuelles `git push --all` kann den Zweig mitnehmen. |
-| Was tun bei einem Abbruch? | Erst Pane und Arbeitsstand prüfen. Nur nach tatsächlichem Sitzungsende `./hf abmelden "$ID" --beendet --notiz "Stand und nächster Schritt"` verwenden. Eine beendete Leitung meldest du mit `./hf orchestrator Rechnung --beendet` oder `./hf meta --beendet` ab. |
+| Was tun bei einem Abbruch? | Mit `./hf wiederanlauf` zuerst die Zuordnung und den Stand prüfen. [Unterbrechung beurteilen](ARBEITSABLAUF.md#wie-geht-es-nach-einer-unterbrechung-weiter). Nur nach tatsächlichem Sitzungsende `./hf abmelden "$ID" --beendet --notiz "Stand und nächster Schritt"` verwenden. Eine beendete Leitung meldest du mit `./hf orchestrator Rechnung --beendet` oder `./hf meta --beendet` ab. |
 
 Ein Journal ersetzt kein Backup der Arbeitsklone. Übertrage laufende Arbeit bewusst per [Export und Import](TRANSFER.md). Verwende nur vertrauenswürdige Projekte, Werkzeuge und Skills. Das macOS-Werkzeug für den Prozessschutz ist als veraltet gekennzeichnet. Bei fehlender Unterstützung gibt es keinen ungeschützten Ersatzstart. Die Einrichtung ist keine virtuelle Maschine.
 

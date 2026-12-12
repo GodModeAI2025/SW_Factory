@@ -8,7 +8,7 @@
     "locale": "de",
     "repository": {
       "url": "https://github.com/GodModeAI2025/SW_Factory",
-      "revision": "1ac13321dd1bc240229142f98fd3f9b28e4beee3"
+      "revision": "52c7f4d3d8396eacd16a8b60eec400a06b56b8a8"
     },
     "legend": {
       "mode": "hidden"
@@ -28,11 +28,11 @@
       "type": "frontend",
       "label": "Dein Terminal",
       "sublabel": "./hf im Hauptordner",
-      "explanation": "Du siehst vor dem Start der Meta, welches Modell und welcher Zugang vorgesehen sind. Bei einem Vorschlag bestätigst du mit »ja CODE« genau den geprüften Schritt. Wenn sich der Modellzugang ändert, brauchst du eine neue Freigabe.",
+      "explanation": "In Herdr startest du mit ./hf die Meta. Vor der Bestätigung siehst du Modell und Zugang. Mit »ja CODE« erlaubst du genau einen Vorschlag. Bei einem neuen Auftrag der Leitung klärst du Ziel, Grenzen, Sonderfall und Abnahme nacheinander.",
       "sources": [
         { "path": "hf", "line": 17, "end_line": 23, "label": "Startvorschau im Hauptordner" },
-        { "path": "src/proposals.py", "line": 152, "end_line": 172, "label": "Eine Freigabe prüfen" },
-        { "path": "src/budget.py", "line": 227, "end_line": 233, "label": "Modell und Denkstufe an die Freigabe binden" }
+        { "path": "src/proposals.py", "line": 161, "end_line": 181, "label": "Eine Freigabe prüfen" },
+        { "path": "src/budget.py", "line": 230, "end_line": 236, "label": "Modell und Denkstufe an die Freigabe binden" }
       ],
       "row": 0,
       "col": 1
@@ -42,11 +42,11 @@
       "type": "backend",
       "label": "Orchestratoren",
       "sublabel": "Meta und Projektleitung",
-      "explanation": "Die Meta sieht die für sie freigegebenen Projekte. Rein lokale Projekte meldet der Leitstand nur an eine lokale Meta. Die Projektleitung startet auf Wunsch im Ordner factory/ ihres Projekts. Beide Leitungen schlagen Schritte vor.",
+      "explanation": "Die Meta behält die freigegebenen Projekte im Blick. Die Projektleitung koordiniert erforderliche Fachrollen und vermittelt Rückfragen. Rein lokale Projekte meldet der Leitstand ausschließlich einer lokalen Meta.",
       "sources": [
-        { "path": "src/control.py", "line": 145, "end_line": 166, "label": "Meta oder Projektleitung wählen" },
-        { "path": "src/control.py", "line": 167, "end_line": 193, "label": "Übersicht und Projektauftrag trennen" },
-        { "path": "src/proposals.py", "line": 114, "end_line": 145, "label": "Vorschläge im Leitstand sammeln" }
+        { "path": "src/control.py", "line": 156, "end_line": 175, "label": "Meta oder Projektleitung wählen" },
+        { "path": "src/control.py", "line": 176, "end_line": 207, "label": "Übersicht und Projektauftrag trennen" },
+        { "path": "src/proposals.py", "line": 123, "end_line": 154, "label": "Vorschläge im Leitstand sammeln" }
       ],
       "row": 0,
       "col": 0
@@ -56,11 +56,11 @@
       "type": "backend",
       "label": "Leitstand",
       "sublabel": "Steuert Herdr",
-      "explanation": "Der Leitstand zeigt dir Vorschläge und beobachtet die Sitzungen. Bei knappem Budget oder nach Ablauf des Zeitfensters sichert er den Stand. Solange noch eine Anfrage möglich ist, kann er den Arbeiter zusätzlich um eine fachliche Übergabe bitten.",
+      "explanation": "Der Leitstand prüft Vorschläge, verfolgt Arbeitsschritte und sammelt Rückmeldungen. Wird eine Grenze knapp, sichert er den Stand. Ein optionales Zeitlimit gilt für alle Arbeitersitzungen des Auftrags zusammen.",
       "sources": [
-        { "path": "src/watch.py", "line": 201, "end_line": 235, "label": "Leitstand und Takt" },
-        { "path": "src/watch.py", "line": 21, "end_line": 48, "label": "Sitzung beobachten und Übergabe anfordern" },
-        { "path": "src/supervision.py", "line": 217, "end_line": 238, "label": "Zeit und bekannte Limits prüfen" }
+        { "path": "src/watch.py", "line": 213, "end_line": 247, "label": "Leitstand und Takt" },
+        { "path": "src/watch.py", "line": 23, "end_line": 54, "label": "Sitzung beobachten und Übergabe anfordern" },
+        { "path": "src/supervision.py", "line": 238, "end_line": 261, "label": "Zeit und bekannte Limits prüfen" }
       ],
       "row": 1,
       "col": 1
@@ -84,11 +84,11 @@
       "type": "security",
       "label": "Startprüfung",
       "sublabel": "Dateien, Last, Skills",
-      "explanation": "Die Factory vergleicht Dateien und gemeinsame Ressourcen mit laufenden Aufträgen. Sie prüft CPU-Last, RAM, freien Speicher und I/O. Die Rolle legt CLI, Modell, Denkstufe und Skills fest. Anschließend gelten die Zugangsregeln des Projekts.",
+      "explanation": "Der Leitstand prüft Dateien, gemeinsam genutzte Ressourcen, freie Plätze, CPU, RAM und I/O. Ein bestätigter Warteschlangeneintrag bleibt bei einem Konflikt stehen. Der Modellstart braucht eine eigene Freigabe.",
       "sources": [
-        { "path": "src/board.py", "line": 120, "end_line": 152, "label": "Konflikte vor dem Start erkennen" },
+        { "path": "src/board.py", "line": 134, "end_line": 168, "label": "Konflikte vor dem Start erkennen" },
         { "path": "src/capacity.py", "line": 114, "end_line": 132, "label": "Messwerte mit den Grenzen vergleichen" },
-        { "path": "src/skill_library.py", "line": 119, "end_line": 152, "label": "Rolle, Modell und Skills bestimmen" }
+        { "path": "src/skill_library.py", "line": 119, "end_line": 174, "label": "Rolle, Modell und Skills bestimmen" }
       ],
       "row": 2,
       "col": 0
@@ -98,11 +98,11 @@
       "type": "backend",
       "label": "Arbeitskopie",
       "sublabel": "Pro Auftrag getrennt",
-      "explanation": "Die Entwicklung arbeitet in einer eigenen Kopie mit dem Projektnamen. Architektur, Test und Review lesen separate Kopien. Jede Sitzung bekommt ein privates HOME und die ausgewählten Skills. Rückfragen gehen über Herdr an den Leitstand.",
+      "explanation": "Für jeden Auftrag entsteht eine eigene Kopie unter dem Projektnamen. Test und Review arbeiten in Lesekopien. Jede Sitzung bekommt ein privates HOME, ausgewählte Skills und bei Bedarf eine geprüfte Laufzeit. Ein offenes Gespräch lässt sich im selben Terminal fortsetzen.",
       "sources": [
-        { "path": "src/workers.py", "line": 70, "end_line": 105, "label": "Arbeitsordner und Skills vorbereiten" },
-        { "path": "src/workers.py", "line": 118, "end_line": 168, "label": "Prüfen, sichern und Herdr beauftragen" },
-        { "path": "src/session_runner.py", "line": 228, "end_line": 259, "label": "Sitzung, HOME und Modellweg binden" }
+        { "path": "src/workers.py", "line": 88, "end_line": 130, "label": "Arbeitsordner und Skills vorbereiten" },
+        { "path": "src/workers.py", "line": 146, "end_line": 199, "label": "Prüfen, sichern und Herdr beauftragen" },
+        { "path": "src/session_runner.py", "line": 233, "end_line": 282, "label": "Sitzung, HOME und Modellweg binden" }
       ],
       "row": 2,
       "col": 1
@@ -112,11 +112,11 @@
       "type": "cloud",
       "label": "Modellzugang",
       "sublabel": "API oder lokales Modell",
-      "explanation": "Die Vermittlung erlaubt nur die ausgewählte Modellverbindung. OpenCode erreicht Anthropic, OpenAI oder einen lokalen Server. Codex nutzt die OpenAI-API. Jeder API-Versuch zählt gegen das Projekt- und das Rollenlimit. Persönliche Logins bleiben außen vor.",
+      "explanation": "Die Vermittlung lässt nur die gewählte Modellverbindung zu. Die Factory prüft dabei Rolle, Denkstufe und Budget. Cloud-APIs und lokale Modelle sind getrennt. Persönliche Fragen gibst du selbst an Claude Code oder Codex weiter.",
       "sources": [
         { "path": "src/model_bridge.py", "line": 19, "end_line": 53, "label": "Zugelassene Modellwege" },
-        { "path": "src/model_bridge.py", "line": 158, "end_line": 181, "label": "Denkstufe und Ausgabe begrenzen" },
-        { "path": "src/budget.py", "line": 180, "end_line": 198, "label": "API-Versuch vor dem Versand reservieren" }
+        { "path": "src/model_bridge.py", "line": 142, "end_line": 181, "label": "Denkstufe und Ausgabe begrenzen" },
+        { "path": "src/budget.py", "line": 181, "end_line": 200, "label": "API-Versuch vor dem Versand reservieren" }
       ],
       "row": 2,
       "col": 2
@@ -126,11 +126,11 @@
       "type": "database",
       "label": "Projektjournal",
       "sublabel": "factory/stand",
-      "explanation": "Der Leitstand hält Aufträge und Übergaben im jeweiligen Projekt unter factory/ fest. Bei einem Modellwechsel stehen dort auch Grund und Freigabe. Git führt das Journal auf dem eigenen lokalen Zweig factory/stand. Der Codezweig bleibt unverändert.",
+      "explanation": "Auftrag, Fachrollen und Übergaben liegen im jeweiligen Projekt unter factory/ auf einem eigenen lokalen Git-Zweig. Der Leitstand hält den geprüften Stand und Modellwechsel fest. Nach einer Unterbrechung prüft er, ob die bisherige Sitzung beendet ist.",
       "sources": [
-        { "path": "src/project_journal.py", "line": 218, "end_line": 255, "label": "Journal und lokalen Zweig aktualisieren" },
-        { "path": "src/journal_git.py", "line": 11, "end_line": 15, "label": "Zweig und erlaubte Dateien" },
-        { "path": "src/workers.py", "line": 122, "end_line": 144, "label": "Modellwechsel und Freigabe festhalten" }
+        { "path": "src/project_journal.py", "line": 224, "end_line": 267, "label": "Journal und lokalen Zweig aktualisieren" },
+        { "path": "src/journal_git.py", "line": 11, "end_line": 17, "label": "Zweig und erlaubte Dateien" },
+        { "path": "src/workers.py", "line": 151, "end_line": 173, "label": "Modellwechsel und Freigabe festhalten" }
       ],
       "row": 1,
       "col": 0
@@ -140,10 +140,11 @@
       "type": "frontend",
       "label": "Abnahme",
       "sublabel": "Ein geprüfter Commit",
-      "explanation": "Die Factory bindet Testergebnis und positives Review an denselben Commit. Du nimmst genau diesen Stand ab. Danach kann der Leitstand einen Patch schreiben. Ob du ihn übernimmst oder veröffentlichst, entscheidest du separat.",
+      "explanation": "Du kannst Änderungen zeilenweise vergleichen. Muss und Soll führen zu Nacharbeit. Nach zwei Rückgaben entscheidest du, wie es weitergeht. Erst wenn Pflichtrollen, Test, unabhängiges Urteil und Abnahme zum Stand passen, ist der Patch verfügbar.",
       "sources": [
-        { "path": "src/board.py", "line": 170, "end_line": 193, "label": "Test an den Commit binden" },
-        { "path": "src/board.py", "line": 195, "end_line": 218, "label": "Review und lokale Abnahme bis zum Patch" }
+        { "path": "src/board.py", "line": 178, "end_line": 205, "label": "Test an den Commit binden" },
+        { "path": "src/board.py", "line": 207, "end_line": 230, "label": "Review und lokale Abnahme bis zum Patch" },
+        { "path": "src/workflow.py", "line": 76, "end_line": 101, "label": "Nacharbeit und Eskalation steuern" }
       ],
       "row": 1,
       "col": 2

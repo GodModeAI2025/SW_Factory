@@ -14,11 +14,9 @@
   <meta property="og:image" content="https://godmodeai2025.github.io/SW_Factory/assets/herdr-factory.jpg">
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="struktur.css">
-  <script defer src="daten.js"></script>
-  <script defer src="architektur.js"></script>
-  <script defer src="beispiel.js"></script>
-  <script defer src="film.js"></script>
+  <link rel="stylesheet" href="struktur.css"><link rel="stylesheet" href="ablauf.css">
+  <script defer src="daten.js"></script><script defer src="architektur.js"></script><script defer src="beispiel.js"></script>
+  <script defer src="film.js"></script><script defer src="ablauf.js"></script>
 </head>
 <body id="oben">
 <a class="skip" href="#inhalt">Zum Inhalt</a>
@@ -28,7 +26,7 @@
     <a href="#architektur">Architektur</a>
     <a href="#ordner">Arbeitsordner</a>
     <a href="#zugang">Kosten</a>
-    <a href="#start">Schnellstart</a>
+    <a href="#auftrag">Auftrag</a><a href="#start">Schnellstart</a>
     <a href="https://github.com/GodModeAI2025/SW_Factory/blob/main/docs/README.md">Handbuch <span aria-hidden="true">↗</span></a>
   </div>
   <a class="repo" href="https://github.com/GodModeAI2025/SW_Factory">
@@ -57,11 +55,9 @@
       <span id="film-start">Film ansehen <small>1:04</small></span>
     </a>
   </section>
-
   <section id="architektur" class="wrap chapter">
     <div class="section-head">
-      <div>
-        <p class="overline"><span>01</span> Architektur</p>
+      <div><p class="overline"><span>01</span> Architektur</p>
         <h2>Wer steuert wen?</h2>
       </div>
       <div class="context"><p>Wähle einen Baustein. Du siehst seine Aufgabe, die direkten Verbindungen und die passenden Stellen im Quellcode.</p></div>
@@ -93,7 +89,7 @@
     <div class="map-foot"><span>Modell der Factory · <a href="https://github.com/GodModeAI2025/SW_Factory/blob/main/docs/ARCHITEKTUR.md">So wird die Karte gepflegt</a></span>
       <a href="https://github.com/GodModeAI2025/SW_Factory/tree/main/src" id="revision">Quellstand ansehen ↗</a></div>
     <div id="ablauf" class="journey">
-      <h3>Vom Auftrag zum Patch</h3>
+      <h3>So arbeitet die Factory</h3>
       <ol>
         <li><h4>Du gibst das Ziel vor.</h4><p>Beim Start kommt nur die Meta hinzu. Die Projektleitung wird bei Bedarf aktiv. Vorschläge bestätigst du mit <code>ja CODE</code> oder lehnst sie mit <code>nein CODE</code> ab.</p></li>
         <li><h4>Die Factory prüft den Start.</h4><p>Höchstens zwei Aufträge laufen parallel. Überschneiden sich Dateien oder Ressourcen, wartet der Auftrag. Auch CPU, Arbeitsspeicher, freier Platz und I/O müssen passen.</p></li>
@@ -102,7 +98,6 @@
       </ol>
     </div>
   </section>
-
   <section class="wrap chapter" id="ordner">
     <div class="section-head">
       <div><p class="overline"><span>02</span> Arbeitsordner</p><h2>Wo startet die CLI?</h2></div>
@@ -170,7 +165,6 @@
       <a href="https://github.com/GodModeAI2025/SW_Factory/blob/main/01-ADRs/ADR-0003-projektjournal.md">Git-Regeln nachlesen ↗</a>
     </div>
   </section>
-
   <section id="zugang" class="wrap chapter" aria-labelledby="access-title">
     <div class="section-head">
       <div><p class="overline"><span>03</span> Modellzugang &amp; Kosten</p>
@@ -208,7 +202,7 @@
         </div>
         <div id="personal-example" hidden>
           <p class="mono">Persönliche Entscheidung</p><h3>Du gibst nur die Frage weiter.</h3>
-          <p>Prüfe die Vorlage im Leitstand. Wenn du möchtest, übernimmst du den Text selbst in dein eigenes Claude Code. Die Factory öffnet dafür keine Sitzung und übernimmt keine Anmeldung.</p>
+          <p>Prüfe die Vorlage im Leitstand. Du kannst den Text selbst in Claude Code oder Codex einfügen. Die Factory öffnet dafür keine Sitzung und übernimmt keine Anmeldung.</p>
           <blockquote>Welche Randfälle sollte ich beim Sortieren einer leeren Liste testen?</blockquote>
           <p>Deine geprüfte Antwort geht zurück in das Projektjournal. Erst nach einer neuen Freigabe arbeitet die nächste Sitzung weiter.</p>
           <a href="https://github.com/GodModeAI2025/SW_Factory/blob/main/docs/ZUGAENGE.md#persönlich-nachfragen">Persönliche Rückfrage vorbereiten ↗</a>
@@ -220,10 +214,17 @@
       <a href="https://github.com/GodModeAI2025/SW_Factory/blob/main/docs/ZUGAENGE.md">Zugänge, Abrechnung und Anbieterquellen ↗</a>
     </div>
   </section>
-
+  <section id="auftrag" class="wrap chapter" aria-labelledby="ablauf-titel">
+    <div class="section-head">
+      <div><p class="overline"><span>04</span> Ein Auftrag</p><h2 id="ablauf-titel">Vom Ziel zum Patch</h2></div>
+      <div class="context"><p>Ein Betrag fehlt im Export. Begleite den Auftrag durch sieben Stationen und sieh, wo deine Entscheidung zählt.</p></div>
+    </div>
+    <div id="rundgang"></div>
+    <a class="ablauf-link" href="https://github.com/GodModeAI2025/SW_Factory/blob/main/docs/ARBEITSABLAUF.md">Alle Schritte und Befehle im Handbuch ↗</a>
+  </section>
   <section id="start" class="wrap chapter split">
     <div>
-      <p class="overline"><span>04</span> Schnellstart</p>
+      <p class="overline"><span>05</span> Schnellstart</p>
       <h2>Probier es lokal aus.</h2>
       <p>Für die Demo brauchst du Git, Bash und Python ab 3.10. Die Factory legt temporäre Git-Projekte an und simuliert die Modellarbeit. Es entstehen keine API-Kosten.</p>
       <a class="textlink" href="https://github.com/GodModeAI2025/SW_Factory/blob/main/docs/README.md">Zum Handbuch ↗</a>
@@ -234,7 +235,6 @@
 cd SW_Factory
 ./hf demo --wahl 1</code></pre></div>
       <p>Am Ende zeigt die Factory, wo der geprüfte Patch liegt. Mit <code>--wahl 2</code> änderst du die Reihenfolge des Beispielnamens.</p>
-
       <h3>Eigene Factory einrichten</h3>
       <div class="snippet"><button type="button" class="copy" aria-label="Einrichtungsbefehle kopieren">Kopieren</button><pre><code>./hf einrichten ../MeineProjekte
 cd ../MeineProjekte
@@ -248,10 +248,9 @@ cd ../MeineProjekte
       <a href="https://github.com/GodModeAI2025/SW_Factory/blob/main/docs/README.md#rollen-modelle-und-skills">Modelle und Rollen einrichten ↗</a>
     </div>
   </section>
-
   <section id="fragen" class="wrap chapter split">
     <div>
-      <p class="overline"><span>05</span> Betrieb</p>
+      <p class="overline"><span>06</span> Betrieb</p>
       <h2>Häufige Fragen</h2>
       <p>Die Standardeinstellungen der Factory findest du in <a href="https://github.com/GodModeAI2025/SW_Factory/blob/main/betrieb.json">betrieb.json</a>.</p>
     </div>

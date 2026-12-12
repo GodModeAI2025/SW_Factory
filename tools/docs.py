@@ -1,6 +1,7 @@
 """Build the portable German documentation or check it offline using only Python."""
 
 import argparse
+import ast
 import json
 import subprocess
 import sys
@@ -123,8 +124,37 @@ def cover():
 """.encode()
 
 
+def references(spec):
+    """Keep the three Archify references per component and resolve additional functions for the website."""
+    extra = (
+        ("start", "workflow", "clarify", "answer", "Den Auftrag in vier Fragen klären"),
+        ("leitung", "teams", "configure", None, "Zentrale und lokale Fachrollen einrichten"),
+        ("leitstand", "activity", "save", None, "Fortschritt ohne Werkzeugtexte festhalten"),
+        ("leitstand", "time_limit", "status", "warning", "Arbeitszeit je Auftrag begrenzen"),
+        ("pruefung", "scheduling", "queue", None, "Warteschlange vor jeder Vergabe neu prüfen"),
+        ("pruefung", "toolchain", "provide", None, "Angeforderte Laufzeit bestätigen"),
+        ("arbeit", "workers", "resume", None, "Im gleichen Terminal fortsetzen"),
+        ("arbeit", "runtime_files", "stage", "stage_for", "Freigegebene Werkzeuge kopieren"),
+        ("modell", "supervision", "personal", None, "Persönliche Rückfrage vorbereiten"),
+        ("journal", "teams", "snapshot", None, "Ursprüngliche Vorgaben festhalten"),
+        ("journal", "scheduling", "recovery", None, "Unterbrochene Sitzung sichern"),
+        ("abnahme", "teams", "outstanding", "check", "Pflichtrollen für diesen Stand prüfen"),
+        ("abnahme", "diff_view", "show", None, "Private Vergleichsansicht erzeugen"),
+    )
+    nodes = {c["id"]: dict(c, sources=c["sources"].copy()) for c in spec["components"]}
+    for key, module, first, last, label in extra:
+        path = f"src/{module}.py"
+        tree = ast.parse((a.ROOT / path).read_text(encoding="utf-8"))
+        functions = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]
+        start = [n for n in functions if n.name == first]
+        end = [n for n in functions if n.name == (last or first)]
+        a.require(key in nodes and len(start) == len(end) == 1, "Quellverweis prüfen · " + label)
+        nodes[key]["sources"].append(dict(path=path, line=start[0].lineno, end_line=end[0].end_lineno, label=label))
+    return dict(spec, components=list(nodes.values()))
+
+
 def script(spec, viewer):
-    nodes, links = drawing(spec)
+    nodes, links = drawing(references(spec))
     roles = a.read(a.ROOT / "00-Skills/rollen.json")
     limits = a.read(a.ROOT / "betrieb.json")
     settings = ("handoff_nach_minuten", "handoff_ab_verbrauch_prozent", "takt_sekunden", "issue_sekunden")
@@ -160,6 +190,7 @@ def build(mode="check", tool=None, strict=False):
     spec = a.specification()
     files = a.inputs()
     pin = a.evidence(spec, files)
+    a.evidence(references(spec), files)
     drawing(spec)
     raw = a.render(tool, spec, files) if tool else a.ARCHIVE.read_bytes()
     viewer = a.check_archive(raw, spec, files)

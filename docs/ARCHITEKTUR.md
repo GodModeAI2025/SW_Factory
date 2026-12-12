@@ -2,6 +2,8 @@
 
 [Interaktive Systemkarte](https://godmodeai2025.github.io/SW_Factory/#architektur) · [Archify öffnen](https://godmodeai2025.github.io/SW_Factory/architektur/) · [Offline-Paket](https://godmodeai2025.github.io/SW_Factory/architektur/archify.zip) · [Alle Module](../src/README.md)
 
+[Einen Auftrag in sieben Stationen nachvollziehen](https://godmodeai2025.github.io/SW_Factory/#auftrag) · [Die zugehörigen Befehle](ARBEITSABLAUF.md)
+
 ## Wie du die Karte liest
 
 Wähle auf der Startseite einen Baustein. Violette Pfeile zeigen Eingänge, mintfarbene Pfeile Ausgänge. Die Liste daneben nennt für jede Verbindung, was übertragen wird. Mit den Pfeiltasten wechselst du den Baustein. Unter **Im Quellcode ansehen** findest du die passenden Zeilen in GitHub.
@@ -29,6 +31,8 @@ Die Karte zeigt ausgewählte **Entscheidungen und Datenwege**. Die Pfeile bilden
 In Archify öffnet ein Klick auf den Baustein die Quellen. **Erklären** zeigt die Aufgabe. Mit **Pfad** kannst du zum Beispiel den Weg von „Dein Terminal“ über den Leitstand zur Arbeitskopie verfolgen. **Link kopieren** teilt eine konkrete Ansicht. Für den Offline-Betrieb entpackst du das [Archiv](architektur/archify.zip) und öffnest `factory.html`. Für GitHub-Quellseiten brauchst du eine Verbindung.
 
 ## Was automatisch aktuell gehalten wird
+
+Die Website zeigt 40 Quellstellen. Archify übernimmt drei je Baustein, insgesamt 27. Für 13 weitere Stellen liest `tools/docs.py` die Start- und Endzeilen der zugehörigen Python-Funktionen aus dem Syntaxbaum. Fehlende oder mehrdeutige Zuordnungen stoppen die Prüfung. Alle Links führen zum selben Git-Stand.
 
 Die gepflegte Quelle ist [factory.json](architektur/factory.json). Sie enthält Bausteine, Erklärungen, Verbindungen und Quellverweise auf einen festen Git-Commit. Die Daten für den Ordner-Simulator stammen aus [rollen.json](../00-Skills/rollen.json). Die Zeit- und Limitwerte kommen aus [betrieb.json](../betrieb.json).
 

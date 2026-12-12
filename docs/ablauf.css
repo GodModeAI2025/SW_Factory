@@ -1,0 +1,120 @@
+/* Ein einzelner, lokaler Beispieldurchlauf */
+#rundgang {
+  display: grid;
+  grid-template-columns: minmax(237px, 30%) minmax(0, 1fr);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 22px;
+}
+#rundgang:empty { display: none }
+.reise-schritte {
+  padding: clamp(14px, 2vw, 26px);
+  display: grid;
+  align-content: stretch;
+  gap: .45rem;
+  background: #0c141e;
+  border-right: 1px solid var(--line);
+  border-radius: 22px 0 0 22px;
+}
+.reise-wahl {
+  min-height: 48px;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 11px;
+  display: flex;
+  gap: 1.05rem;
+  align-items: center;
+  font-size: .99rem;
+  font-weight: 540;
+  color: var(--muted);
+  padding: .67rem 1rem;
+}
+.reise-zahl { color: var(--soft); font: 520 .81rem var(--mono) }
+.reise-wahl:hover { color: var(--ink); background: var(--raised) }
+.reise-wahl[aria-pressed=true] {
+  color: var(--ink);
+  background: #122e30;
+  border-color: #28655d;
+}
+.reise-wahl[aria-pressed=true] .reise-zahl { color: var(--mint) }
+.reise-feld {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(24px, 3.2vw, 46px);
+  gap: 1.6rem;
+}
+.reise-kopf, .reise-steuerung {
+  display: flex;
+  gap: .75rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  color: var(--soft);
+}
+.reise-status { color: var(--lilac) }
+.reise-inhalt { flex: 1; display: flex; flex-direction: column; gap: 1.08rem; align-items: start }
+.reise-inhalt h3 { line-height: 1.18; max-width: 32ch }
+.reise-inhalt p { max-width: 66ch; font-size: 1.04rem }
+.reise-inhalt .reise-beleg {
+  padding-left: 1rem;
+  border-left: 2px solid var(--mint);
+  color: #d7e5ef;
+  font-size: .96rem;
+}
+.reise-befehl {
+  max-width: 100%;
+  width: 100%;
+  margin-top: auto;
+  padding: .97rem 1.05rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #080f17;
+  color: var(--mint);
+  line-height: 1.5;
+  font-size: .91rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.reise-steuerung .btn { min-width: 8.7rem; min-height: 46px; background: var(--mint); color: #072121; font-weight: 620 }
+.reise-steuerung .btn:hover { background: #a4ffdf }
+.reise-zurueck { min-height: 44px; padding: 0 .45rem; color: var(--muted); background: none; border: 0 }
+.reise-zurueck:hover { color: var(--ink) }
+.reise-zurueck:disabled { opacity: .48; cursor: default }
+.ablauf-link { margin-top: 1.2rem; display: inline-block; font-size: .98rem }
+@media (min-width: 1121px) {
+  nav { gap: 2rem }
+  .toc { gap: clamp(18px, 2vw, 36px) }
+}
+@media (min-width: 781px) and (max-width: 1120px) {
+  nav { gap: .9rem }
+  .toc { gap: .76rem }
+  .toc a { font-size: .84rem }
+}
+@media (min-width: 781px) and (max-width: 870px) {
+  .toc a[href*="docs/README"] { display: none }
+}
+@media (max-width: 780px) {
+  #rundgang { display: block; border-radius: 16px }
+  .reise-schritte {
+    padding: .68rem;
+    grid-template-columns: repeat(7,minmax(0,1fr));
+    gap: .2rem;
+    border-radius: 16px 16px 0 0;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .reise-wahl { padding: .12rem; justify-content: center; min-height: 44px }
+  .reise-text { display: none }
+  .reise-feld { padding: 1.3rem; gap: 1.15rem }
+  .reise-kopf { row-gap: .35rem; font-size: .71rem }
+  .reise-inhalt { gap: .86rem }
+  .reise-inhalt p, .reise-inhalt .reise-beleg { font-size: .97rem }
+  .reise-befehl { font-size: .83rem; padding: .87rem }
+}
+@media (max-width: 399px) {
+  .reise-feld { padding: 1rem }
+  .reise-steuerung .btn { min-width: 0; padding-inline: .75rem }
+  .reise-zurueck { padding-inline: 0; font-size: .875rem }
+}

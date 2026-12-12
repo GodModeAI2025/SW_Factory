@@ -199,7 +199,13 @@ class Published(unittest.TestCase):
     def test_architecture_has_current_sources_and_reproducible_previews(self):
         docs.build()
         spec = archify.specification()
-        self.assertEqual(generated("bausteine"), spec["components"])
+        self.assertEqual(generated("bausteine"), docs.references(spec)["components"])
+        for node, source in zip(generated("bausteine"), spec["components"]):
+            self.assertEqual(node["sources"][:3], source["sources"])
+            self.assertEqual(len(source["sources"]), 3)
+            for ref in node["sources"][3:]:
+                line = (ROOT / ref["path"]).read_text().splitlines()[ref["line"] - 1]
+                self.assertTrue(line.lstrip().startswith("def "), ref)
         self.assertEqual(generated("repo"), spec["meta"]["repository"])
         for path in (DOCS / "assets").glob("*.svg"):
             ElementTree.parse(path)

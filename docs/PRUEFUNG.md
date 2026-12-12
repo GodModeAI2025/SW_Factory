@@ -4,12 +4,12 @@ Stand 12. Dezember 2026 · Lokale macOS-Prüfung mit synthetischen Projekten. Pr
 
 ## Zwei aufeinanderfolgende Konzeptprüfungen
 
-Nach den Änderungen an Journal, Arbeitsordner, Modellzugang und Terminalausgabe wurde dieselbe Fassung des [Betriebskonzepts](KONZEPT.md) in zwei getrennten Durchgängen geprüft. Beide Durchgänge blieben ohne weiteren festgestellten Widerspruch. Es handelt sich um zwei Eigenprüfungen desselben Bearbeiters.
+Nach den Änderungen an Auftragsklärung, Team, Sitzungssteuerung, Laufzeiten und Abnahme wurde dieselbe Fassung des [Betriebskonzepts](KONZEPT.md) in zwei getrennten Durchgängen geprüft. Beide Durchgänge blieben ohne weiteren festgestellten Widerspruch. Es handelt sich um zwei Eigenprüfungen desselben Bearbeiters.
 
 SHA-256 von `KONZEPT.md`
 
 ```text
-9f9cdb44cf834abadc3e5719ade54ebc3361a73a33f974916832c721e5476562
+106768e1e2688888a20cada425c684b1b8ed0576edf4bddf49abd82f441d3526
 ```
 
 | Durchgang | Prüfweg | Ergebnis |
@@ -21,7 +21,7 @@ Die Prüfungen gelten für die in [ADR-0003](../01-ADRs/ADR-0003-projektjournal.
 
 ## Was wird ausgeführt?
 
-Die vollständige Suite umfasst 295 Tests in 35 Testmodulen. Für die Zählung sind die beiden optionalen Gruppen für native CLIs und macOS-Prozessschutz aktiviert.
+Die vollständige Suite umfasst 341 Tests in 44 Testmodulen. Für die Zählung sind die beiden optionalen Gruppen für native CLIs und macOS-Prozessschutz aktiviert.
 
 | Bereich | Tests | Beispiele |
 |---|---:|---|
@@ -32,9 +32,12 @@ Die vollständige Suite umfasst 295 Tests in 35 Testmodulen. Für die Zählung s
 | Prozessgrenze, Start, Netz und Ende | 20 | Nachbarordner, Links, privates HOME, gesperrtes Git, feste Modellroute, Abbruch, eigene Prozessgruppe |
 | GitHub-Schnittstelle | 23 | Login, Zeilenenden, Berechtigungen, Mehrdeutigkeit, Seitennavigation, ETags, Wartezeiten |
 | Statistik, Handoff und Effizienz | 17 | Messwerte, längere Verläufe, Wiederaufnahme, begrenzte Übersicht, keine zusätzliche Modellnachricht bei bloßer Zähleränderung |
-| Modellzugang und Budget | 28 | Budgetnamen aus bestehenden Profilen, Projekt- und Rollengrenzen, parallele Anfragen, Denkstufe, Zugangswechsel, lokale Modelle und persönliche Übergabe |
-| Dokumentation | 14 | Links, Film, Rollen, Takt, Modulliste, Quellbelege, Versionsbindung, Archify-Download und veraltete Ausgaben |
-| **Gesamt** | **295** | Die folgenden praktischen Kontrollen sind zusätzliche Nachweise. |
+| Modellzugang und Budget | 29 | Budgetnamen aus bestehenden Profilen, Projekt- und Rollengrenzen, parallele Anfragen, Denkstufe, Zugangswechsel, lokale Modelle und persönliche Übergabe |
+| Dokumentation | 15 | Links, Film, Rollen, Takt, Modulliste, Quellbelege, Versionsbindung, Archify-Download und veraltete Ausgaben |
+| Auftragsklärung, Team, Vergleich und kompletter Beispielauftrag | 14 | Vier Entscheidungen, Pflichtrollen, Nacharbeit am neuen Commit, lokaler Vergleich und prüfbarer Patch |
+| Warteschlange, Fortschritt und Zeitlimit | 19 | Wartende Aufträge, unterbrochene Prozesse, Aufgabenschritte und gemeinsame Zeitgrenze |
+| Laufzeitprüfung und Paketierung | 11 | Geprüfte Programmversionen, private Kopien und Versionspakete |
+| **Gesamt** | **341** | Die folgenden praktischen Kontrollen sind zusätzliche Nachweise. |
 
 Im Paketverzeichnis auf einem geeigneten Mac mit den installierten CLIs
 
@@ -58,6 +61,12 @@ Ohne die beiden Umgebungsvariablen werden native Gruppen ausgelassen. In einer �
 - Vorgemerkte Dateien im Projektindex überstanden die Journalsicherung. Der Journalzweig enthält nur die vorgesehene Ansicht. Die Arbeitskopien erhielten den tatsächlichen Projektnamen, einen Auftragszweig ohne Remote und eigene Git-Objekte.
 - In der nachgestellten Herdr-Steuerung startet anfangs nur die Meta. Die erste Delegation öffnet die richtige Projektleitung. Eine Überlast oder eine belegte Ressource blockiert die Beauftragung. Die Ersatzwege `codex`, `openai` und `lokal` erhalten die letzte Rolle. Für die Entwicklung bleibt derselbe Arbeitsklon verfügbar.
 - Eine lange Übersicht mit 35 synthetischen Aufträgen priorisiert offene Fragen. Die Leitung erhält die Fragekennung, die Optionen und nach der Entscheidung die zugehörige Antwort. Große ältere Texte dürfen die aktuelle Frage nicht verdrängen. Keine Wiederholung allein aufgrund neuer Tokenwerte.
+
+### Vom Beispiel bis zum Patch
+
+Im [Beispieltest](../tests/test_journey.py) legt der Leitstand einen Auftrag mit vier Fragen und einer verpflichtenden Fachrolle an. Nach der Reservierung folgt eine Werkzeugfrage. Eine bestätigte Alternative führt zur nächsten Sitzung. Die erste Prüfung findet einen fehlenden Test für 0,00. Der zweite Arbeitscommit ergänzt diesen Fall. Der frühere Pflichtbeitrag reicht für den neuen Commit nicht. Nach einem neuen Beitrag und positivem Urteil prüft Git den erzeugten Patch gegen den unveränderten Code-Zweig. Herdr und Modellantworten sind simuliert. Mit aktiviertem macOS-Prozessschutz laufen beide Python-Prüfbefehle tatsächlich in eigenen Kopien.
+
+Ein separates, selbst erstelltes Versionsprogramm prüft das Lesen und Ausführen einer zugelassenen Laufzeitkopie. Der Testprozess darf weder das Original lesen noch in die Kopie schreiben. Diese Kontrolle bestätigt keine beliebige Java-, Python-, Node.js- oder .NET-Distribution. Die Fristprüfung nutzt einen eigens gestarteten lokalen Prozess. Als Betriebsszenarien werden hohe I/O-Last, blockierte Aufträge und unklarer Empfang geprüft.
 
 ### Modellzugang und Budget
 
@@ -83,9 +92,9 @@ Der Live-Test verwendete ein einziges GitHub-Konto. Die Prüfung verschiedener A
 
 Für den [Film](https://godmodeai2025.github.io/SW_Factory/#film) prüfte Chrome die Wiedergabe mit Bild und Tonspur, alle neun Kapitelsprünge und das Schließen per Taste oder Klick. Beim ersten Seitenaufruf blieb die MP4-Datei ungeladen. Der Direktlink öffnete den Player ohne automatischen Start. Die Tests für kleine Bildschirme liefen in simulierten Browserfenstern.
 
-Die [interaktive Erklärung](https://godmodeai2025.github.io/SW_Factory/) wurde offline in Chromium bei 19 Breiten von 320 bis 1.920 Pixeln geprüft. Dazu gehörten alle neun Bausteine und ihre 26 Quellverweise, Pfeiltasten und Direktlinks, zwölf Kombinationen von Projekt und Rolle mit Denkstufe, alle drei Zugangswege, das Erreichen und Zurücksetzen des Rollenlimits, umbenannte Ordner, ungeeignete Eingaben, der Text beim Kopieren und horizontale Überläufe. Die Prüfung kontrolliert den an die Zwischenablage übergebenen Text mit einer Testfunktion.
+Die [interaktive Erklärung](https://godmodeai2025.github.io/SW_Factory/) wurde offline in Chromium bei 25 Breiten von 320 bis 1.920 Pixeln geprüft. Dazu gehörten alle neun Bausteine und ihre 40 Quellverweise, Pfeiltasten und Direktlinks, zwölf Kombinationen von Projekt und Rolle mit Denkstufe, alle drei Zugangswege, die sieben Stationen des Auftrags mit Vor-, Zurück- und Pfeiltasten, das Erreichen und Zurücksetzen des Rollenlimits, umbenannte Ordner, ungeeignete Eingaben, der Text beim Kopieren und horizontale Überläufe. Die Prüfung kontrolliert den an die Zwischenablage übergebenen Text mit einer Testfunktion.
 
-Archify prüfte die Verweise auf den in der [Karte](architektur/factory.json) genannten Git-Stand sowie die Darstellung im Browser. Der lokale Webtest öffnete den deutschen Viewer aus dem Archiv, prüfte die Quelllinks am Leitstand und lud das Projektjournal über einen geteilten Direktlink. Die Dokumentationstests erkennen geänderte Module und Regeln, abweichende Erklärungen, fehlende oder ungültige Zeilen und eine veraltete Vorschau. Die inhaltliche Bewertung der Architektur bleibt Teil des Reviews. [Prüfung wiederholen](ARCHITEKTUR.md)
+Archify prüfte 27 Quellstellen. Das Erzeugungsprogramm der Website ermittelte 13 weitere aus den Python-Funktionen. Die Prüfung kontrolliert die Verweise auf den in der [Karte](architektur/factory.json) genannten Git-Stand sowie die Darstellung im Browser. Der lokale Webtest öffnete den deutschen Viewer aus dem Archiv, prüfte die Quelllinks am Leitstand und lud das Projektjournal über einen geteilten Direktlink. Die Dokumentationstests erkennen geänderte Module und Regeln, abweichende Erklärungen, fehlende oder ungültige Zeilen und eine veraltete Vorschau. Die inhaltliche Bewertung der Architektur bleibt Teil des Reviews. [Prüfung wiederholen](ARCHITEKTUR.md)
 
 Für die Auslieferung werden die versionierten Pfade aller Commits geprüft. Der ZIP-Inhalt samt Ausführungsrechten wird byteweise mit dem Git-Stand verglichen. Die lokale Einrichtung im entpackten Paket muss denselben Git-Baum ergeben und darf kein Remote anlegen. Das Bundle wird mit `git bundle verify` geprüft, neu geklont und mit `git fsck --full` kontrolliert. Beide Demo-Entscheidungen und die vollständige Testsuite laufen auch aus der entpackten Fassung. Alle versionierten Textdateien im Git-Baum bleiben bei höchstens 300 Zeilen. Das separate Archify-Archiv enthält die unveränderten, maschinell erzeugten HTML- und SVG-Exporte des Drittwerkzeugs samt Lizenztexten.
 
