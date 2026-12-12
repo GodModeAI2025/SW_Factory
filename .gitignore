@@ -1,12 +1,41 @@
-# Projekte, Konten und Laufzeitdaten liegen grundsätzlich außerhalb des Factory-Index.
-# Die Factory fügt nur einzeln benannte, geprüfte Dateien hinzu.
+# Quellpaket. Andere direkte Unterordner können eigene Projekte sein.
+# Separate Installationen verwenden src/arbeitsbereich.gitignore.
 /*
 !/.gitignore
 !/.hf-root
 !/hf
 !/AGENTS.md
 !/betrieb.json
+!/README.md
+!/Einrichten.command
+!/Demo starten.command
 !/00-Skills/
 !/01-ADRs/
+!/.github/
+!/src/
+!/tests/
+!/tools/
+!/docs/
+
+# Lokale Daten, Projektjournale und Arbeitsdateien
+.herdr-factory/
+factory/
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.log
+*.lock
 .DS_Store
 __pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+
+# Nur der geprüfte Archify-Download gehört zur Website.
+*.bundle
+*.zip
+!/docs/architektur/archify.zip

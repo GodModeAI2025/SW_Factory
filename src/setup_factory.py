@@ -85,10 +85,11 @@ def install(target):
         for name in (*ledger.ROOT_FILES, "00-Skills", "01-ADRs", ".herdr-factory"):
             if (target / name).exists() or (target / name).is_symlink():
                 raise ValueError(f"{name} ist im Ziel bereits vorhanden. Anderen Hauptordner wählen.")
-        skills = ROOT / "00-Skills"
         files = [APP / (module + ".py") for module in MODULES]
+        root_files = {name: ROOT / name for name in ledger.ROOT_FILES}
+        root_files[".gitignore"] = APP / "arbeitsbereich.gitignore"
         if (
-            any((ROOT / k).is_symlink() or not (ROOT / k).is_file() for k in ledger.ROOT_FILES)
+            any(p.is_symlink() or not p.is_file() for p in root_files.values())
             or target.is_relative_to(skills)
             or target.is_relative_to(ROOT / ".herdr-factory")
             or not (skills / "rollen.json").is_file()
@@ -107,9 +108,9 @@ def install(target):
         for rule in (ROOT / "01-ADRs").glob("ADR-*.md"):
             shutil.copyfile(rule, target / "01-ADRs" / rule.name)
         shutil.copytree(skills, target / "00-Skills", ignore=shutil.ignore_patterns(".DS_Store"))
-        for name in ledger.ROOT_FILES:
+        for name, source in root_files.items():
             with (target / name).open("xb") as out:
-                out.write((ROOT / name).read_bytes())
+                out.write(source.read_bytes())
         (target / "hf").chmod(0o755)
     for folder in (meta, meta / "projekte", meta / "zustand"):
         if folder.is_symlink():
@@ -131,6 +132,7 @@ def install(target):
                 "docs/style.css",
                 "docs/beispiel.js",
                 "src/README.md",
+                "src/arbeitsbereich.gitignore",
                 "tests/_paths.py",
                 "tests/measure.py",
                 ".github/workflows/docs.yml",

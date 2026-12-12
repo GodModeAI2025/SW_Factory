@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Architektur und Landingpage
+    name: Git-Paket, Architektur und Landingpage
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -23,6 +23,22 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Git-Grenzen für Quellpaket und Projekte prüfen
+        run: |
+          python3 -B -m unittest discover -s tests -p test_setup.py -v
+          ignored=$(git ls-files --cached --ignored --exclude-standard)
+          if [ -n "$ignored" ]; then
+            printf 'Trotz Git-Ausschluss versioniert\n%s\n' "$ignored"
+            exit 1
+          fi
+      - name: Vollständigen Git-Baum aus dem Quellpaket wiederherstellen
+        shell: bash
+        run: |
+          package=$(mktemp -d)
+          git archive --format=tar HEAD | tar -xf - -C "$package"
+          (cd "$package" && ./hf einrichten .)
+          diff -u <(git ls-files --stage) <(git -C "$package" ls-files --stage)
+          test "$(git rev-parse 'HEAD^{tree}')" = "$(git -C "$package" rev-parse 'HEAD^{tree}')"
       - name: Archify-Export und Versionsbezug prüfen
         run: python3 -B tools/docs.py --check --require-history
       - name: Links, Rollen und Beispiele prüfen

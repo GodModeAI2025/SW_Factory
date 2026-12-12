@@ -36,7 +36,8 @@ def encode(value):
 
 
 def inputs():
-    files = [ROOT / f for f in ("hf", "AGENTS.md", "betrieb.json", "00-Skills/rollen.json")]
+    names = ("hf", "AGENTS.md", "betrieb.json", "00-Skills/rollen.json", ".gitignore", "src/arbeitsbereich.gitignore")
+    files = [ROOT / f for f in names]
     files.extend((ROOT / "src").glob("*.py"))
     files.extend((ROOT / "01-ADRs").glob("ADR-*.md"))
     files.extend((ROOT / "00-Skills").glob("*/SKILL.md"))

@@ -1,0 +1,12 @@
+# Projekte, Konten und Laufzeitdaten liegen grundsätzlich außerhalb des Factory-Index.
+# Die Factory fügt nur einzeln benannte, geprüfte Dateien hinzu.
+/*
+!/.gitignore
+!/.hf-root
+!/hf
+!/AGENTS.md
+!/betrieb.json
+!/00-Skills/
+!/01-ADRs/
+.DS_Store
+__pycache__/

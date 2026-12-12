@@ -50,6 +50,57 @@ class InstallerTests(unittest.TestCase):
     def calls(self, folder):
         return [json.loads(s) for s in (folder / "calls.txt").read_text().splitlines()]
 
+    def test_source_git_reports_new_code_and_docs_but_no_project_or_runtime_files(self):
+        self.cli("git", "-C", self.package, "init", "-q", "--template=", "-b", "main")
+        visible = (
+            "README.md",
+            "Einrichten.command",
+            "Demo starten.command",
+            "src/modul.py",
+            "tests/test_modul.py",
+            "tools/karte.py",
+            "tools/archify-de/text.json",
+            "docs/index.html",
+            "docs/assets/test.svg",
+            "docs/architektur/daten.json",
+            "docs/NEU.md",
+            ".github/workflows/check.yml",
+        )
+        private = (
+            "Kunde A/src/modul.py",
+            "Kunde A/factory/Handoffs/test.md",
+            ".herdr-factory/zustand/test.json",
+            "src/__pycache__/modul.pyc",
+            "docs/.env.local",
+            "tests/debug.log",
+            "tools/schluessel.pem",
+            "docs/factory/Handoffs/test.md",
+            "docs/privat.zip",
+            "tools/Export.bundle",
+        )
+        for name in (*visible, *private):
+            path = self.package / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+        paths = self.cli("git", "-C", self.package, "ls-files", "-oz", "--exclude-standard").stdout.split("\0")
+        self.assertEqual(set(visible) - set(paths), set())
+        self.assertEqual(set(private) & set(paths), set())
+
+    def test_workspace_keeps_projects_named_like_source_directories_out_of_git(self):
+        self.target.mkdir()
+        for name in ("src", "docs", "tools", ".github", "README.md", "Kunde A"):
+            project = self.target / name
+            project.mkdir()
+            self.cli("git", "-C", project, "init", "-q", "--template=", "-b", "main")
+            (project / "privat.py").write_text("privat")
+        self.cli(self.package / "hf", "einrichten", self.target)
+        self.assertEqual(
+            (self.target / ".gitignore").read_bytes(), (self.package / "src/arbeitsbereich.gitignore").read_bytes()
+        )
+        self.assertEqual(self.cli("git", "-C", self.target, "status", "--porcelain", "-uall").stdout, "")
+        self.assertNotIn("160000 ", self.cli("git", "-C", self.target, "ls-files", "-s").stdout)
+        self.assertEqual(self.cli("git", "-C", self.target, "add", "--dry-run", "-A").stdout, "")
+
     def test_direct_and_installed_starters_pass_physical_root_and_literal_arguments(self):
         self.cli(self.package / "hf", "frage", "a b", "$HOME")
         self.assertEqual(
@@ -84,6 +135,13 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse((self.package / "calls.txt").exists())
 
     def test_installer_does_not_follow_links(self):
+        template = self.package / "src/arbeitsbereich.gitignore"
+        template.rename(self.base / "original")
+        template.symlink_to(self.base / "original")
+        self.cli(self.package / "hf", "einrichten", self.target, fail=True)
+        self.assertFalse(self.target.exists())
+        template.unlink()
+        (self.base / "original").rename(template)
         self.target.mkdir()
         (self.target / "hf").symlink_to(self.base / "missing")
         self.cli(self.package / "hf", "einrichten", self.target, fail=True)

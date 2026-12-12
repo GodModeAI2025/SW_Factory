@@ -158,7 +158,10 @@ class Published(unittest.TestCase):
             docs.drawing(spec)
 
     def test_changed_rules_and_program_require_review(self):
-        for file in ("src/watch.py", "00-Skills/rollen.json", "betrieb.json", "01-ADRs/ADR-0002-qualitaet.md"):
+        for file in (
+            "src/watch.py", "00-Skills/rollen.json", "betrieb.json", "01-ADRs/ADR-0002-qualitaet.md",
+            ".gitignore", "src/arbeitsbereich.gitignore",
+        ):
             changed = archify.inputs()
             changed[file] = "changed"
             message = "Leitstand" if file == "src/watch.py" else "Geändert"
