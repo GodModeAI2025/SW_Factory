@@ -55,6 +55,47 @@ class LastMessage(DeskBase):
 
 
 class ProcessGroup(unittest.TestCase):
+    def test_late_child_receives_stop_before_group_id_can_be_reused(self):
+        import session_runner as runner
+
+        calls = []
+        proc = SimpleNamespace(pid=12345, returncode=None)
+        proc.wait = lambda timeout: setattr(proc, "returncode", 0)
+
+        def signal(group, number):
+            self.assertEqual(group, proc.pid)
+            calls.append(number)
+            if proc.returncode is not None:
+                self.assertEqual(number, 0)
+                raise ProcessLookupError
+            self.assertEqual(number, runner.signal.SIGKILL)
+            if len(calls) == 3:
+                raise PermissionError
+
+        with (patch.object(runner, "running", return_value=False),
+              patch.object(runner.os, "killpg", side_effect=signal),
+              patch.object(runner.time, "sleep")):
+            runner.terminate(proc)
+        self.assertEqual(calls, [runner.signal.SIGKILL] * 3 + [0])
+
+    def test_uncertain_group_end_blocks_release_without_signalling_a_reused_id(self):
+        import session_runner as runner
+
+        proc = SimpleNamespace(pid=12345, returncode=None)
+        proc.wait = lambda timeout: setattr(proc, "returncode", 0)
+
+        def signal(group, number):
+            if proc.returncode is None:
+                raise PermissionError
+            self.assertEqual(number, 0)
+
+        with (patch.object(runner, "running", return_value=False),
+              patch.object(runner.os, "killpg", side_effect=signal),
+              patch.object(runner.time, "monotonic", side_effect=[10, 10.1, 11.1]),
+              patch.object(runner.time, "sleep"),
+              self.assertRaisesRegex(RuntimeError, "noch aktiv")):
+            runner.terminate(proc)
+
     @unittest.skipUnless(os.getenv("HF_GUARD_TEST") == "1", "Sitzungsende mit echter Prozessgruppe")
     def test_group_exit_stops_background_writer_before_release(self):
         import select

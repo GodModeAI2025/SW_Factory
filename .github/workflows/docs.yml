@@ -52,5 +52,5 @@ jobs:
         run: python3 -B -m unittest discover -s tests -p test_documentation.py -v
       - name: Auftragsablauf und lokale Paketierung prüfen
         run: |
-          PYTHONPATH=tests python3 -B -m unittest -v test_journey test_clarification test_teams test_activity test_scheduling test_toolchain test_time_limit test_diff_view test_release
+          PYTHONPATH=tests python3 -B -m unittest -v test_journey test_clarification test_teams test_activity test_scheduling test_toolchain test_time_limit test_shutdown.ProcessGroup test_diff_view test_release
           python3 -B tools/release.py "$RUNNER_TEMP/Factory-Pakete"

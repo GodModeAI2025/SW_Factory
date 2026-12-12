@@ -181,15 +181,18 @@ def terminate(proc):
         until = time.monotonic() + 4
         while running(proc) and time.monotonic() < until:
             time.sleep(0.04)
-    try:
-        # The CLI may have left a command running after its own exit.
-        os.killpg(proc.pid, signal.SIGKILL)
-    except ProcessLookupError:
-        pass
-    except PermissionError:
-        # Darwin reports EPERM if only the unreaped group leader remains.
-        if running(proc):
-            raise
+    # A fork in progress can miss a group signal. Keep the leader's PID reserved until the last send.
+    for _ in range(10):
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            break
+        except PermissionError:
+            # Darwin reports EPERM if only the unreaped group leader remains.
+            if running(proc):
+                raise
+            break
+        time.sleep(0.025)
     proc.wait(timeout=2)
     until = time.monotonic() + 1
     while time.monotonic() < until:
