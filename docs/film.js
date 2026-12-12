@@ -5,6 +5,11 @@
   const chapters = document.getElementById("kapitel");
   const details = chapters.closest("details");
   if (!modal.showModal) return;
+  if (location.protocol === "file:") {
+    const file = modal.querySelector(".film-save");
+    file.removeAttribute("download");
+    file.textContent = "MP4 öffnen ↗";
+  }
 
   const scenes = [
     [0, "In Herdr steuerst du OpenCode und Codex über einen gemeinsamen Leitstand."],
