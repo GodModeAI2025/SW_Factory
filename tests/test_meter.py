@@ -61,6 +61,12 @@ class Readings(unittest.TestCase):
                                 "message": "You have reached your specified workspace API usage limits. Test."}, True),
             ("anthropic", 400, {"type": "invalid_request_error", "message": "Invalid effort"}, False),
             ("anthropic", 402, {"type": "billing_error"}, True),
+            ("anthropic", 429, {"type": "rate_limit_error",
+                                "details": {"error_code": "enforced_spend_limit_reached"}}, True),
+            ("anthropic", 429, {"type": "rate_limit_error", "message": "Temporary limit"}, False),
+            ("anthropic", 429, {"type": "rate_limit_error", "details": {"error_code": "unknown"}}, False),
+            ("anthropic", 429, {"type": "rate_limit_error", "details": None}, False),
+            ("anthropic", 429, {"type": "rate_limit_error", "message": "enforced_spend_limit_reached"}, False),
             ("local", 402, {"type": "billing_error"}, False),
         ):
             with self.subTest(provider=provider, status=status):

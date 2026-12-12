@@ -198,13 +198,21 @@ class Access(Managed):
 
 class NetworkBudget(unittest.TestCase):
     def test_api_stops_after_provider_spend_error_and_never_logs_the_text(self):
+        self.assert_spend_stop("codex", "gpt-test", {"code": "credit_balance_exhausted"})
+
+    def test_anthropic_monthly_cap_blocks_retries_and_is_not_reported_as_a_rate_limit(self):
+        error = {"type": "rate_limit_error", "details": {"error_code": "enforced_spend_limit_reached"}}
+        self.assert_spend_stop("opencode", "anthropic/claude-test", error)
+
+    def assert_spend_stop(self, kind, model, error):
         import io
         import meter
 
-        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, HF_OPENAI_API_KEY="test"):
+        keys = dict(HF_OPENAI_API_KEY="test", HF_ANTHROPIC_API_KEY="test")
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, keys):
             folder = Path(temp).resolve()
-            dest = mb.route("codex", "gpt-test")
-            failure = io.BytesIO(b'{"error":{"code":"credit_balance_exhausted","message":"private-detail"}}')
+            dest = mb.route(kind, model)
+            failure = io.BytesIO(json.dumps({"error": error | {"message": "private-detail"}}).encode())
             failure.status = 429
             with patch("model_bridge.upstream", return_value=(None, failure)) as send, mb.Server(dest, folder) as server:
                 threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True).start()
@@ -212,7 +220,7 @@ class NetworkBudget(unittest.TestCase):
                     for expected in (429, 402):
                         with self.subTest(expected=expected):
                             client = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
-                            client.request("POST", "/" + server.channel + dest["path"], '{"model":"gpt-test"}',
+                            client.request("POST", "/" + server.channel + dest["path"], json.dumps({"model": dest["model"]}),
                                            {"Content-Type": "application/json"})
                             response = client.getresponse()
                             self.assertEqual((response.status, response.read()), (expected, b""))

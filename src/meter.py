@@ -37,6 +37,10 @@ def billing_stop(provider, response):
     try:
         error = json.loads(response.read(16384))["error"]
         if provider == "anthropic":
+            if response.status == 429:
+                details = error.get("details")
+                return (error.get("type") == "rate_limit_error" and isinstance(details, dict)
+                        and details.get("error_code") == "enforced_spend_limit_reached")
             return (response.status == 400 and error["type"] == "invalid_request_error"
                     and error["message"].startswith(("You have reached your specified API usage limits",
                                                      "You have reached your specified workspace API usage limits")))
