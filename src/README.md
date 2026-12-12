@@ -14,7 +14,7 @@ Der Einstieg ist [`./hf`](../hf) im Hauptordner. Im Quellpaket startet er die Mo
 | Arbeitskopie | [clone_guard](clone_guard.py) prüft die Projektbindung. [workers](workers.py) stellt Arbeitsordner, Auftrag und Sitzung zusammen. [skill_library](skill_library.py) wählt Rolle, Modell und Skills. |
 | Herdr | [herdr_link](herdr_link.py) verbindet das Terminal. [herdr_start](herdr_start.py) prüft die Startbedingungen. [protocol_lines](protocol_lines.py) gleicht Meldungen mit der Terminalanzeige ab. |
 | Modellzugriff | [session_runner](session_runner.py) startet und beendet die Sitzung. [process_guard](process_guard.py) begrenzt den Prozess. [model_bridge](model_bridge.py) vermittelt Modellanfragen. |
-| Kosten und Zugänge | [budget](budget.py) trennt die Meta und jedes Projekt, prüft die gewählte Kostenstelle und reserviert vor jedem API-Versuch eine Anfrage. |
+| Kosten und Zugänge | [budget](budget.py) trennt die Meta und jedes Projekt, prüft den Budgetnamen und reserviert vor jedem API-Versuch eine Anfrage. |
 | Aufsicht | [meter](meter.py) erfasst Zahlen aus Modellantworten. [usage](usage.py) liest verfügbare Nutzungsdaten. [supervision](supervision.py) entscheidet über Zwischenstände. |
 | Test und Abnahme | [decisions](decisions.py) liest die ADRs und prüft Dateilängen. [board](board.py) prüft Testlauf, Review und Abnahme am selben Commit und erzeugt den Patch. |
 

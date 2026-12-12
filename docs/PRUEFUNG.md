@@ -9,7 +9,7 @@ Nach den Änderungen an Journal, Arbeitsordner, Modellzugang und Terminalausgabe
 SHA-256 von `KONZEPT.md`
 
 ```text
-c000f2a48946db5facdbe5dd3654621847c1638d020bf865d49006aa67d26dbc
+9f9cdb44cf834abadc3e5719ade54ebc3361a73a33f974916832c721e5476562
 ```
 
 | Durchgang | Prüfweg | Ergebnis |
@@ -21,7 +21,7 @@ Die Prüfungen gelten für die in [ADR-0003](../01-ADRs/ADR-0003-projektjournal.
 
 ## Was wird ausgeführt?
 
-Die vollständige Suite umfasst 293 Tests in 35 Testmodulen. Für die Zählung sind die beiden optionalen Gruppen für native CLIs und macOS-Prozessschutz aktiviert.
+Die vollständige Suite umfasst 295 Tests in 35 Testmodulen. Für die Zählung sind die beiden optionalen Gruppen für native CLIs und macOS-Prozessschutz aktiviert.
 
 | Bereich | Tests | Beispiele |
 |---|---:|---|
@@ -32,9 +32,9 @@ Die vollständige Suite umfasst 293 Tests in 35 Testmodulen. Für die Zählung s
 | Prozessgrenze, Start, Netz und Ende | 20 | Nachbarordner, Links, privates HOME, gesperrtes Git, feste Modellroute, Abbruch, eigene Prozessgruppe |
 | GitHub-Schnittstelle | 23 | Login, Zeilenenden, Berechtigungen, Mehrdeutigkeit, Seitennavigation, ETags, Wartezeiten |
 | Statistik, Handoff und Effizienz | 17 | Messwerte, längere Verläufe, Wiederaufnahme, begrenzte Übersicht, keine zusätzliche Modellnachricht bei bloßer Zähleränderung |
-| Modellzugang und Budget | 26 | Projekt- und Rollengrenzen, parallele Anfragen, Denkstufe, Zugangswechsel, lokale Modelle und persönliche Übergabe |
+| Modellzugang und Budget | 28 | Budgetnamen aus bestehenden Profilen, Projekt- und Rollengrenzen, parallele Anfragen, Denkstufe, Zugangswechsel, lokale Modelle und persönliche Übergabe |
 | Dokumentation | 14 | Links, Film, Rollen, Takt, Modulliste, Quellbelege, Versionsbindung, Archify-Download und veraltete Ausgaben |
-| **Gesamt** | **293** | Die folgenden praktischen Kontrollen sind zusätzliche Nachweise. |
+| **Gesamt** | **295** | Die folgenden praktischen Kontrollen sind zusätzliche Nachweise. |
 
 Im Paketverzeichnis auf einem geeigneten Mac mit den installierten CLIs
 

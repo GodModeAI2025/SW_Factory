@@ -6,7 +6,7 @@ Du steuerst die Factory vor Ort. Wo das Modell rechnet und wer bezahlt, hängt v
 
 | Dein Ziel | Weg | Was dafür gebraucht wird |
 |---|---|---|
-| Ein Projekt mit mehreren Rollen bearbeiten | Rollenmatrix mit Cloud-APIs | Eigener API-Zugang der zuständigen Organisation, freigegebene Modell-IDs |
+| Ein Projekt mit mehreren Rollen bearbeiten | Rollenmatrix mit Cloud-APIs | Ein passender API-Schlüssel und freigegebene Modell-IDs |
 | Ein Projekt vollständig mit einem lokalen Modell bearbeiten | Modus `lokal` | OpenCode und ein lokal rechnender, kompatibler Modellserver |
 | Eine Frage im eigenen Claude Code beurteilen | Persönliche Rückfrage | Du prüfst die Vorlage, teilst sie selbst und gibst deine Entscheidung zurück |
 
@@ -23,7 +23,7 @@ Für die folgenden Beispiele heißt das bereits registrierte Projekt `Rechnung`.
 ./hf vorschlaege
 ```
 
-Der Leitstand zeigt CLI, Modell, Denkstufe, Zugangsart, Kostenstelle und die im laufenden UTC-Monat noch zulässigen Anfragen. Bei der Freigabe eines Vorschlags prüft er die Zuordnung erneut. Ein geändertes Profil oder Budget macht einen früheren Freigabecode ungültig. Ein direkter Start mit `--bestaetigt` ist bereits deine Freigabe.
+Der Leitstand zeigt CLI, Modell, Denkstufe, Zugangsart, Budgetname und die im laufenden UTC-Monat noch zulässigen Anfragen. Bei der Freigabe eines Vorschlags prüft er die Zuordnung erneut. Ein geändertes Profil oder Budget macht einen früheren Freigabecode ungültig. Ein direkter Start mit `--bestaetigt` ist bereits deine Freigabe.
 
 ## Zwei Projekte, getrennte Abrechnung
 
@@ -36,17 +36,19 @@ Richte zuerst die [Modell-IDs](README.md#rollen-modelle-und-skills) ein. Hinterl
 | Archiv | LABOR | `HF_LABOR_ANTHROPIC_API_KEY` | `HF_LABOR_OPENAI_API_KEY` |
 
 ```sh
-./hf zugang --projekt Rechnung --profil STUDIO --kostenstelle Studio \
+./hf zugang --projekt Rechnung --profil STUDIO --budgetname Studio \
   --anfragen 120 --rolle entwickler=24 --rolle tester=12 --ausgabe 4096 --bestaetigt
-./hf zugang --projekt Archiv --profil LABOR --kostenstelle Archiv --anfragen 80 --bestaetigt
+./hf zugang --projekt Archiv --profil LABOR --budgetname Archiv --anfragen 80 --bestaetigt
 ./hf zugang --meta --anfragen 60 --bestaetigt
 ./hf zugang --projekt Rechnung
 ./hf doctor --projekt Rechnung
 ```
 
-Der Profilname bestimmt die **Variablennamen**. Fehlt der gewählte Schlüssel, stoppt der Start. Es gibt keinen Rückgriff auf das Standardprofil. Die Kostenstelle ist eine lokale Beschriftung. Die tatsächliche Rechnung gehört zum verwendeten Schlüssel. Prüfe deshalb dessen Organisation. Zwei Namen für denselben Schlüssel bilden keine getrennten Abrechnungen. Git-Autor, Repository und GitHub-Login sind von dieser Wahl unabhängig.
+Der Profilname bestimmt die **Variablennamen**. Fehlt der gewählte Schlüssel, stoppt der Start. Es gibt keinen Rückgriff auf das Standardprofil.
 
-Ohne eigene Konfiguration verwenden die Rollen `STANDARD`. Die lokalen Anfrage- und Ausgabegrenzen sind zunächst offen. Die Meta hat einen eigenen Zähler. Die Projektleitung zählt zum jeweiligen Projekt. Eine Cloud-Meta erhält Zusammenfassungen der für sie sichtbaren Projekte. Wähle eine lokale Meta, wenn die Zusammenfassungen verschiedene Abrechnungsbereiche nicht verlassen sollen.
+Der **Budgetname** hilft dir, den Überblick zu behalten. Ohne Angabe zeigt die Factory den Projektnamen oder „Meta“. Der Name gilt nur vor Ort. Für die Abrechnung zählt das API-Konto, zu dem der Schlüssel gehört. Zwei Budgetnamen für dasselbe Konto trennen die Rechnungen nicht. Git-Autor, Repository und GitHub-Login sind von dieser Wahl unabhängig.
+
+Ohne eigene Konfiguration verwenden die Rollen `STANDARD`. Die lokalen Anfrage- und Ausgabegrenzen sind zunächst offen. Die Meta hat einen eigenen Zähler. Die Projektleitung zählt zum jeweiligen Projekt. Eine Cloud-Meta erhält Zusammenfassungen der für sie sichtbaren Projekte. Wähle eine lokale Meta, wenn diese Informationen auf deinem Rechner bleiben sollen.
 
 ## So wirkt ein Budget
 
@@ -110,10 +112,10 @@ Gib mit `./hf antwort "$FRAGE_ID" "Leere Listen ausdrücklich testen."` deine ei
 
 ## Was ein Abo abdecken kann
 
-Geprüft am 12. Dezember 2026. Maßgeblich sind der konkrete Vertrag, der Tarif und die bei der jeweiligen Organisation aktivierten Optionen. Ein lokaler Start begründet keine pauschale Nutzungsfreigabe.
+Geprüft am 12. Dezember 2026. Maßgeblich sind der konkrete Vertrag, der Tarif und die im jeweiligen API-Konto aktivierten Optionen. Ein lokaler Start begründet keine pauschale Nutzungsfreigabe.
 
-- **Anthropic** bindet [Team-Sitze an einzelne Personen](https://support.claude.com/en/articles/12004354-purchase-and-manage-seats-on-team-plans). Persönliche Zugangsdaten und freie Sitzkontingente werden nicht geteilt. Für bestimmte Max-, Ultra- und Team-Abos gibt es [separat aktivierbares API-Guthaben](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans). Bei Team kann die verknüpfte Organisation das Guthaben gemeinsam für die Messages API nutzen. Nach dessen Verbrauch können weitere Kosten entstehen.
-- **OpenAI** trennt [ChatGPT- und API-Abrechnung](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform). Für [berechtigte Pro- und Business-Abos](https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions) beschreibt OpenAI ebenfalls API-Guthaben für eine verknüpfte Organisation. Das persönliche Codex-Kontingent und dieses Guthaben sind getrennt.
+- **Anthropic** bindet [Team-Sitze an einzelne Personen](https://support.claude.com/en/articles/12004354-purchase-and-manage-seats-on-team-plans). Persönliche Zugangsdaten und freie Sitzkontingente werden nicht geteilt. Für bestimmte Max-, Ultra- und Team-Abos gibt es [separat aktivierbares API-Guthaben](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans). Bei Team teilen sich die Schlüssel des verknüpften API-Kontos das Guthaben für die Messages API. Nach dessen Verbrauch können weitere Kosten entstehen.
+- **OpenAI** trennt [ChatGPT- und API-Abrechnung](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform). Für [berechtigte Pro- und Business-Abos](https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions) beschreibt OpenAI ebenfalls Guthaben für das verknüpfte API-Konto. Das persönliche Codex-Kontingent und dieses Guthaben sind getrennt.
 - **CI und persönliche Anmeldung** hängen von der jeweiligen Integration ab. Anthropic dokumentiert für die [eigene GitHub Action](https://code.claude.com/docs/en/github-actions) auch Abonnement-Tokens. Für gemeinsame Zugänge über mehrere Repositories empfiehlt Anthropic API-Schlüssel oder kurzlebige Anmeldedaten über Workload Identity Federation. Die Factory implementiert keinen OAuth-Vermittler. Beachte die [Bedingungen für Claude Code](https://code.claude.com/docs/en/legal-and-compliance), die [kommerziellen Bedingungen](https://www.anthropic.com/legal/commercial-terms) und die [dienstspezifischen Regeln](https://www.anthropic.com/legal/service-specific-terms).
 - **Geldgrenzen** richtest du beim Anbieter ein. Prüfe die [Ausgabenlimits von Anthropic](https://platform.claude.com/docs/en/api/rate-limits) sowie [API-Projekte und harte Grenzen bei OpenAI](https://help.openai.com/en/articles/9186755-managing-projects-in-the-api-platform). OpenAI weist auf mögliche Verzögerungen bei der Durchsetzung hin. Eine Warnung allein stoppt keine Anfragen. Die Factory erkennt ausgewählte [OpenAI-Abrechnungsfehler](https://help.openai.com/en/articles/6614457-troubleshooting-api-usage-and-spend-limits) und [Anthropic-Abrechnungsfehler](https://platform.claude.com/docs/en/api/errors). Sie prüft keine Rechnung.
 

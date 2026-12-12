@@ -2,12 +2,12 @@
 const FACTORY = {
   repo: {
     "url": "https://github.com/GodModeAI2025/SW_Factory",
-    "revision": "101c34ba459fc62ad32a55e406f6a0a226152aaa"
+    "revision": "1ac13321dd1bc240229142f98fd3f9b28e4beee3"
   },
   viewer: {
     "start": 42,
-    "end": 238460,
-    "sha256": "e9d4f92fb6ca13f9f95563d5245336fbf17740f636c6ab3c9f9ff99ddb4c90dd"
+    "end": 238461,
+    "sha256": "dc4e4fcaf1459ecb3afbe00af9b2e48eef925e810df66252323fc25717fd2f83"
   },
   regeln: {
     "handoff_nach_minuten": 20,
@@ -105,7 +105,7 @@ const FACTORY = {
       "sources": [
         {"path": "hf", "line": 17, "end_line": 23, "label": "Startvorschau im Hauptordner"},
         {"path": "src/proposals.py", "line": 152, "end_line": 172, "label": "Eine Freigabe prüfen"},
-        {"path": "src/budget.py", "line": 212, "end_line": 218, "label": "Modell und Denkstufe an die Freigabe binden"}
+        {"path": "src/budget.py", "line": 227, "end_line": 233, "label": "Modell und Denkstufe an die Freigabe binden"}
       ],
       "row": 0,
       "col": 1
@@ -189,7 +189,7 @@ const FACTORY = {
       "sources": [
         {"path": "src/model_bridge.py", "line": 19, "end_line": 53, "label": "Zugelassene Modellwege"},
         {"path": "src/model_bridge.py", "line": 158, "end_line": 181, "label": "Denkstufe und Ausgabe begrenzen"},
-        {"path": "src/budget.py", "line": 167, "end_line": 185, "label": "API-Versuch vor dem Versand reservieren"}
+        {"path": "src/budget.py", "line": 180, "end_line": 198, "label": "API-Versuch vor dem Versand reservieren"}
       ],
       "row": 2,
       "col": 2

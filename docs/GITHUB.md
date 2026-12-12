@@ -4,7 +4,7 @@ Die lokale Demo läuft ohne Konto. Für GitHub brauchst du die GitHub CLI mit ei
 
 ## Projekt und Konto verbinden
 
-`Projektname` ist ein direkter Unterordner mit eigenem Git-Repository. Sein `origin` verweist auf `github.com/Firma/Projekt`. Die Git-Identität für lokale Commits, der Inhaber des Repositorys und der GitHub-Login können verschieden sein.
+`Projektname` ist ein direkter Unterordner mit eigenem Git-Repository. Sein `origin` verweist auf `github.com/Beispielkonto/Projekt`. Die Git-Identität für lokale Commits, der Inhaber des Repositorys und der GitHub-Login können verschieden sein.
 
 ```sh
 ./hf projekt Projektname --autor "Alex Beispiel" --email alex@example.invalid --github LOGIN
@@ -15,7 +15,7 @@ Registriere jedes weitere Projekt mit seinen eigenen Daten. Die Factory fragt di
 ## Auftrag übernehmen und Frage prüfen
 
 ```sh
-./hf issue Projektname Firma/Projekt 19 --ziel "Der Export enthält beide Namen" --datei kontakt.py
+./hf issue Projektname Beispielkonto/Projekt 19 --ziel "Der Export enthält beide Namen" --datei kontakt.py
 ```
 
 Dieser Befehl liest ein [offenes Issue](https://docs.github.com/en/rest/issues/issues#get-an-issue) und legt einen lokalen Auftrag an. Pull Requests und geschlossene Tickets werden abgelehnt. Der Originaltext bleibt bis 64 KiB einschließlich Zeilenenden in `issue.body` erhalten. Formuliere alle wichtigen Anforderungen im Ziel. Der Brief übernimmt Titel, Ziel, Dateipfade und Entscheidungen. Die Beschreibung bleibt zur Prüfung im privaten Auftrag unter `Projektname/.git/herdr-factory/`. In das lokale Journal auf `factory/stand` gehen unter anderem Titel, Ziel, Issue-URL, Fragen, Antworten und Notizen ein. Sieh diese Texte vor einer bewussten Weitergabe durch. Es werden keine vollständigen Kommentarverläufe in das Factory-Git übernommen.
@@ -33,7 +33,7 @@ ID=HF-7A09C234
 **Dieser Schritt veröffentlicht einen echten [GitHub-Kommentar](https://docs.github.com/en/rest/issues/comments) und kann Benachrichtigungen auslösen.** Prüfe zuerst Repository, Nummer, Frage, Optionen und die entscheidungsbefugte Person. Verwende den tatsächlichen Login der antwortenden Person ohne `@`. Verwende bei weiteren Fragen die jeweils aktuelle Kennung.
 
 ```sh
-./hf senden "${ID}-Q1" Firma/Projekt 19 --erlaube ENTSCHEIDER --bestaetigt
+./hf senden "${ID}-Q1" Beispielkonto/Projekt 19 --erlaube ENTSCHEIDER --bestaetigt
 ```
 
 Die Person antwortet mit einem eigenen Kommentar aus genau einer Zeile, beispielsweise `/answer HF-7A09C234-Q1 PDF zum Lesen`. Ein allgemeines „Ja“, Zitate und Bot-Kommentare lösen keine Entscheidung aus. Die Antwort gilt als fachliche Entscheidung. Sie erteilt keine Berechtigung für Shell-Befehle, Push oder Merge.
