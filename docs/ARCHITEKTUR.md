@@ -20,7 +20,7 @@ Die Karte zeigt ausgewählte **Entscheidungen und Datenwege**. Die Pfeile bilden
 
 ### Was passiert beim Modellwechsel?
 
-1. [Die Aufsicht](../src/supervision.py#L217-L238) unterscheidet knappe Budgets von einem gesperrten Zugang. Grundlage sind [die lokalen Zähler](../src/budget.py#L167-L185) und [erkannte Abrechnungsfehler des Anbieters](../src/meter.py#L31-L48).
+1. [Die Aufsicht](../src/supervision.py#L217-L238) unterscheidet knappe Budgets von einem gesperrten Zugang. Grundlage sind [die lokalen Zähler](../src/budget.py#L167-L185) und [erkannte Abrechnungsfehler des Anbieters](../src/meter.py#L31-L52).
 2. Der Leitstand [ordnet den Stand dem Projekt zu](../src/board.py#L90-L97). Er prüft für die [Übernahme](../src/workers.py#L59-L67) die gesicherte Arbeitskopie und ermittelt den [zulässigen Zugang der Rolle](../src/budget.py#L140-L158).
 3. Für eine [persönliche Rückfrage](../src/supervision.py#L26-L46) erstellst du selbst eine Textvorlage. Die Factory startet dabei keine neue Modellsitzung.
 

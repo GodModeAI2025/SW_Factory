@@ -21,7 +21,7 @@ Die Prüfungen gelten für die in [ADR-0003](../01-ADRs/ADR-0003-projektjournal.
 
 ## Was wird ausgeführt?
 
-Die vollständige Suite umfasst 291 Tests in 35 Testmodulen. Für die Zählung sind die beiden optionalen Gruppen für native CLIs und macOS-Prozessschutz aktiviert.
+Die vollständige Suite umfasst 292 Tests in 35 Testmodulen. Für die Zählung sind die beiden optionalen Gruppen für native CLIs und macOS-Prozessschutz aktiviert.
 
 | Bereich | Tests | Beispiele |
 |---|---:|---|
@@ -32,9 +32,9 @@ Die vollständige Suite umfasst 291 Tests in 35 Testmodulen. Für die Zählung s
 | Prozessgrenze, Start, Netz und Ende | 20 | Nachbarordner, Links, privates HOME, gesperrtes Git, feste Modellroute, Abbruch, eigene Prozessgruppe |
 | GitHub-Schnittstelle | 23 | Login, Zeilenenden, Berechtigungen, Mehrdeutigkeit, Seitennavigation, ETags, Wartezeiten |
 | Statistik, Handoff und Effizienz | 17 | Messwerte, längere Verläufe, Wiederaufnahme, begrenzte Übersicht, keine zusätzliche Modellnachricht bei bloßer Zähleränderung |
-| Modellzugang und Budget | 25 | Projekt- und Rollengrenzen, parallele Anfragen, Denkstufe, Zugangswechsel, lokale Modelle und persönliche Übergabe |
+| Modellzugang und Budget | 26 | Projekt- und Rollengrenzen, parallele Anfragen, Denkstufe, Zugangswechsel, lokale Modelle und persönliche Übergabe |
 | Dokumentation | 13 | Links, Rollen, Takt, Modulliste, Quellbelege, Versionsbindung, Archify-Download und veraltete Ausgaben |
-| **Gesamt** | **291** | Die folgenden praktischen Kontrollen sind zusätzliche Nachweise. |
+| **Gesamt** | **292** | Die folgenden praktischen Kontrollen sind zusätzliche Nachweise. |
 
 Im Paketverzeichnis auf einem geeigneten Mac mit den installierten CLIs
 
@@ -64,7 +64,7 @@ Ohne die beiden Umgebungsvariablen werden native Gruppen ausgelassen. In einer �
 - Bei 28 parallelen Versuchen ließ die Vermittlung genau sechs für die Entwicklung zu. Der Projektzähler erlaubte danach drei weitere für die Architektur. Frühere Anfragen zählten nach einer Regeländerung weiter. Ein alter Sitzungszugang blieb auch nach Rückkehr zur vorherigen Konfiguration ungültig.
 - In einer frischen Installation mit zwei verschiedenen API-Profilen meldete die Diagnose den fehlenden Schlüssel des zweiten Projekts. Das erste Profil blieb getrennt. Im Modus `lokal` funktionierte die Konfigurationsprüfung für alle Rollen ohne API-Schlüssel. Die Cloud-Meta erhielt keine vorgemerkte Meldung über ein inzwischen lokales Projekt.
 - Eine persönliche Frage erreichte in der Simulation weder die Meta noch GitHub. Eine Leitungsantwort blieb gesperrt. Nach der geprüften Entscheidung erschien im nächsten Arbeitsauftrag nur die Antwort.
-- Synthetische Abrechnungsfehler sperrten weitere Versuche der betroffenen Sitzung. Ein gewöhnliches Ratenlimit blieb getrennt. Die Übergabe gelang auch ohne eine weitere Modellantwort.
+- Synthetische Abrechnungsfehler sperrten weitere Versuche der betroffenen Sitzung. Bei HTTP 429 unterschied der Test das erreichte Anthropic-Monatslimit anhand des strukturierten Fehlercodes von einem gewöhnlichen Ratenlimit. Die Übergabe gelang auch ohne eine weitere Modellantwort.
 
 ### Terminal und Modellzugang
 
