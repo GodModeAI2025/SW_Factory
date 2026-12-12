@@ -1,28 +1,40 @@
-"""Offline examples and shipped roles must describe the same installation."""
+"""Verify the shipped documentation offline, including failures caused by stale inputs."""
 
 import json
 import re
+import sys
 import unittest
+import zipfile
+import zlib
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import unquote
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from urllib.parse import unquote, urlsplit
+from xml.etree import ElementTree
 
-import _paths  # noqa: F401
+from _paths import ROOT
 
 import setup_factory
+import skill_library
 
-ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import archify
+
+import docs
+
 DOCS = ROOT / "docs"
 
 
 class LandingPage(HTMLParser):
-    def __init__(self):
+    def __init__(self, path):
         super().__init__()
         self.ids = []
         self.links = []
         self.assets = []
         self.roles = set()
         self.select = None
+        self.feed(path.read_text(encoding="utf-8"))
 
     def handle_starttag(self, tag, attrs):
         data = dict(attrs)
@@ -42,38 +54,143 @@ class LandingPage(HTMLParser):
             self.select = None
 
 
-class Published(unittest.TestCase):
-    def setUp(self):
-        self.html = LandingPage()
-        self.html.feed((DOCS / "index.html").read_text())
-        self.script = (DOCS / "beispiel.js").read_text()
+def generated(key):
+    data = (DOCS / "daten.js").read_text()
+    return json.JSONDecoder().raw_decode(data.split("\n  " + key + ": ", 1)[1])[0]
 
+
+class Published(unittest.TestCase):
     def test_examples_are_local_and_each_link_and_field_resolves(self):
-        self.assertEqual(len(self.html.ids), len(set(self.html.ids)))
-        self.assertEqual(set(self.html.assets), {"style.css", "beispiel.js"})
-        for file in self.html.assets:
-            self.assertTrue((DOCS / file).is_file())
-        for href in self.html.links:
-            if href.startswith("#"):
-                self.assertIn(href[1:], self.html.ids)
-            else:
-                self.assertTrue(href.startswith("https://github.com/GodModeAI2025/SW_Factory"))
-        for ref in re.findall(r'byId\("([^"]+)"\)', self.script):
-            self.assertIn(ref, self.html.ids)
-        for word in ("innerHTML", "localStorage", "sessionStorage", "fetch(", "XMLHttpRequest", "WebSocket", "eval("):
-            self.assertNotIn(word, self.script)
+        for file in (DOCS / "index.html", DOCS / "architektur/index.html"):
+            page = LandingPage(file)
+            self.assertEqual(len(page.ids), len(set(page.ids)))
+            for asset in page.assets:
+                self.assertTrue((file.parent / asset).is_file(), asset)
+            for href in page.links:
+                if href.startswith("#"):
+                    self.assertIn(href[1:], page.ids)
+                elif href.startswith("https://"):
+                    self.assertTrue(href.startswith(archify.REPOSITORY))
+                    parts = re.split("/(?:blob|tree)/main/", urlsplit(href).path)
+                    if len(parts) == 2:
+                        self.assertTrue((ROOT / unquote(parts[1])).exists(), href)
+                else:
+                    path = file.parent / urlsplit(href).path
+                    self.assertTrue(path.is_file(), href)
+                    if "#" in href:
+                        self.assertIn(urlsplit(href).fragment, LandingPage(path).ids)
+            for script in (file.parent / asset for asset in page.assets if asset.endswith(".js")):
+                for ref in re.findall(r'(?:byId|getElementById)\("([^"]+)"\)', script.read_text()):
+                    self.assertIn(ref, page.ids)
+                for word in (
+                    "innerHTML",
+                    "localStorage",
+                    "sessionStorage",
+                    "fetch(",
+                    "XMLHttpRequest",
+                    "WebSocket",
+                    "eval(",
+                ):
+                    self.assertNotIn(word, script.read_text())
 
     def test_demo_covers_the_default_roles_and_native_skills(self):
-        cfg = json.loads((ROOT / "00-Skills/rollen.json").read_text())
-        self.assertEqual(self.html.roles, set(cfg["rollen"]))
-        for role, info in cfg["rollen"].items():
-            self.assertIn(role + ": [", self.script)
-            for skill in info["skills"] + cfg["immer"]:
-                self.assertIn('"' + skill + '"', self.script)
+        config = archify.read(ROOT / "00-Skills/rollen.json")
+        self.assertEqual(LandingPage(DOCS / "index.html").roles, set(config["rollen"]))
+        for key in ("rollen", "immer", "dateitypen"):
+            self.assertEqual(generated(key), config[key])
+        for role, info in generated("rollen").items():
+            status = "LEITUNG" if role in skill_library.LEADERS else "GETESTET" if role == "reviewer" else "AKTIV"
+            self.assertIn(role + ': "', (DOCS / "beispiel.js").read_text())
+            for ext in (".swift", ".py"):
+                leader = status == "LEITUNG"
+                expected = generated("immer") + info["skills"]
+                if not leader:
+                    expected.extend(k for k, types in generated("dateitypen").items() if ext in types)
+                result = skill_library.select([] if leader else ["x" + ext], status, role)
+                self.assertEqual(result["skills"], expected)
+                self.assertEqual(result["kind"], info["cli"])
+
+    def test_timing_and_consumption_defaults_follow_the_configuration(self):
+        actual = archify.read(ROOT / "betrieb.json")
+        rules = generated("regeln")
+        labels = re.findall(r'data-rule="(\w+)">(\d+)<', (DOCS / "index.html").read_text())
+        self.assertEqual({name: int(value) for name, value in labels}, rules)
+        self.assertEqual({k: actual[k] for k in rules}, rules)
 
     def test_local_markdown_links_and_installation_list(self):
-        for path in [*ROOT.glob("*.md"), *DOCS.glob("*.md")]:
-            for ref in re.findall(r"\]\(([^)]+)\)", path.read_text()):
-                if not ref.startswith(("https://", "#")):
-                    self.assertTrue((path.parent / unquote(ref.split("#")[0])).is_file(), ref)
-        self.assertEqual({p.stem for p in (ROOT / "src").glob("*.py")}, set(setup_factory.MODULES))
+        for base in (ROOT, DOCS, ROOT / "01-ADRs", ROOT / "src"):
+            for path in base.glob("*.md"):
+                for ref in re.findall(r"\]\(([^)]+)\)", path.read_text()):
+                    if not ref.startswith(("https://", "#")):
+                        target = (path.parent / unquote(ref.split("#")[0])).resolve()
+                        self.assertTrue(target.is_relative_to(ROOT) and target.exists(), (path, ref))
+        modules = {p.stem for p in (ROOT / "src").glob("*.py")}
+        self.assertEqual(modules, set(setup_factory.MODULES))
+        references = re.findall(r"\]\((\w+)\.py\)", (ROOT / "src/README.md").read_text())
+        self.assertEqual(modules, set(references))
+        self.assertFalse(list(ROOT.glob("*.py")))
+
+    def test_architecture_has_current_sources_and_reproducible_previews(self):
+        docs.build()
+        spec = archify.specification()
+        self.assertEqual(generated("bausteine"), spec["components"])
+        self.assertEqual(generated("repo"), spec["meta"]["repository"])
+        for path in (DOCS / "assets").glob("*.svg"):
+            ElementTree.parse(path)
+        root = ElementTree.parse(archify.MAP / "factory.svg")
+        nodes = {e.attrib["id"] for e in root.findall(".//{*}g[@id]")}
+        self.assertEqual(nodes, {item["id"] for item in spec["components"]})
+
+    def test_wrong_range_or_missing_file_is_rejected(self):
+        for key, value in (("path", "../missing.py"), ("line", 0), ("end_line", 10_000)):
+            spec = archify.specification()
+            spec["components"][0]["sources"][0][key] = value
+            with self.assertRaises(ValueError):
+                archify.evidence(spec, archify.inputs())
+
+    def test_unknown_node_and_duplicate_edge_are_rejected(self):
+        spec = archify.specification()
+        spec["connections"][0]["from"] = "missing"
+        with self.assertRaises(ValueError):
+            archify.evidence(spec, archify.inputs())
+        spec["connections"][0] = spec["connections"][1]
+        with self.assertRaises(ValueError):
+            docs.drawing(spec)
+
+    def test_changed_rules_and_program_require_review(self):
+        for file in ("src/watch.py", "00-Skills/rollen.json", "betrieb.json", "01-ADRs/ADR-0002-qualitaet.md"):
+            changed = archify.inputs()
+            changed[file] = "changed"
+            message = "Leitstand" if file == "src/watch.py" else "Geändert"
+            with self.assertRaisesRegex(ValueError, message):
+                archify.check_archive(archify.ARCHIVE.read_bytes(), archify.specification(), changed)
+
+    def test_edited_explanation_needs_a_new_archify_export(self):
+        spec = archify.specification()
+        spec["components"][0]["explanation"] += " Änderung"
+        with self.assertRaisesRegex(ValueError, "Archify-Ausgabe"):
+            archify.check_archive(archify.ARCHIVE.read_bytes(), spec, archify.inputs())
+
+    def test_stale_preview_fails_check_without_being_overwritten(self):
+        with (
+            patch.object(docs, "preview", return_value=b"old illustration"),
+            self.assertRaisesRegex(ValueError, "factory.svg veraltet"),
+        ):
+            docs.build()
+
+    def test_browser_can_open_the_exact_downloaded_viewer(self):
+        data = generated("viewer")
+        raw = archify.ARCHIVE.read_bytes()
+        self.assertEqual(archify.digest(raw), data["sha256"])
+        html = zlib.decompress(raw[data["start"] : data["end"]], -15)
+        with zipfile.ZipFile(archify.ARCHIVE) as archive:
+            self.assertEqual(html, archive.read("factory.html"))
+        self.assertIn(b'<html lang="de"', html)
+        self.assertIn(b"function readerLink(state)", html)
+        self.assertIn(b"data-reading-link-template", html)
+
+    def test_required_history_is_not_silently_skipped_in_ci(self):
+        with TemporaryDirectory() as tmp, patch.object(archify, "ROOT", Path(tmp)):
+            archify.verify_git("0" * 40, {}, required=False)
+            with self.assertRaisesRegex(ValueError, "Quellcommit"):
+                archify.verify_git("0" * 40, {}, required=True)

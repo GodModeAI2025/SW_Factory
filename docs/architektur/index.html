@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark">
+  <title>Systemkarte in Archify · Herdr Factory</title>
+  <link rel="icon" href="../assets/logo.svg">
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #0a1119; color: #ebf4ff; font: 16px/1.5 system-ui, sans-serif }
+    nav { padding: .8rem 4vw; display: flex; gap: 1rem; align-items: center; justify-content: space-between;
+      background: #101c27; border-bottom: 1px solid #293849; font-size: .92rem }
+    a { color: #7deac9; text-underline-offset: .25em }
+    nav a { text-decoration: none }
+    a:hover, a:focus-visible { text-decoration: underline }
+    strong { font-weight: 580 }
+    #hint { max-width: 46rem; margin: 1.5rem auto; padding: 0 1.2rem }
+    img { max-width: 100%; height: auto }
+    iframe { display: block; width: 100%; height: calc(100dvh - 3.2rem); border: 0; background: white }
+    [hidden] { display: none }
+    @media (max-width: 630px) { strong { display: none } nav { font-size: .84rem } }
+  </style>
+  <script src="../daten.js"></script>
+</head>
+<body>
+  <nav aria-label="Architektur">
+    <a href="../index.html#architektur">← Zur Systemkarte</a>
+    <strong>Herdr Factory &nbsp; / &nbsp; Archify</strong>
+    <a href="archify.zip" download>Offline-Paket ↓</a>
+  </nav>
+  <main>
+    <div id="hint">
+      <h1>Herdr Factory</h1>
+      <p id="status" role="status">Die interaktive Ansicht braucht JavaScript. Hier siehst du die Übersicht.</p>
+      <p>Für die vollständige Offline-Ansicht <a href="archify.zip" download>das ZIP herunterladen</a>,
+        entpacken und <code>factory.html</code> öffnen. Die Grafik liegt auch als SVG bei.</p>
+      <img src="factory.svg" width="980" height="520" alt="Freigaben, Vorschläge und Antworten gehen an den Leitstand. Er veranlasst die Startprüfung, dokumentiert Übergaben und führt zur Abnahme.">
+    </div>
+    <iframe id="viewer" title="Interaktive Archify-Karte der Herdr Factory" hidden
+      sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads" allow="fullscreen; clipboard-write"></iframe>
+  </main>
+  <script>
+    async function openDiagram() {
+      const status = document.getElementById("status");
+      if (location.protocol === "file:") {
+        status.textContent = "Diese Vorschau läuft lokal. Die Systemkarte auf der Startseite ist auch offline interaktiv.";
+        return;
+      }
+      status.textContent = "Die Systemkarte wird geladen und geprüft …";
+      try {
+        const {start, end, sha256} = FACTORY.viewer;
+        const response = await fetch("archify.zip", {credentials: "omit", referrerPolicy: "no-referrer"});
+        if (!response.ok) throw new Error();
+        const blob = await response.blob();
+        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()));
+        if (Array.from(digest, n => n.toString(16).padStart(2, "0")).join("") !== sha256) throw new Error();
+        const data = blob.slice(start, end).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        const viewer = document.getElementById("viewer");
+        // The downloaded viewer stays unchanged. Shared links point back to this page.
+        const page = new URL("index.html", location.href).href;
+        const state = new URLSearchParams(location.search).get("sicht") || "";
+        const hash = new URLSearchParams(state.slice(0, 1000)).toString();
+        const html = (await new Response(data).text())
+          .replace("<html ", '<html data-reading-link-template="' + page + '?sicht={state}" ')
+          .replace(" autofocus>", ">");
+        const url = URL.createObjectURL(new Blob([html], {type: "text/html;charset=UTF-8"}));
+        viewer.src = url + (hash ? "#" + hash : "");
+        window.addEventListener("pagehide", event => {
+          if (!event.persisted) URL.revokeObjectURL(url);
+        }, {once: true});
+        viewer.hidden = false;
+        document.getElementById("hint").hidden = true;
+      } catch {
+        status.textContent = "Der Browser konnte die interaktive Ansicht nicht laden. Die Übersicht und das Offline-Paket sind hier verfügbar.";
+      }
+    }
+    openDiagram();
+  </script>
+</body>
+</html>

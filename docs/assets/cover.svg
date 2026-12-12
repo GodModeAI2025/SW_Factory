@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+  viewBox="0 0 1200 368" width="1200" height="368" role="img">
+  <title>Herdr Factory · Viele Projekte. Ein Leitstand.</title>
+  <desc>Meta und Leitstand koordinieren zwei getrennte Projekte mit eigenen Git-Repositories.</desc>
+  <defs>
+    <radialGradient id="backdrop" cx=".8" cy=".35" r=".7">
+      <stop stop-color="#11313c"/><stop offset="1" stop-color="#090f17"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="368" rx="22" fill="url(#backdrop)"/>
+  <g transform="translate(62 63) scale(.85)">
+  <path fill="#8dfcda" d="M24 2 45 13.5 24 25 3 13.5ZM3 20l21 11.5L45 20v6L24 37.5 3 26Z"/>
+  <path fill="#54c5c6" d="M3 31l21 11.5L45 31v5L24 47 3 36Z"/>
+
+  </g>
+  <g font-family="Helvetica,Arial,sans-serif">
+    <text x="121" y="91" fill="#86f4d0" font-size="18" letter-spacing="3.1">LOKALE KI-ORCHESTRIERUNG</text>
+    <text x="57" y="201" fill="#f3f7fa" font-size="86" font-weight="bold" letter-spacing="-4">Herdr Factory</text>
+    <text x="62" y="273" fill="#bbeada" font-size="39" letter-spacing="-1">Viele Projekte. Ein Leitstand.</text>
+  </g>
+  <g transform="translate(660 -13) scale(.725)" fill="none">
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2=".95" y2="1">
+      <stop stop-color="#39576b"/><stop offset=".46" stop-color="#193340"/><stop offset="1" stop-color="#0b1c2a"/>
+    </linearGradient>
+    <linearGradient id="screen" x1=".2" y1="0" x2=".75" y2=".84">
+      <stop stop-color="#59e6c6"/><stop offset=".28" stop-color="#246969"/><stop offset=".82" stop-color="#104c52"/><stop offset="1" stop-color="#1b6865"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2=".45">
+      <stop stop-color="#3dacb1"/><stop offset=".42" stop-color="#e4fff7"/><stop offset=".76" stop-color="#68ffd9"/><stop offset="1" stop-color="#34b0a7"/>
+    </linearGradient>
+    <linearGradient id="case">
+      <stop stop-color="#274153"/><stop offset=".475" stop-color="#142736"/><stop offset=".503" stop-color="#385361"/>
+      <stop offset=".54" stop-color="#102636"/><stop offset="1" stop-color="#0a1a28"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#459a97"/><stop offset=".06" stop-color="#216760"/><stop offset=".48" stop-color="#1e565b"/>
+      <stop offset=".5" stop-color="#72d8c0"/><stop offset=".55" stop-color="#184d51"/><stop offset="1" stop-color="#0a2e3b"/>
+    </linearGradient>
+    <linearGradient id="blue">
+      <stop stop-color="#365585"/><stop offset=".32" stop-color="#243b5a"/><stop offset=".98" stop-color="#18263e"/>
+    </linearGradient>
+    <linearGradient id="shine">
+      <stop stop-color="#81ffda" stop-opacity=".04"/><stop offset=".5" stop-color="#dcfff9"/>
+      <stop offset="1" stop-color="#7ffede" stop-opacity=".02"/>
+    </linearGradient>
+    <radialGradient id="pool">
+      <stop stop-color="#15e0c4" stop-opacity=".34"/><stop offset="1" stop-color="#0e998a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="soft">
+      <stop stop-color="white"/><stop offset=".67" stop-color="white" stop-opacity=".73"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="56" height="28" patternUnits="userSpaceOnUse">
+      <path d="M0 0 56 28M0 28 56 0" stroke="#396674" stroke-width=".8" opacity=".55"/>
+      <circle cx="28" cy="14" r="1.15" fill="#6ba6b7" opacity=".65"/>
+    </pattern>
+    <mask id="fade"><ellipse cx="360" cy="310" rx="415" ry="244" fill="url(#soft)"/></mask>
+    <filter id="light" x="-60%" y="-90%" width="220%" height="280%"><feGaussianBlur stdDeviation="5"/></filter>
+    <filter id="bloom" x="-60%" y="-90%" width="220%" height="280%"><feGaussianBlur stdDeviation="13"/></filter>
+    <path id="tile" d="M-154-7-14-77Q0-84 14-77L154-7Q168 0 154 7L14 77Q0 84-14 77L-154 7Q-168 0-154-7Z"/>
+    <path id="wall" d="M-161 0V27Q-161 31-154 34L-14 104Q0 111 14 104L154 34Q161 31 161 27V0Z"/>
+    <path id="lip" d="M-161 0Q-161 4-154 7L-14 77Q0 84 14 77L154 7Q161 4 161 0"/>
+    <path id="vents" d="M0 0v7m5-4v7m5-4v7m5-4v7m5-4v7m5-4v7m5-4v7m5-4v7m5-4v7"/>
+    <g id="status">
+      <circle r="2.5"/><circle cx="9" cy="4.5" r="2.5"/><circle cx="18" cy="9" r="2.5"/>
+    </g>
+    <g id="slab" stroke-linejoin="round">
+      <use xlink:href="#wall" fill="url(#case)" stroke="#365569" stroke-width="1.5"/>
+      <use xlink:href="#tile" fill="url(#glass)" stroke="#5d8897" stroke-width="1.3"/>
+      <use xlink:href="#tile" transform="scale(.915)" stroke="#6b909e" stroke-opacity=".45"/>
+      <use xlink:href="#lip" y="21" stroke="#081821" stroke-width="2"/>
+      <use xlink:href="#lip" stroke="url(#shine)" stroke-width="1.5"/>
+      <use xlink:href="#status" x="-141" y="23" fill="#87f8dc"/>
+      <use xlink:href="#vents" transform="translate(130 24) scale(-1 1)" stroke="#040c15" stroke-width="2"/>
+      <use xlink:href="#vents" transform="translate(-79 51)" stroke="#0a1922" stroke-width="2"/>
+    </g>
+    <g id="pin"><circle r="7" stroke="currentColor" opacity=".28"/><circle r="3" fill="currentColor"/></g>
+    <g id="project">
+      <ellipse cx="0" cy="42" rx="138" ry="65" fill="#030913" opacity=".75" filter="url(#bloom)"/>
+      <g transform="scale(.69)">
+        <use xlink:href="#slab" y="17"/>
+        <use xlink:href="#lip" y="19" stroke="currentColor" stroke-width="4" filter="url(#light)"/>
+        <use xlink:href="#lip" y="19" stroke="currentColor" stroke-width="2"/>
+        <use xlink:href="#wall" transform="scale(1 .99) translate(0 -10)" fill="url(#case)" stroke="#345366"/>
+        <use xlink:href="#tile" y="-10" fill="url(#glass)" stroke="currentColor" stroke-width="1.6"/>
+        <use xlink:href="#tile" transform="translate(0 -10) scale(.91)" fill="none" stroke="currentColor" stroke-opacity=".4"/>
+        <use xlink:href="#status" x="-138" y="13" fill="currentColor"/>
+        <path d="M33 59 132 10" stroke="currentColor" stroke-opacity=".75" stroke-width="2.4"/>
+        <g transform="matrix(1 .5 -1 .5 0 -11)" stroke="currentColor" stroke-width="4" stroke-linejoin="round">
+          <path d="M-42-32Q-42-36-38-36H-9L1-27H37Q42-27 42-22V28Q42 33 37 33H-37Q-42 33-42 28Z" fill="currentColor" fill-opacity=".09"/>
+          <path d="M-41 -12H41M-26 15H-9M0 15H21" stroke-linecap="round"/>
+        </g>
+      </g>
+    </g>
+    <path id="leftCable" d="m306 319-31 16q-11 5-23 0l-14-7q-11-6-21 0l-64 32"/>
+    <path id="rightCable" d="m414 319 31 16q11 5 23 0l14-7q11-6 21 0l64 32"/>
+  </defs>
+  <style>
+    .note path { fill: none } .note { font: 500 15px ui-monospace,Menlo,monospace; letter-spacing: .45px; fill: #cbe4e9 }
+    .pulse { animation: signal 4s linear infinite; stroke-dasharray: 8 147 }
+    @keyframes signal { to { stroke-dashoffset: -155 } }
+    @media (prefers-reduced-motion: reduce) { .pulse { animation: none } }
+  </style>
+  <g mask="url(#fade)">
+    <path d="M0 0H720V542H0Z" fill="url(#grid)"/>
+    <path d="M-1 214 360 33l361 181M-1 374 360 555 721 374M-1 301 360 121l361 180-361 181Z" stroke="#7ea2ae" stroke-opacity=".38" stroke-width=".9"/>
+    <path d="m360 155 281 140-281 141L79 295Z" stroke="#62bab4" stroke-dasharray="3 6" opacity=".65"/>
+    <path d="m11 175 208 104m288-2 208-104M38 492l173-87m302 0 173 87" stroke="#74a2ac" opacity=".35"/>
+  </g>
+  <ellipse cx="360" cy="252" rx="291" ry="251" fill="url(#pool)" opacity=".67"/>
+  <g opacity=".74" stroke="#76adae" stroke-width="1">
+    <path d="M97 202h10m-5-5v10m475 10h10m-5-5v10M286 456h10m-5-5v10m121-19h10m-5-5v10M519 86h10m-5-5v10"/>
+  </g>
+  <g stroke-width="4" filter="url(#light)">
+    <use xlink:href="#leftCable" stroke="#56f5ce"/><use xlink:href="#rightCable" stroke="#8aa7ff"/>
+  </g>
+  <g stroke-width="2">
+    <use xlink:href="#leftCable" stroke="#40bfae"/><use xlink:href="#rightCable" stroke="#758dd8"/>
+    <use xlink:href="#leftCable" stroke="#e1fff5" class="pulse"/><use xlink:href="#rightCable" stroke="#f1ecff" class="pulse"/>
+  </g>
+  <g transform="translate(360 254)">
+    <use xlink:href="#tile" y="40" fill="#040915" opacity=".9" filter="url(#bloom)"/>
+    <use xlink:href="#slab"/>
+    <use xlink:href="#lip" y="4" stroke="#61ddca" opacity=".8"/>
+    <use xlink:href="#tile" transform="translate(0 -7) scale(.86)" fill="url(#pool)" stroke="#6bf4dd" stroke-dasharray="4 6"/>
+    <use xlink:href="#lip" y="-18" stroke="#58ffd8" stroke-width="5" filter="url(#light)" opacity=".5"/>
+    <use xlink:href="#lip" y="-18" stroke="#58ffdb" stroke-width="1.4"/>
+    <use xlink:href="#slab" y="-49"/>
+    <use xlink:href="#tile" transform="translate(0 -51) scale(.87)" fill="url(#pool)" stroke="#60efd1"/>
+    <use xlink:href="#tile" transform="translate(0 -75) scale(.83)" fill="#47eacb" opacity=".44" filter="url(#bloom)"/>
+    <path d="M-126-103v48M126-103v48M0-35V16" stroke="#98ffe2" stroke-width="1.4" stroke-dasharray="3 4"/>
+    <use xlink:href="#lip" y="-81" stroke="#4affce" stroke-width="5" filter="url(#light)"/>
+    <use xlink:href="#lip" y="-81" stroke="#86ffdb" stroke-width="2"/>
+    <use xlink:href="#wall" y="-115" fill="url(#edge)" stroke="#5fe4c3" stroke-width="1.3"/>
+    <use xlink:href="#tile" y="-115" fill="url(#screen)" stroke="url(#rim)" stroke-width="2"/>
+    <use xlink:href="#tile" transform="translate(0 -115) scale(.905)" fill="url(#grid)" stroke="#82fddb" stroke-opacity=".68"/>
+    <use xlink:href="#lip" y="-109" stroke="url(#shine)" stroke-width="1.8"/>
+    <use xlink:href="#status" x="-137" y="-90" fill="#aeffe4"/>
+    <path d="m30-34 96-48" stroke="#78eacd" stroke-width="3"/>
+    <g transform="translate(0 -120) scale(1.35 1.07)">
+      <path d="M0-37 53-11 0 15-53-11Zm-53 34L0 23 53-3V5L0 31-53 5Zm0 17L0 40 53 14v7L0 47-53 21Z" fill="#59ffce" filter="url(#light)"/>
+      <path d="M0-37 53-11 0 15-53-11Z" fill="#dbfff3"/>
+      <path d="M-53-3 0 23 53-3V5L0 31-53 5Z" fill="#9dffdc"/>
+      <path d="M-53 14 0 40 53 14v7L0 47-53 21Z" fill="#68fbd4"/>
+    </g>
+  </g>
+  <use xlink:href="#project" x="143" y="388" color="#69eec8"/>
+  <use xlink:href="#project" x="577" y="388" color="#a6baff"/>
+  <g class="note">
+    <path d="M152 95h54l42 35" stroke="#66bcae"/>
+    <use xlink:href="#pin" x="248" y="130" color="#8bffdb"/>
+    <text x="146" y="100" text-anchor="end">Meta</text>
+    <path d="M476 218 551 174h44" stroke="#84aecc"/>
+    <use xlink:href="#pin" x="476" y="218" color="#acf5f5"/>
+    <text x="602" y="179">Leitstand</text>
+    <text x="143" y="505" text-anchor="middle" fill="#96fada">Projekt A</text>
+    <text x="577" y="505" text-anchor="middle" fill="#c1ccff">Projekt B</text>
+  </g>
+
+  </g>
+</svg>

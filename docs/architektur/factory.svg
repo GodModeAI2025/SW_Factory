@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="520" viewBox="0 0 980 520" role="img">
+<title>Herdr Factory · Zuständigkeiten und Übergaben</title>
+<desc>Freigaben, Vorschläge und Antworten gehen an den Leitstand. Er prüft Aufträge und führt das Journal.</desc>
+<defs>
+<pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse">
+<circle cx="2" cy="2" r="0.9" fill="#263741"/></pattern>
+<marker id="default" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+<path d="M0 0L6 3L0 6Z" fill="#abc2d7"/></marker>
+<marker id="emphasis" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+<path d="M0 0L6 3L0 6Z" fill="#6af1cb"/></marker>
+<marker id="dashed" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+<path d="M0 0L6 3L0 6Z" fill="#c2b9ff"/></marker>
+</defs>
+<rect width="980" height="520" rx="20" fill="#0b141e"/>
+<rect width="980" height="520" rx="20" fill="url(#grid)"/>
+<g text-anchor="middle" font-family="Helvetica,Arial,sans-serif">
+<path d="M151 127 V160 Q151 171 162 171 H441 Q452 171 452 182 V212" stroke="#abc2d7" stroke-width="2" fill="none" marker-end="url(#default)"/>
+<text x="291" y="160" fill="#abc2d7" stroke="#0b141e" stroke-width="7" paint-order="stroke" font-size="14">Vorschlag</text>
+<path d="M490 127 V212" stroke="#6af1cb" stroke-width="2" fill="none" marker-end="url(#emphasis)"/>
+<text x="490" y="176" fill="#6af1cb" stroke="#0b141e" stroke-width="7" paint-order="stroke" font-size="14">Freigabe</text>
+<path d="M829 127 V160 Q829 171 818 171 H539 Q528 171 528 182 V212" stroke="#c2b9ff" stroke-width="2" fill="none" marker-end="url(#dashed)" stroke-dasharray="6 5"/>
+<text x="682" y="160" fill="#c2b9ff" stroke="#0b141e" stroke-width="7" paint-order="stroke" font-size="14">Antwort</text>
+<path d="M490 307 V339 Q490 350 479 350 H162 Q151 350 151 361 V392" stroke="#6af1cb" stroke-width="2" fill="none" marker-end="url(#emphasis)"/>
+<text x="316" y="338" fill="#6af1cb" stroke="#0b141e" stroke-width="7" paint-order="stroke" font-size="14">Auftrag</text>
+<path d="M267 440 H373" stroke="#6af1cb" stroke-width="2" fill="none" marker-end="url(#emphasis)"/>
+<text x="320" y="427" fill="#6af1cb" stroke="#0b141e" stroke-width="7" paint-order="stroke" font-size="14">Start</text>
+<path d="M606 440 H712" stroke="#abc2d7" stroke-width="2" fill="none" marker-end="url(#default)"/>
+<text x="659" y="427" fill="#abc2d7" stroke="#0b141e" stroke-width="7" paint-order="stroke" font-size="14">Anfrage</text>
+<path d="M374 260 H268" stroke="#abc2d7" stroke-width="2" fill="none" marker-end="url(#default)"/>
+<text x="320" y="247" fill="#abc2d7" stroke="#0b141e" stroke-width="7" paint-order="stroke" font-size="14">Übergabe</text>
+<path d="M606 260 H712" stroke="#abc2d7" stroke-width="2" fill="none" marker-end="url(#default)"/>
+<text x="659" y="247" fill="#abc2d7" stroke="#0b141e" stroke-width="7" paint-order="stroke" font-size="12">Test und Review</text>
+<g id="start" transform="translate(490 80)">
+<rect x="-116" y="-47" width="232" height="94" rx="13" fill="#111f2b" stroke="#354c60" stroke-width="2"/>
+<text y="-4" font-size="21" font-weight="bold" fill="#f2f9ff">Dein Terminal</text>
+<text y="23" font-size="16" fill="#c1d5e6">./hf im Hauptordner</text>
+</g>
+<g id="leitung" transform="translate(151 80)">
+<rect x="-116" y="-47" width="232" height="94" rx="13" fill="#111f2b" stroke="#354c60" stroke-width="2"/>
+<text y="-4" font-size="21" font-weight="bold" fill="#f2f9ff">Orchestratoren</text>
+<text y="23" font-size="16" fill="#c1d5e6">Meta und Projektleitung</text>
+</g>
+<g id="leitstand" transform="translate(490 260)">
+<rect x="-116" y="-47" width="232" height="94" rx="13" fill="#123832" stroke="#69f1ca" stroke-width="2"/>
+<text y="-4" font-size="21" font-weight="bold" fill="#7ff8d8">Leitstand</text>
+<text y="23" font-size="16" fill="#c1d5e6">Steuert Herdr</text>
+</g>
+<g id="issues" transform="translate(829 80)">
+<rect x="-116" y="-47" width="232" height="94" rx="13" fill="#111f2b" stroke="#354c60" stroke-width="2"/>
+<text y="-4" font-size="21" font-weight="bold" fill="#f2f9ff">GitHub Issues</text>
+<text y="23" font-size="16" fill="#c1d5e6">Optional je Projekt</text>
+</g>
+<g id="pruefung" transform="translate(151 440)">
+<rect x="-116" y="-47" width="232" height="94" rx="13" fill="#111f2b" stroke="#354c60" stroke-width="2"/>
+<text y="-4" font-size="21" font-weight="bold" fill="#f2f9ff">Startprüfung</text>
+<text y="23" font-size="16" fill="#c1d5e6">Dateien, Last, Skills</text>
+</g>
+<g id="arbeit" transform="translate(490 440)">
+<rect x="-116" y="-47" width="232" height="94" rx="13" fill="#111f2b" stroke="#354c60" stroke-width="2"/>
+<text y="-4" font-size="21" font-weight="bold" fill="#f2f9ff">Arbeitskopie</text>
+<text y="23" font-size="16" fill="#c1d5e6">Pro Auftrag getrennt</text>
+</g>
+<g id="modell" transform="translate(829 440)">
+<rect x="-116" y="-47" width="232" height="94" rx="13" fill="#111f2b" stroke="#354c60" stroke-width="2"/>
+<text y="-4" font-size="21" font-weight="bold" fill="#f2f9ff">Modellzugang</text>
+<text y="23" font-size="16" fill="#c1d5e6">API oder lokales Modell</text>
+</g>
+<g id="journal" transform="translate(151 260)">
+<rect x="-116" y="-47" width="232" height="94" rx="13" fill="#111f2b" stroke="#354c60" stroke-width="2"/>
+<text y="-4" font-size="21" font-weight="bold" fill="#f2f9ff">Projektjournal</text>
+<text y="23" font-size="16" fill="#c1d5e6">factory/stand</text>
+</g>
+<g id="abnahme" transform="translate(829 260)">
+<rect x="-116" y="-47" width="232" height="94" rx="13" fill="#111f2b" stroke="#354c60" stroke-width="2"/>
+<text y="-4" font-size="21" font-weight="bold" fill="#f2f9ff">Abnahme</text>
+<text y="23" font-size="16" fill="#c1d5e6">Ein geprüfter Commit</text>
+</g>
+</g>
+</svg>

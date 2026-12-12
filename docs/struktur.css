@@ -1,0 +1,212 @@
+/* Interactive system map and local folder example */
+.map-panel, .example {
+  border: 1px solid #2a3947;
+  border-radius: 20px;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1.77fr) minmax(350px, 1fr);
+  background: var(--surface);
+}
+.map-panel { --incoming: var(--lilac); --outgoing: var(--mint); --other: #466072 }
+.map-left {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    radial-gradient(ellipse at 50% 52%, #13756122, transparent 62%),
+    radial-gradient(#2841538c .9px, transparent .9px) 0 0 / 18px 18px, #0b141e;
+}
+.map-bar, .map-bottom, .map-foot, .panel-top, .file, .project {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+}
+.map-bar, .map-bottom { padding: 1.3rem 1.65rem; background: #0c1620c9 }
+.map-bar { border-bottom: 1px solid var(--subtle) }
+.map-bottom { padding-block: 1rem; border-top: 1px solid var(--subtle) }
+.map-bottom, .map-bottom a, .map-foot, .map-foot a { font-size: .86rem; color: var(--muted); text-decoration: none }
+.map-foot { margin-top: .9rem; flex-wrap: wrap }
+.map-foot span a { text-decoration: underline }
+.map-foot #revision { font-family: var(--mono); font-size: .81rem }
+.map-bottom a:hover, .map-foot a:hover { color: var(--mint) }
+.legend, .legend span { display: flex; align-items: center; gap: 1.2rem }
+.legend span { gap: .46rem }
+.legend span::before { content: ""; height: 7px; width: 7px; background: var(--incoming); border-radius: 50% }
+.legend span + span::before { background: var(--outgoing) }
+#map { position: relative; width: 100%; aspect-ratio: 980 / 520; margin: auto; container-type: inline-size }
+#map > img, #map > svg { width: 100%; height: auto }
+#map > svg { position: absolute; inset: 0; height: 100% }
+.node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .3em;
+  width: 23.67347%;
+  height: 18.07692%;
+  border-radius: clamp(8px, 1.5cqw, 13px);
+  transform: translate(-50%, -50%);
+  background: #12202d;
+  border: 1px solid #354c5e;
+  font-size: clamp(.85rem, 2.15cqw, 1.09rem);
+  line-height: 1.18;
+  transition: background .17s, border-color .17s, box-shadow .17s;
+}
+.node .short-name { display: none }
+.node strong { letter-spacing: -.02em }
+.node small { font-size: clamp(.7rem, 1.68cqw, .88rem); color: #b7c7d5 }
+.node[data-kind="incoming"] { border-color: #9c9ae090 }
+.node[data-kind="outgoing"] { border-color: #50c2a184 }
+.node[aria-pressed="true"] {
+  border-color: var(--mint);
+  background: #12362f;
+  box-shadow: inset 0 0 0 1px #54ddb57a, 0 0 24px #35cb9a22;
+}
+.node[aria-pressed="true"] strong { color: var(--mint) }
+.node:not([aria-pressed="true"]):hover { background: #1d3143; border-color: #d7ecfa }
+.inspector, .console, .files { padding: clamp(1.35rem, 2.2vw, 2.1rem); min-width: 0 }
+.inspector { border-left: 1px solid var(--line); display: flex; flex-direction: column }
+.inspector h3, .console h3 { font-size: 1.55rem }
+.inspector p, .console p { margin-top: .72rem; line-height: 1.55; font-size: .98rem }
+#relations { margin: 1.16rem 0 1.45rem }
+#relations button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  padding: .42rem 0;
+  font-size: .85rem;
+  line-height: 1.35;
+  border-bottom: 1px solid var(--subtle);
+  text-align: left;
+}
+#relations button::before { content: "→"; color: var(--outgoing); font-size: 1.02rem; line-height: 1.1 }
+#relations button[data-kind="incoming"]::before { content: "←"; color: var(--incoming) }
+#relations button span:last-child { margin-left: auto; text-align: right; color: var(--muted); font-size: .8rem }
+#relations button:hover span:first-child { text-decoration: underline; text-underline-offset: .26em }
+#evidence { margin-top: auto; font-size: .92rem }
+#evidence summary, .rename summary { color: var(--mint); font-weight: 500 }
+#sources { list-style: none; padding: 0 }
+#sources a { display: inline-block; font-size: .86rem; color: #c6dae7; margin-top: .6rem }
+
+.example { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) }
+.files { border-right: 1px solid var(--line); background: #0b141e }
+.panel-top { color: var(--soft); margin-bottom: 1.55rem; font-size: .85rem; line-height: 1.5rem }
+.panel-top .mono { color: var(--ink) }
+.tag { color: var(--mint); font: .8rem var(--mono) }
+.tree, .tree button { font: .93rem/1.44 var(--mono); overflow-wrap: anywhere }
+.tree button { text-align: left; min-width: 0; color: var(--mint); padding: .4rem 0 }
+.tree button:hover { text-decoration: underline; text-underline-offset: .22em }
+.tree strong { display: block; font-size: 1rem; padding: .35rem 0 }
+.stem { border-left: 1px solid #325064; margin: .2rem 0 0 .45rem; padding-left: 1rem }
+.file { margin-left: .66rem; padding-block: .4rem }
+.file > span, .project > span {
+  font: .87rem/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  color: var(--muted);
+  flex-shrink: 0;
+  text-align: right;
+}
+.file > span { margin-right: .72rem }
+.project { margin-top: .65rem; border-radius: 8px; padding: .15rem .65rem; border: 1px solid transparent }
+.project.selected { border-color: #337660; background: #12342f }
+.project.selected span { color: #9df9db }
+.children { font-size: .84rem; color: var(--soft); padding-left: .85rem; border-left: 1px solid #385366; margin: .44rem 0 .7rem 1.4rem }
+.children span { margin-left: .85rem }
+.rename { border-top: 1px solid var(--line); margin-top: 1.6rem; padding-top: 1.15rem; font-size: .93rem }
+.rename .inputs { margin: 1rem 0 .6rem }
+.rename small { display: block; margin-top: .42rem; font-size: .85rem }
+#error { color: #ffb59f; font-size: .85rem }
+.inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem }
+label { font-size: .85rem; color: var(--muted) }
+input, select {
+  display: block;
+  width: 100%;
+  margin-top: .4rem;
+  background: var(--raised);
+  border: 1px solid #374857;
+  border-radius: 9px;
+  height: 46px;
+  color: var(--ink);
+  padding: 0 .78rem;
+  font-size: 1rem;
+}
+select:disabled { opacity: .56; cursor: default }
+input[aria-invalid="true"] { border-color: #e89077 }
+.console h3 { margin-top: 1.7rem }
+.console p { margin-block: .6rem 1.25rem }
+.console dl { display: grid; grid-template-columns: 7.6rem 1fr; gap: 1.05rem .45rem; padding-block: 1.2rem; border-block: 1px solid var(--line) }
+.console dd { color: #b2f3df; font: .89rem/1.48 var(--mono); overflow-wrap: anywhere; min-width: 0 }
+.console dt { color: var(--soft); font-size: .89rem }
+.console #limit { margin: 1.15rem 0 0; overflow-wrap: anywhere; font-size: .94rem }
+@media (max-width: 1150px) {
+  .map-panel { grid-template-columns: minmax(0, 1fr) 340px }
+  .map-bar, .map-bottom { padding-inline: 1.35rem }
+  .node small { display: none }
+  #map:has(.node) { aspect-ratio: 1.54 }
+  .node { font-size: 2.53cqw }
+  .inspector p, .console p { font-size: .935rem }
+  .console dl { grid-template-columns: 1fr; gap: .42rem }
+  .console dd + dt { margin-top: .38rem }
+}
+@media (max-width: 975px) {
+  .map-panel { grid-template-columns: minmax(0, 1fr) }
+  .inspector { border-left: 0; border-top: 1px solid var(--line) }
+  #map:has(.node) { aspect-ratio: 980 / 520 }
+  .node { font-size: clamp(.85rem, 2.16cqw, 1.14rem) }
+  .node small { display: block }
+  .map-bottom { background: transparent }
+  .example { grid-template-columns: minmax(0, 4.5fr) minmax(0, 5.5fr) }
+  .file > span, .project > span { font-size: .8rem }
+  .file, .project, .tree button { font-size: .84rem }
+  .console .inputs, .rename .inputs { gap: .65rem }
+  .console select, .rename input { padding-inline: .5rem; font-size: .94rem }
+}
+@media (max-width: 780px) {
+  .example { grid-template-columns: minmax(0, 1fr) }
+  .files { border-right: 0; border-bottom: 1px solid var(--line) }
+  .map-bottom, .map-foot, .map-bottom a, .map-foot a { font-size: .82rem }
+  .map-foot { gap: .55rem }
+  #relations button { padding-block: .61rem }
+}
+@media (max-width: 680px) {
+  .node { font-size: clamp(.76rem, 2.92cqw, 1rem) }
+  .node small { display: none }
+  #map:has(.node) { aspect-ratio: 1.4 }
+}
+@media (max-width: 540px) {
+  .map-bar, .map-bottom { padding: .9rem .95rem }
+  .map-bar .textlink { font-size: .83rem }
+  .map-bar .mono { font-size: .69rem }
+  .map-panel, .example { border-radius: 14px }
+  .map-foot, .map-bottom, .map-bottom a { font-size: .78rem }
+  .legend { gap: .77rem }
+  .legend span { gap: .32rem }
+  .inspector, .files, .console { padding: 1.25rem 1rem }
+  #map:has(.node) { aspect-ratio: 1.14 }
+  .node .short-name { display: block }
+  .node .long-name { display: none }
+  .node { font-size: clamp(.73rem, 3.58cqw, .96rem); width: 24%; line-height: 1.15 }
+  .node strong { hyphens: auto; overflow-wrap: anywhere; padding-inline: .06em }
+  .console dd { font-size: .83rem }
+  .console dt { font-size: .85rem }
+  #relations button, #relations button span:last-child { font-size: .8rem }
+  #relations button { gap: .45rem }
+  .inputs { gap: .7rem }
+  .console select, .rename input { font-size: 1rem; padding-inline: .4rem }
+}
+@media (max-width: 370px) {
+  .file, .project, .tree button, .children { font-size: .77rem }
+  .file > span, .project > span { font-size: .75rem }
+  .file > span { margin-right: .07rem }
+  .file { margin-left: .07rem }
+  .stem { padding-left: .66rem }
+  .tree .project { padding-inline: .28rem }
+  .inputs { grid-template-columns: 1fr }
+  .children span { margin-left: .32rem }
+  .legend { gap: .55rem }
+  .map-bottom, .map-bottom a { font-size: .7rem }
+  #relations button { flex-wrap: wrap; column-gap: .33rem }
+}

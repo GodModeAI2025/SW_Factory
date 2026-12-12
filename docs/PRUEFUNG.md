@@ -21,19 +21,19 @@ Die Prüfungen gelten für die in [ADR-0003](../01-ADRs/ADR-0003-projektjournal.
 
 ## Was wird ausgeführt?
 
-Die vollständige Suite umfasst 252 Tests in 32 Testmodulen. Für die Zählung sind die beiden optionalen Gruppen für native CLIs und macOS-Prozessschutz aktiviert.
+Die vollständige Suite umfasst 262 Tests in 32 Testmodulen. Für die Zählung sind die beiden optionalen Gruppen für native CLIs und macOS-Prozessschutz aktiviert.
 
 | Bereich | Tests | Beispiele |
 |---|---:|---|
-| Git, Installation, Identität, Last und Journal | 69 | Autor pro Projekt, unabhängige Klone, Pfadkonflikte, I/O, vorhandener Index, Journalwiederherstellung, fremde Referenzen, geschützte Umgebung für Git |
+| Git, Installation, Identität, Last und Journal | 70 | Autor pro Projekt, unabhängige Klone, Pfadkonflikte, I/O, vorhandener Index, Journalwiederherstellung, fremde Referenzen, geschützte Umgebung für Git |
 | Arbeitsablauf, Störungen und Übertragung | 43 | Erst scheiternder Test, geänderter Stand, Review, Abnahme, Patch, Übernahme mit neuer Prüfung |
 | Herdr, Leitstand und bestätigte Vorschläge | 49 | Ziel und Terminal, Textausgabe, Codex-Ordnerdialog, Seitenleiste, falscher Kanal, veralteter Vorschlag, Rückfrage |
 | Skills und echte Modellprogramme | 29 | Rollenauswahl, Kopien der Skills, lokale Testantworten über vier Modellwege |
 | Prozessgrenze, Start, Netz und Ende | 20 | Nachbarordner, Links, privates HOME, gesperrtes Git, feste Modellroute, Abbruch, eigene Prozessgruppe |
 | GitHub-Schnittstelle | 23 | Login, Zeilenenden, Berechtigungen, Mehrdeutigkeit, Seitennavigation, ETags, Wartezeiten |
 | Statistik, Handoff und Effizienz | 16 | Messwerte, längere Verläufe, Wiederaufnahme, begrenzte Übersicht, keine zusätzliche Modellnachricht bei bloßer Zähleränderung |
-| Dokumentation | 3 | Links, lokale Webdateien, sechs Rollen und Installationsliste |
-| **Gesamt** | **252** | Die folgenden praktischen Kontrollen sind zusätzliche Nachweise. |
+| Dokumentation | 12 | Links, Rollen, Takt, Modulliste, Quellbelege, Versionsbindung, Archify-Download und veraltete Ausgaben |
+| **Gesamt** | **262** | Die folgenden praktischen Kontrollen sind zusätzliche Nachweise. |
 
 Im Paketverzeichnis auf einem geeigneten Mac mit den installierten CLIs
 
@@ -73,9 +73,11 @@ Der Live-Test verwendete ein einziges GitHub-Konto. Die Prüfung verschiedener A
 
 ### Oberfläche und Paket
 
-Die [interaktive Erklärung](index.html) wurde offline bei 320, 390, 860, 1.024 und 1.440 Pixeln Breite geprüft. Dazu gehörten Projektwechsel, Rollen, umbenannte Ordner, ungeeignete Eingaben, Kopierfunktionen und horizontale Überläufe.
+Die [interaktive Erklärung](https://godmodeai2025.github.io/SW_Factory/) wurde offline in Chromium bei 320, 390, 540, 781, 860, 1.024, 1.151 und 1.440 Pixeln Breite geprüft. Dazu gehörten alle neun Bausteine und ihre 25 Quellverweise, Pfeiltasten und Direktlinks, zwölf Kombinationen von Projekt und Rolle, umbenannte Ordner, ungeeignete Eingaben, der Text beim Kopieren und horizontale Überläufe. Die Prüfung kontrolliert den an die Zwischenablage übergebenen Text mit einer Testfunktion.
 
-Für die Auslieferung werden die versionierten Pfade aller Commits geprüft. Der ZIP-Inhalt samt Ausführungsrechten wird byteweise mit dem Git-Stand verglichen. Die lokale Einrichtung im entpackten Paket muss denselben Git-Baum ergeben und darf kein Remote anlegen. Das Bundle wird mit `git bundle verify` geprüft, neu geklont und mit `git fsck --full` kontrolliert. Beide Demo-Entscheidungen und die vollständige Testsuite laufen auch aus der entpackten Fassung. Die maximale Länge ist 300 Zeilen je ausgelieferter Textdatei.
+Archify prüfte die Verweise auf den in der [Karte](architektur/factory.json) genannten Git-Stand sowie die Darstellung im Browser. Der lokale Webtest öffnete den deutschen Viewer aus dem Archiv, prüfte die Quelllinks am Leitstand und lud das Projektjournal über einen geteilten Direktlink. Die Dokumentationstests erkennen geänderte Module und Regeln, abweichende Erklärungen, fehlende oder ungültige Zeilen und eine veraltete Vorschau. Die inhaltliche Bewertung der Architektur bleibt Teil des Reviews. [Prüfung wiederholen](ARCHITEKTUR.md)
+
+Für die Auslieferung werden die versionierten Pfade aller Commits geprüft. Der ZIP-Inhalt samt Ausführungsrechten wird byteweise mit dem Git-Stand verglichen. Die lokale Einrichtung im entpackten Paket muss denselben Git-Baum ergeben und darf kein Remote anlegen. Das Bundle wird mit `git bundle verify` geprüft, neu geklont und mit `git fsck --full` kontrolliert. Beide Demo-Entscheidungen und die vollständige Testsuite laufen auch aus der entpackten Fassung. Alle versionierten Textdateien im Git-Baum bleiben bei höchstens 300 Zeilen. Das separate Archify-Archiv enthält die unveränderten, maschinell erzeugten HTML- und SVG-Exporte des Drittwerkzeugs samt Lizenztexten.
 
 ## Was bleibt für die Live-Abnahme?
 

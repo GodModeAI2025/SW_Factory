@@ -10,13 +10,13 @@ const reserved = new Set([
   "tests", "agents.md", "betrieb.json", ".gitignore", ".hf-root"
 ]);
 const jobs = ["HF-A1830F10", "HF-B2041E70"];
-const roles = {
-  meta: ["OpenCode · Opus", "hf-meta", "Sammelt Ziele und Entscheidungen. Sie erhält vom Leitstand eine Übersicht aller registrierten Projekte."],
-  orchestrator: ["OpenCode · Opus", "hf-orchestrator", "Koordiniert die Aufträge dieses Projekts und vermittelt bei offenen Fragen."],
-  architekt: ["OpenCode · Opus", "hf-architektur", "Liest den Ausgangsstand und schlägt eine Aufteilung der Arbeit vor."],
-  entwickler: ["OpenCode · Sonnet", "hf-entwicklung", "Bearbeitet die vereinbarten Dateien in der eigenen Arbeitskopie."],
-  tester: ["Codex · Test", "hf-tests", "Untersucht den Arbeitscommit in einer eigenen Lesekopie. Den Testbefehl startet der Leitstand separat."],
-  reviewer: ["Codex · Review", "hf-review", "Prüft den getesteten Commit unabhängig. Die Abnahme bleibt beim Menschen."]
+const tasks = {
+  meta: "Sammelt Ziele und Entscheidungen. Sie erhält vom Leitstand eine Übersicht aller registrierten Projekte.",
+  orchestrator: "Koordiniert die Aufträge dieses Projekts und vermittelt bei offenen Fragen.",
+  architekt: "Liest den Ausgangsstand und schlägt eine Aufteilung der Arbeit vor.",
+  entwickler: "Bearbeitet die vereinbarten Dateien in der eigenen Arbeitskopie.",
+  tester: "Untersucht den Arbeitscommit in einer eigenen Lesekopie. Den Testbefehl startet der Leitstand separat.",
+  reviewer: "Prüft den getesteten Commit unabhängig. Die Abnahme bleibt beim Menschen."
 };
 
 function draw() {
@@ -28,8 +28,11 @@ function draw() {
   const id = jobs[index];
   const area = name + "/.git/herdr-factory/";
   const worker = area + "session-" + id.toLowerCase() + "-" + who + "-436fac/";
-  const [agent, skill, task] = roles[who];
-  const skills = ["hf-basis", skill];
+  const info = FACTORY.rollen[who];
+  const kind = info.cli === "codex" ? "Codex" : "OpenCode";
+  const family = info.modell || info.modus;
+  const agent = kind + " · " + family.charAt(0).toUpperCase() + family.slice(1);
+  const skills = [...FACTORY.immer, ...info.skills];
   let pwd, profile, limit;
 
   if (meta) {
@@ -43,13 +46,16 @@ function draw() {
   } else {
     pwd = (who === "entwickler" ? area + id + "/" : worker + "arbeit/") + name + "/";
     profile = worker;
-    skills.push(index === 0 ? "hf-python" : "hf-swift");
+    const ext = index === 0 ? ".py" : ".swift";
+    for (const [skill, endings] of Object.entries(FACTORY.dateitypen)) {
+      if (endings.includes(ext)) skills.push(skill);
+    }
     limit = "Gesperrt bleiben der Originalordner, das Projekt " + names[1 - index] + " und die zentrale Skill-Bibliothek.";
   }
   project.disabled = meta;
   byId("order").textContent = meta ? "Hauptordner" : lead ? "Projekt" : id;
   byId("agent").textContent = agent;
-  byId("task").textContent = task;
+  byId("task").textContent = tasks[who];
   byId("pwd").textContent = pwd;
   byId("home").textContent = profile + "home/";
   byId("skills").textContent = skills.join(" · ");

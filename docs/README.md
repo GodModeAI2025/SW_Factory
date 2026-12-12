@@ -1,4 +1,6 @@
-# Herdr Factory
+# Herdr Factory · Handbuch
+
+[Startseite](https://godmodeai2025.github.io/SW_Factory/) · [Interaktive Systemkarte](https://godmodeai2025.github.io/SW_Factory/#architektur) · [Archify und Quellbelege](ARCHITEKTUR.md) · [Code-Wegweiser](../src/README.md)
 
 **Mehrere Git-Projekte über eine einzige Anlaufstelle in Herdr steuern.** Du gibst der Meta ein Ziel. Die zuständige Projektleitung plant den Auftrag. Der Leitstand zeigt dir die vorgeschlagenen Schritte, prüft freie Kapazität und ordnet die Rückfragen zu. Die Rollen für Entwicklung, Test und Review arbeiten in eigenen Kopien. Am Ende erhältst du einen geprüften lokalen Patch.
 
