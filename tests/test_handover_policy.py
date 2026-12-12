@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import _paths  # noqa: F401
 from test_leitstand import DeskBase
 
 import usage
@@ -39,13 +40,11 @@ class HandoverPolicy(DeskBase):
         original = Path(__file__).resolve().parents[1]
         for name in ("hf", "AGENTS.md", ".hf-root", ".gitignore", "betrieb.json"):
             copy2(original / name, package / name)
-        for file in original.glob("*.py"):
-            copy2(file, package)
-        for folder in ("00-Skills", "01-ADRs"):
+        for folder in ("00-Skills", "01-ADRs", "src"):
             copytree(original / folder, package / folder)
         (package / "00-Skills/hf-meta/SKILL.md").rename(package / "missing")
         dest = self.root.parent / "target"
-        with patch.object(setup_factory, "ROOT", package), patch.object(setup_factory, "APP", package):
+        with patch.object(setup_factory, "ROOT", package), patch.object(setup_factory, "APP", package / "src"):
             with self.assertRaises(ValueError):
                 setup_factory.install(dest)
         self.assertFalse(dest.exists())

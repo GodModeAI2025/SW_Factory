@@ -7,7 +7,9 @@ import re
 import tempfile
 from pathlib import Path
 
-DEFAULT = Path(__file__).resolve().with_name("00-Skills")
+from setup_factory import ROOT
+
+DEFAULT = ROOT / "00-Skills"
 LEADERS = ("meta", "orchestrator")
 MODES = {
     "meta": ("opencode", "plan"),

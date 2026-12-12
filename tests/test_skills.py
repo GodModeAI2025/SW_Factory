@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import _paths  # noqa: F401
+
 ROOT = Path(__file__).resolve().parents[1] / "00-Skills"
 
 

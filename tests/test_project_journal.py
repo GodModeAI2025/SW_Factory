@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from unittest.mock import patch
 
+import _paths  # noqa: F401
 from test_control import Managed, good
 from test_leitstand import DeskBase
 

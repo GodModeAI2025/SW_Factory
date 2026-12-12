@@ -2,6 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import _paths  # noqa: F401
+
 from factory import checkout, git, head
 from project_profiles import configure, load, register, verify_identity
 

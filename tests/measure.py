@@ -4,14 +4,12 @@ import contextlib
 import io
 import statistics
 import subprocess as sp
-import sys
 import tempfile
 import time
 from pathlib import Path
-
-src = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(src))
 from unittest.mock import patch
+
+import _paths  # noqa: F401
 
 import capacity
 import factory as f

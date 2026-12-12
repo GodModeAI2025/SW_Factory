@@ -5,6 +5,7 @@ import sys
 import unittest
 from pathlib import Path
 
+import _paths  # noqa: F401
 from test_flow_base import FlowBase, git
 
 import setup_factory

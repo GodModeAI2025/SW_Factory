@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import _paths  # noqa: F401
+
 from transfer import export_ticket, import_ticket
 
 

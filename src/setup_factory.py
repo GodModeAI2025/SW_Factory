@@ -8,7 +8,8 @@ from pathlib import Path
 import ledger
 
 APP = Path(__file__).resolve().parent
-ROOT = APP.parent.parent if APP.parent.name == ".herdr-factory" and APP.name == "app" else APP
+INSTALLED = APP.parent.name == ".herdr-factory" and APP.name == "app"
+ROOT = APP.parent.parent if INSTALLED else APP.parent
 MODULES = (
     "factory",
     "demo",
@@ -79,7 +80,7 @@ def install(target):
             library.read_skill(skills, folder.name)
     meta = target / ".herdr-factory"
     if target != ROOT:
-        if APP != ROOT:
+        if INSTALLED:
             raise ValueError("Für weitere Installationen das entpackte Paket verwenden.")
         for name in (*ledger.ROOT_FILES, "00-Skills", "01-ADRs", ".herdr-factory"):
             if (target / name).exists() or (target / name).is_symlink():
@@ -114,7 +115,7 @@ def install(target):
         if folder.is_symlink():
             raise ValueError("Verlinkte Verwaltungsordner sind unzulässig.")
         folder.mkdir(mode=0o700, exist_ok=True)
-    program = Path(".herdr-factory/app") if (meta / "app").is_dir() else Path(".")
+    program = Path(".herdr-factory/app") if (meta / "app").is_dir() else Path("src")
     to_track = [*ledger.ROOT_FILES, *(program / (m + ".py") for m in MODULES)]
     to_track += [
         p.relative_to(target)
@@ -122,20 +123,36 @@ def install(target):
         if p.is_file() and p.name != ".DS_Store" and not p.name.startswith(".")
     ]
     to_track += [p.relative_to(target) for p in (target / "01-ADRs").glob("ADR-*.md")]
-    if program == Path("."):
+    if program == Path("src"):
         to_track += [
             Path(name)
             for name in (
                 "docs/index.html",
                 "docs/style.css",
                 "docs/beispiel.js",
+                "src/README.md",
+                "tests/_paths.py",
                 "tests/measure.py",
+                ".github/workflows/docs.yml",
+                "docs/.nojekyll",
+                "docs/README.md",
+                "docs/ARCHITEKTUR.md",
+                "docs/assets/factory.svg",
+                "docs/assets/logo.svg",
+                "docs/assets/cover.svg",
+                "docs/architektur.js",
+                "docs/struktur.css",
+                "docs/daten.js",
+                "docs/architektur/archify.zip",
+                "docs/architektur/factory.svg",
+                "docs/architektur/factory.json",
+                "tools/docs.py",
                 "README.md",
-                "KONZEPT.md",
-                "TRANSFER.md",
-                "GITHUB.md",
-                "PRUEFUNG.md",
-                "QUELLEN.md",
+                "docs/KONZEPT.md",
+                "docs/TRANSFER.md",
+                "docs/GITHUB.md",
+                "docs/PRUEFUNG.md",
+                "docs/QUELLEN.md",
                 "Einrichten.command",
                 "Demo starten.command",
             )

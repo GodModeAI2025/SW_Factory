@@ -18,7 +18,7 @@ Ein HTTP-Status 429 oder gemeldete Restwerte können auf ein knappes **API-Raten
 ## Wann wird gesichert?
 
 1. Schon bei der Reservierung einer Arbeitersitzung entstehen der technische Stand und `Produkt/factory/Handoffs/HF-XXXXXXXX.md`. Im selben lokalen Zweig `factory/stand` liegt der Auftragsverlauf unter `Auftraege/`.
-2. Der laufende Leitstand prüft standardmäßig nach jedem Durchlauf im Abstand von 30 Sekunden. Nach 20 Minuten, bei einem gemeldeten API-Verbrauch ab 85 Prozent eines bekannten Limitfensters oder ab 85 Prozent belegtem Kontext sichert er einen Zwischenstand. Beide Prozentangaben haben eigene Quellen. Die Zeitgrenze gilt auch ohne Zähler. Vorgaben stehen in [betrieb.json](betrieb.json).
+2. Der laufende Leitstand prüft standardmäßig nach jedem Durchlauf im Abstand von 30 Sekunden. Nach 20 Minuten, bei einem gemeldeten API-Verbrauch ab 85 Prozent eines bekannten Limitfensters oder ab 85 Prozent belegtem Kontext sichert er einen Zwischenstand. Beide Prozentangaben haben eigene Quellen. Die Zeitgrenze gilt auch ohne Zähler. Vorgaben stehen in [betrieb.json](../betrieb.json).
 3. Der bestätigte Start mit `./hf` entspricht `./hf leitstand --bestaetigt --anfordern`. Der Leitstand bittet erreichbare Arbeiter bei einer Warnung höchstens einmal je Sitzung um eine fachliche Übergabe. Ohne `--anfordern` wird nur technisch gesichert. Eine blockierte oder unbekannte Sitzung bleibt reserviert.
 4. Eine eindeutige Rückmeldung enthält Ergebnis, Frage oder nächsten Schritt. Der Leitstand prüft die Herdr-Zuordnung, beendet den zugehörigen geschützten Prozess und sichert den Abschluss. Eine Frage setzt den Auftrag auf `WARTET` und gibt die Lane frei. Nach `HANDOFF` oder `FERTIG` kann ein weiterhin aktiver Auftrag seine Lane behalten.
 

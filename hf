@@ -9,8 +9,9 @@ if [[ ( -e "$root/.git" && ( ! -f "$root/.hf-root" || ! -f "$root/.git/HEAD" ) )
 fi
 command -v git >/dev/null && git --version >/dev/null 2>&1 ||
   fail 'Bitte Git installieren (macOS: xcode-select --install, Linux: Paket git).'
-app="$root"
+app="$root/src"
 if [[ -d "$root/.herdr-factory/app" ]]; then app="$root/.herdr-factory/app"; fi
+[[ -d "$app" && ! -L "$app" ]] || fail 'Der unverlinkte Programmordner der Factory fehlt.'
 for py in python3 /opt/homebrew/bin/python3 /usr/local/bin/python3; do
   if "$py" -B -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then
     if [[ $# == 0 ]]; then

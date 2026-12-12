@@ -37,11 +37,10 @@ from jobs import (
     root,
 )
 from ledger import git
+from setup_factory import ROOT as HERE
 from workers import brief, launch
 
 __all__ = ["Board", "TestFailed", "clean", "checkout", "git", "head", "brief", "require", "run", "parser", "display"]
-
-HERE = Path(__file__).resolve().parent
 
 
 def doctor():

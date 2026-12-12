@@ -5,6 +5,8 @@ import os
 import unittest
 from unittest.mock import patch
 
+import _paths  # noqa: F401
+
 import model_bridge as mb
 
 

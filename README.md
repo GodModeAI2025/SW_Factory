@@ -2,7 +2,7 @@
 
 **Mehrere Git-Projekte über eine einzige Anlaufstelle in Herdr steuern.** Du gibst der Meta ein Ziel. Die zuständige Projektleitung plant den Auftrag. Der Leitstand zeigt dir die vorgeschlagenen Schritte, prüft freie Kapazität und ordnet die Rückfragen zu. Die Rollen für Entwicklung, Test und Review arbeiten in eigenen Kopien. Am Ende erhältst du einen geprüften lokalen Patch.
 
-[Ausprobieren](#schnellstart) · [Ordner und CLI](#wo-startet-die-cli) · [Rollen](#rollen-modelle-und-skills) · [Arbeitsablauf](#ein-auftrag-vom-ziel-zum-patch) · [GitHub](GITHUB.md) · [Modellwechsel](TRANSFER.md) · [Prüfprotokoll](PRUEFUNG.md) · [Quellen](QUELLEN.md)
+[Ausprobieren](#schnellstart) · [Ordner und CLI](#wo-startet-die-cli) · [Rollen](#rollen-modelle-und-skills) · [Arbeitsablauf](#ein-auftrag-vom-ziel-zum-patch) · [GitHub](docs/GITHUB.md) · [Modellwechsel](docs/TRANSFER.md) · [Prüfprotokoll](docs/PRUEFUNG.md) · [Quellen](docs/QUELLEN.md)
 
 > **Interaktives Beispiel** · Öffne nach dem Klonen [docs/index.html](docs/index.html) lokal im Browser. Auf dem Mac geht das mit `open docs/index.html`. Ändere beide Projektnamen und wechsle zwischen den sechs Rollen. Du siehst jeweils den Startordner, das private HOME, die ausgewählten Skills und die Zugriffsgrenze. Das Beispiel läuft offline und liest keine Projekte aus.
 
@@ -35,7 +35,7 @@ Der neue Hauptordner besitzt ein eigenes lokales Git ohne Veröffentlichungsziel
 |---|---|
 | Kern und Demo | Git, Bash, Python ≥ 3.10. Nur Python-Standardbibliothek. Fehlende Programme meldet der Starter. |
 | Verwaltete Tests und KI-Sitzungen | macOS mit funktionsfähigem `sandbox-exec`, `vm_stat`, `iostat` sowie Python mit `os.waitid` und `WNOWAIT`. Der Prozessschutz ist verpflichtend. Unter Linux sind die lokale Verwaltung und die Demo nutzbar. |
-| Arbeit in Herdr | Laufendes Herdr, OpenCode und Codex im Suchpfad. Die geprüften Versionen stehen im [Prüfprotokoll](PRUEFUNG.md). |
+| Arbeit in Herdr | Laufendes Herdr, OpenCode und Codex im Suchpfad. Die geprüften Versionen stehen im [Prüfprotokoll](docs/PRUEFUNG.md). |
 | Modellzugang | Konkrete Modell-IDs und bewusst eingerichtete API-Zugänge oder ein passender lokaler Modellserver. Ein bestehender CLI-Login allein reicht nicht. |
 | GitHub-Issues | Optional `gh` mit gespeichertem Login für jedes verwendete Konto. Ohne GitHub sind lokale Fragen und Antworten möglich. |
 
@@ -166,9 +166,9 @@ Die Meta schlägt einen Schritt vor. Bei vielen Aufträgen sieht die Meta zuerst
 
 Eine eindeutige Rückfrage parkt den Auftrag in `WARTET` und gibt den Arbeitsplatz frei. `./hf antwort HF-0123ABCD-Q1 "Auf zwei Stellen runden"` beantwortet genau diese Frage. Eine gültige Antwort setzt den Auftrag auf `BEREIT`. Ein neuer Start braucht eine eigene Entscheidung.
 
-Bei verknüpften Issues prüft der laufende Leitstand standardmäßig alle 120 Sekunden die Aktivität. Er meldet neue Hinweise an die zuständige Leitung und die Meta. Nur eine ausdrücklich zugelassene Person kann eine veröffentlichte Frage mit ihrer exakten Kennung beantworten. Widersprüche bleiben offen. [Anleitung für mehrere Konten, Veröffentlichung und Antworten](GITHUB.md) · [Abgeschlossener synthetischer Test](https://github.com/GodModeAI2025/SW_Factory/issues/1)
+Bei verknüpften Issues prüft der laufende Leitstand standardmäßig alle 120 Sekunden die Aktivität. Er meldet neue Hinweise an die zuständige Leitung und die Meta. Nur eine ausdrücklich zugelassene Person kann eine veröffentlichte Frage mit ihrer exakten Kennung beantworten. Widersprüche bleiben offen. [Anleitung für mehrere Konten, Veröffentlichung und Antworten](docs/GITHUB.md) · [Abgeschlossener synthetischer Test](https://github.com/GodModeAI2025/SW_Factory/issues/1)
 
-Die Aufsicht erhält Sitzungsdaten und verfügbare Tokenzahlen ohne Nachfrage beim Arbeiter. Bereits beim Start wird ein technischer Handoff gesichert. Nach 20 Minuten oder ab 85 Prozent eines bekannten Limitfensters beziehungsweise Kontextes fordert der normale Leitstand einen fachlichen Zwischenstand an. Ein API-Limit sagt nichts über das Vertragsende deines Abos. Erst nach geprüfter Freigabe der alten Sitzung darf eine andere CLI übernehmen. [Statistiken, Modellwechsel und Rechnerübergabe](TRANSFER.md)
+Die Aufsicht erhält Sitzungsdaten und verfügbare Tokenzahlen ohne Nachfrage beim Arbeiter. Bereits beim Start wird ein technischer Handoff gesichert. Nach 20 Minuten oder ab 85 Prozent eines bekannten Limitfensters beziehungsweise Kontextes fordert der normale Leitstand einen fachlichen Zwischenstand an. Ein API-Limit sagt nichts über das Vertragsende deines Abos. Erst nach geprüfter Freigabe der alten Sitzung darf eine andere CLI übernehmen. [Statistiken, Modellwechsel und Rechnerübergabe](docs/TRANSFER.md)
 
 ## Ein Auftrag vom Ziel zum Patch
 
@@ -214,12 +214,12 @@ git -C Rechnung apply --check ../Ergebnis.patch
 | Was bleibt privat? | Profile, Rohtexte, Sitzungsdaten und Zugänge gehören nicht ins gemeinsame Git. Ein Journal kann vertrauliche Entscheidungen enthalten. Veröffentliche es nur bewusst. Ein manuelles `git push --all` kann den Zweig mitnehmen. |
 | Was tun bei einem Abbruch? | Erst Pane und Arbeitsstand prüfen. Nur nach tatsächlichem Sitzungsende `./hf abmelden "$ID" --beendet --notiz "Stand und nächster Schritt"` verwenden. Eine beendete Leitung meldest du mit `./hf orchestrator Rechnung --beendet` oder `./hf meta --beendet` ab. |
 
-Ein Journal ersetzt kein Backup der Arbeitsklone. Übertrage laufende Arbeit bewusst per [Export und Import](TRANSFER.md). Verwende nur vertrauenswürdige Projekte, Werkzeuge und Skills. Das macOS-Werkzeug für den Prozessschutz ist als veraltet gekennzeichnet. Bei fehlender Unterstützung gibt es keinen ungeschützten Ersatzstart. Die Einrichtung ist keine virtuelle Maschine.
+Ein Journal ersetzt kein Backup der Arbeitsklone. Übertrage laufende Arbeit bewusst per [Export und Import](docs/TRANSFER.md). Verwende nur vertrauenswürdige Projekte, Werkzeuge und Skills. Das macOS-Werkzeug für den Prozessschutz ist als veraltet gekennzeichnet. Bei fehlender Unterstützung gibt es keinen ungeschützten Ersatzstart. Die Einrichtung ist keine virtuelle Maschine.
 
 ## Weiterführende Dokumentation
 
-- [Betriebskonzept](KONZEPT.md) und [Prüfprotokoll mit Testgrenzen](PRUEFUNG.md)
+- [Betriebskonzept](docs/KONZEPT.md) und [Prüfprotokoll mit Testgrenzen](docs/PRUEFUNG.md)
 - [Entscheidungsvorlage](01-ADRs/ADR-0000-vorlage.md), [Projektjournal und Git](01-ADRs/ADR-0003-projektjournal.md), [Prozessgrenze](01-ADRs/ADR-0004-prozessgrenze.md) und [Namensregeln, Kommentare, 300 Zeilen](01-ADRs/ADR-0002-qualitaet.md)
-- [Technische Quellen und Effizienzvergleich](QUELLEN.md) sowie [reproduzierbare lokale Messung](tests/measure.py)
+- [Technische Quellen und Effizienzvergleich](docs/QUELLEN.md) sowie [reproduzierbare lokale Messung](tests/measure.py)
 
 Für eine neue Architekturentscheidung kopierst du die Vorlage unter der nächsten freien Nummer nach `01-ADRs/`. Erst `Status · Angenommen` macht die Regel für den Sitzungsbrief verbindlich. Nach deiner Prüfung versioniert `./hf sichern` die zentralen Änderungen. Für maschinenlesbare Ausgaben nutze etwa `./hf --json liste`. Alle Befehle findest du mit `./hf --help`.

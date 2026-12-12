@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import _paths  # noqa: F401
 from test_control import Managed, good
 
 import factory as f

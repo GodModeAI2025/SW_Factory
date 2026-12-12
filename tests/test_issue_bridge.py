@@ -11,6 +11,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
+import _paths  # noqa: F401
 from test_gh_fixture import FAKE_GH
 
 KEY = "HF-7A09C234-Q1"

@@ -7,6 +7,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote
 
+import _paths  # noqa: F401
+
 import setup_factory
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -70,8 +72,8 @@ class Published(unittest.TestCase):
                 self.assertIn('"' + skill + '"', self.script)
 
     def test_local_markdown_links_and_installation_list(self):
-        for path in ROOT.glob("*.md"):
+        for path in [*ROOT.glob("*.md"), *DOCS.glob("*.md")]:
             for ref in re.findall(r"\]\(([^)]+)\)", path.read_text()):
                 if not ref.startswith(("https://", "#")):
-                    self.assertTrue((ROOT / unquote(ref.split("#")[0])).is_file(), ref)
-        self.assertEqual({p.stem for p in ROOT.glob("*.py")}, set(setup_factory.MODULES))
+                    self.assertTrue((path.parent / unquote(ref.split("#")[0])).is_file(), ref)
+        self.assertEqual({p.stem for p in (ROOT / "src").glob("*.py")}, set(setup_factory.MODULES))

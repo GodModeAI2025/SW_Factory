@@ -7,6 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import _paths  # noqa: F401
 from test_leitstand import DeskBase
 
 import herdr_link

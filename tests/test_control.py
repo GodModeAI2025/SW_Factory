@@ -7,6 +7,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import _paths  # noqa: F401
+
 import factory as f
 import setup_factory
 import skill_library as library

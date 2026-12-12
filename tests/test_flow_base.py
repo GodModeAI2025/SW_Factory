@@ -8,9 +8,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import _paths  # noqa: F401
+
 import setup_factory
 
-APP = Path(__file__).resolve().parents[1] / "factory.py"
+APP = Path(__file__).resolve().parents[1] / "src/factory.py"
 
 
 def git(root, *args):

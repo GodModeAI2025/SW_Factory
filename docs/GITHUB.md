@@ -48,7 +48,7 @@ Für wiederholte Abrufe läuft `./hf wache --intervall 120` in einem eigenen Ter
 
 ## Kontinuierliche Vermittlung im Leitstand
 
-Der bestätigte Start über `./hf` betreut verknüpfte Issues automatisch im Vordergrund. Ein zusätzliches Terminal für wache ist dann überflüssig. Die Einzelabfrage `./hf leitstand --einmal` ist für eine Kontrolle bei angehaltenem Leitstand gedacht. Der Prüfungstakt steht unter `issue_sekunden` in [betrieb.json](betrieb.json). Die Vorgabe sind 120 Sekunden. Bei hoher Last und vorgeschriebenen Wartezeiten kann sich die nächste Abfrage verzögern. Ein ausgeschalteter Rechner empfängt keine Meldungen.
+Der bestätigte Start über `./hf` betreut verknüpfte Issues automatisch im Vordergrund. Ein zusätzliches Terminal für wache ist dann überflüssig. Die Einzelabfrage `./hf leitstand --einmal` ist für eine Kontrolle bei angehaltenem Leitstand gedacht. Der Prüfungstakt steht unter `issue_sekunden` in [betrieb.json](../betrieb.json). Die Vorgabe sind 120 Sekunden. Bei hoher Last und vorgeschriebenen Wartezeiten kann sich die nächste Abfrage verzögern. Ein ausgeschalteter Rechner empfängt keine Meldungen.
 
 Auch ohne offene Rückfrage beobachtet der Leitstand laufende Aufträge mit einer verknüpften Issue-URL. Das gilt nach dem Einlesen eines Issues und nach dem ausdrücklichen Senden einer Rückfrage. Er vergleicht Titel, Beschreibung und alle Kommentarseiten mit dem letzten Stand. Geschlossene oder nicht erreichbare Issues erscheinen als Prüfhinweis. Archivierte und abgenommene Aufträge scheiden aus. Unverknüpfte Issues des Kontos werden nicht gelesen.
 

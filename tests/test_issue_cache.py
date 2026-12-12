@@ -5,6 +5,8 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import _paths  # noqa: F401
+
 import github_reads as reads
 
 

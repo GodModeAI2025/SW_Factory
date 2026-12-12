@@ -25,19 +25,19 @@ class InstallerTests(unittest.TestCase):
         self.package = self.base / "Quellpaket"
         self.package.mkdir()
         self.target = self.base / "Neue Fabrik"
-        for name in ("hf", "Einrichten.command", "setup_factory.py"):
+        for name in ("hf", "Einrichten.command", "src/setup_factory.py"):
             self.assertTrue(os.access(SOURCE / name, os.R_OK), name + " fehlt")
         for p in (
             SOURCE / "hf",
             SOURCE / "Einrichten.command",
-            *SOURCE.glob("*.py"),
             *(SOURCE / n for n in (".gitignore", ".hf-root", "AGENTS.md", "betrieb.json")),
         ):
             shutil.copy2(p, self.package)
-        (self.package / "factory.py").write_text(RECORDER)
+        shutil.copytree(SOURCE / "src", self.package / "src")
+        (self.package / "src/factory.py").write_text(RECORDER)
         shutil.copytree(SOURCE / "01-ADRs", self.package / "01-ADRs")
         shutil.copytree(SOURCE / "00-Skills", self.package / "00-Skills")
-        (self.package / "privat.py").write_text("privat")
+        (self.package / "src/privat.py").write_text("privat")
         (self.package / ".herdr-factory").mkdir()
         (self.package / ".herdr-factory/person.json").write_text("privat")
 
@@ -54,7 +54,7 @@ class InstallerTests(unittest.TestCase):
         self.cli(self.package / "hf", "frage", "a b", "$HOME")
         self.assertEqual(
             self.calls(self.package),
-            [[str(self.package / "factory.py"), "--hauptordner", str(self.package), "frage", "a b", "$HOME"]],
+            [[str(self.package / "src/factory.py"), "--hauptordner", str(self.package), "frage", "a b", "$HOME"]],
         )
         self.cli(self.package / "hf", "einrichten", self.target)
         app = self.target / ".herdr-factory/app"
@@ -88,9 +88,15 @@ class InstallerTests(unittest.TestCase):
         (self.target / "hf").symlink_to(self.base / "missing")
         self.cli(self.package / "hf", "einrichten", self.target, fail=True)
         self.assertFalse((self.base / "missing").exists())
-        (self.package / "00-Skills/hf-basis/ref").symlink_to(self.package / "privat.py")
+        (self.package / "00-Skills/hf-basis/ref").symlink_to(self.package / "src/privat.py")
         self.cli(self.package / "hf", "einrichten", self.base / "unsafe", fail=True)
         self.assertFalse((self.base / "unsafe").exists())
+
+    def test_refuses_linked_source_tree(self):
+        (self.package / "src").rename(self.base / "other")
+        (self.package / "src").symlink_to(self.base / "other")
+        self.cli(self.package / "hf", "liste", fail=True)
+        self.assertFalse((self.package / "calls.txt").exists())
 
     def test_interactive_existing_folder_preserves_projects_and_delegates_choices(self):
         self.target.mkdir()

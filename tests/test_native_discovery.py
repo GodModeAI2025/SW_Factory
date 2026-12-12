@@ -11,6 +11,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import _paths  # noqa: F401
+
 
 @unittest.skipUnless(os.getenv("HF_NATIVE_TEST") == "1", "Native CLI-Prüfung mit HF_NATIVE_TEST=1")
 class NativeDiscovery(unittest.TestCase):

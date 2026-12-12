@@ -10,6 +10,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import _paths  # noqa: F401
+
 import process_guard as guard
 
 

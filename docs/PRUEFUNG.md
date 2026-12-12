@@ -17,7 +17,7 @@ eb7c89a38487e048d600a80a5bb151055248f4ce9f9f502f6710bd4ae11f650e
 | 1 · Vom Start bis zur Abnahme | Meta im Hauptordner, Projektleitung im eigenen Journal, Auswahl der Skills, getrennte Arbeitskopien, Kapazität, Git-Autor, Modellzugang, Rückmeldung und Freigabe | Nur der Leitstand darf eine Beauftragung umsetzen. Der eingeschränkte Ordnerdialog setzt ein passendes Ziel voraus. Ein eigener Modellabschluss, ein Issue-Text oder eine Leitungsnachricht kann keine zusätzlichen Rechte vergeben. Der getestete und der abgenommene Commit müssen übereinstimmen. |
 | 2 · Vom Fehler zurück zum letzten gesicherten Stand | Belegter Ordner, geändertes Remote, Journalabweichung, parallele Lane, hohe I/O-Last, fremde Pane, abgeschnittene Meldung, widersprüchliche Antwort und ausfallendes Modell | Ein unklarer Zustand lässt die betreffende Freigabe offen. Die vorige Sitzung muss ihre Schreibmöglichkeit abgeben. Ein anderer Anbieter bekommt ein frisches Profil. Das Journal bleibt im Projekt. Die letzte technische Sicherung ist ohne weitere Modellantwort lesbar. |
 
-Die Prüfungen gelten für die in [ADR-0003](01-ADRs/ADR-0003-projektjournal.md) und [ADR-0004](01-ADRs/ADR-0004-prozessgrenze.md) festgelegten Grenzen. Die ersetzte ADR-0001 bleibt als Entscheidungsverlauf sichtbar.
+Die Prüfungen gelten für die in [ADR-0003](../01-ADRs/ADR-0003-projektjournal.md) und [ADR-0004](../01-ADRs/ADR-0004-prozessgrenze.md) festgelegten Grenzen. Die ersetzte ADR-0001 bleibt als Entscheidungsverlauf sichtbar.
 
 ## Was wird ausgeführt?
 
@@ -73,7 +73,7 @@ Der Live-Test verwendete ein einziges GitHub-Konto. Die Prüfung verschiedener A
 
 ### Oberfläche und Paket
 
-Die [interaktive Erklärung](docs/index.html) wurde offline bei 320, 390, 860, 1.024 und 1.440 Pixeln Breite geprüft. Dazu gehörten Projektwechsel, Rollen, umbenannte Ordner, ungeeignete Eingaben, Kopierfunktionen und horizontale Überläufe.
+Die [interaktive Erklärung](index.html) wurde offline bei 320, 390, 860, 1.024 und 1.440 Pixeln Breite geprüft. Dazu gehörten Projektwechsel, Rollen, umbenannte Ordner, ungeeignete Eingaben, Kopierfunktionen und horizontale Überläufe.
 
 Für die Auslieferung werden die versionierten Pfade aller Commits geprüft. Der ZIP-Inhalt samt Ausführungsrechten wird byteweise mit dem Git-Stand verglichen. Die lokale Einrichtung im entpackten Paket muss denselben Git-Baum ergeben und darf kein Remote anlegen. Das Bundle wird mit `git bundle verify` geprüft, neu geklont und mit `git fsck --full` kontrolliert. Beide Demo-Entscheidungen und die vollständige Testsuite laufen auch aus der entpackten Fassung. Die maximale Länge ist 300 Zeilen je ausgelieferter Textdatei.
 

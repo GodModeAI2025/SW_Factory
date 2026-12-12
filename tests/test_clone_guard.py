@@ -4,6 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import _paths  # noqa: F401
+
 from clone_guard import check
 from factory import checkout, git, head
 

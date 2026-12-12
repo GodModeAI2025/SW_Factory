@@ -7,6 +7,8 @@ import unittest
 from subprocess import CompletedProcess
 from unittest.mock import patch
 
+import _paths  # noqa: F401
+
 import herdr_link
 import proposals
 
