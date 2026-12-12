@@ -6,7 +6,7 @@ Ein Handoff beantwortet drei Fragen. Was ist erledigt? Welche Entscheidung oder 
 
 | Im Hauptordner | Ergebnis |
 |---|---|
-| `./hf statistik` | Laufende Leitungen und Arbeiter, Rolle, CLI, Modell, Pane, Minuten seit Reservierung und vorhandene Messwerte |
+| `./hf statistik` | Laufende Leitungen und Arbeiter, Rolle, CLI, Modell, Denkstufe, Zugang, Pane, Minuten seit Reservierung und vorhandene Messwerte |
 | `./hf statistik --projekt Produkt --verlauf` | Zusätzlich beendete Arbeitersitzungen des Projekts mit zuletzt verfügbaren Zählern |
 | `./hf statistik --codex-abo` | Bei aktivem Codex eine getrennte Auskunft zum angemeldeten Konto des Leitstands, soweit verfügbar |
 | `./hf melden "$ID" --bestaetigt` | Schickt den aktuellen Auftragsstand einschließlich verfügbarer Zähler an die laufende Meta. Modellkosten möglich. |
@@ -18,7 +18,7 @@ Ein HTTP-Status 429 oder gemeldete Restwerte können auf ein knappes **API-Raten
 ## Wann wird gesichert?
 
 1. Schon bei der Reservierung einer Arbeitersitzung entstehen der technische Stand und `Produkt/factory/Handoffs/HF-XXXXXXXX.md`. Im selben lokalen Zweig `factory/stand` liegt der Auftragsverlauf unter `Auftraege/`.
-2. Der laufende Leitstand prüft standardmäßig nach jedem Durchlauf im Abstand von 30 Sekunden. Nach 20 Minuten, bei einem gemeldeten API-Verbrauch ab 85 Prozent eines bekannten Limitfensters oder ab 85 Prozent belegtem Kontext sichert er einen Zwischenstand. Beide Prozentangaben haben eigene Quellen. Die Zeitgrenze gilt auch ohne Zähler. Vorgaben stehen in [betrieb.json](../betrieb.json).
+2. Der laufende Leitstand wartet nach jedem Durchlauf standardmäßig 30 Sekunden. Nach 20 Minuten oder ab 85 Prozent eines bekannten Limits sichert er einen Zwischenstand. Dabei prüft er das Monatsbudget von Projekt und Rolle, das Ratenlimit des Anbieters und den belegten Kontext getrennt. Bei einer Abrechnungssperre sichert er den Stand ohne weiteren Modellaufruf. Die Zeitgrenze gilt auch ohne Zähler. Vorgaben stehen in [betrieb.json](../betrieb.json).
 3. Der bestätigte Start mit `./hf` entspricht `./hf leitstand --bestaetigt --anfordern`. Der Leitstand bittet erreichbare Arbeiter bei einer Warnung höchstens einmal je Sitzung um eine fachliche Übergabe. Ohne `--anfordern` wird nur technisch gesichert. Eine blockierte oder unbekannte Sitzung bleibt reserviert.
 4. Eine eindeutige Rückmeldung enthält Ergebnis, Frage oder nächsten Schritt. Der Leitstand prüft die Herdr-Zuordnung, beendet den zugehörigen geschützten Prozess und sichert den Abschluss. Eine Frage setzt den Auftrag auf `WARTET` und gibt die Lane frei. Nach `HANDOFF` oder `FERTIG` kann ein weiterhin aktiver Auftrag seine Lane behalten.
 
@@ -43,6 +43,8 @@ Warte auf die Abschlussmeldung. Wenn die CLI schon abgebrochen ist, prüfe die P
 
 ### Wohin wechseln?
 
+Vor einer Übernahme zeigt `./hf brief "$ID" --uebernehmen lokal` die geplante Sitzung ohne Start. Für die anderen Wege ersetze `lokal` durch `codex` oder `openai`. Beim anschließenden Start kannst du mit `--grund "Rollenbudget erreicht"` die Ursache nennen. Der Leitstand hält Ausgangsmodell, Freigabe und Anlass im Projektjournal fest. Die [Zugangsregeln](ZUGAENGE.md) gelten auch nach dem Wechsel.
+
 Die folgenden Variablen stehen für gültige Modell-IDs. Konfiguriere nur die gewünschten Wege. `HF_LOKAL_PORT` bezeichnet einen schon bereitgestellten, vertrauenswürdigen Dienst an `127.0.0.1` mit `/v1/chat/completions`. Der Betreiber muss selbst sicherstellen, dass dieser Dienst lokal rechnet und nicht weiterleitet.
 
 ```sh
@@ -53,7 +55,7 @@ Die folgenden Variablen stehen für gültige Modell-IDs. Konfiguriere nur die ge
 
 | Gewünschte Übernahme | Befehl für genau eine neue Sitzung |
 |---|---|
-| OpenCode mit lokalem Modell | `./hf sitzung "$ID" --uebernehmen lokal --bestaetigt` |
+| OpenCode mit lokalem Modell | `./hf sitzung "$ID" --uebernehmen lokal --grund "Rollenbudget erreicht" --bestaetigt` |
 | OpenCode über die OpenAI-API | `./hf sitzung "$ID" --uebernehmen openai --bestaetigt` |
 | Codex über die OpenAI-API | `./hf sitzung "$ID" --uebernehmen codex --bestaetigt` |
 

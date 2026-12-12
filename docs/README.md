@@ -124,10 +124,13 @@ Die zentrale [Rollenmatrix](../00-Skills/rollen.json) und die [Meta-Anweisung](.
 
 Alle erhalten [hf-basis](../00-Skills/hf-basis/SKILL.md). Dateiendungen ergänzen Fachwissen für [Python](../00-Skills/hf-python/SKILL.md), [Swift](../00-Skills/hf-swift/SKILL.md) oder [Web](../00-Skills/hf-web/SKILL.md). Für einen neuen Skill legst du `00-Skills/meine-regel/SKILL.md` nach dem Vorbild eines vorhandenen Skills an. Ordne ihn in `rollen.json` zu oder wähle ihn gezielt mit `--skill meine-regel`. Keine Links, maximal 8 MiB je Skill. Nach einer Änderung prüfst du `./hf skills` und sicherst mit `./hf sichern`.
 
+Die [Rollenmatrix](../00-Skills/rollen.json) gibt für die Entwicklung die Denkstufe `medium` vor, für alle anderen Rollen `high`. Bei Modellen ohne passende Stufe wähle `standard`. Lokale Modelle erhalten zunächst keine weitere Vorgabe. Der Modus `lokal` verwendet für alle Rollen das lokale OpenCode-Modell und behält die bisherigen Arbeitsrechte bei.
+
 **Modelle eintragen.** Verwende die tatsächlich verfügbaren IDs. Die Variablen im Beispiel stehen für die Modellnamen ohne Anbieterpräfix. Die Anthropic-IDs müssen jeweils `opus` oder `sonnet` enthalten. Die Einrichtung speichert die Modellwahl lokal in Git.
 
 ```sh
 ./hf modelle --opus "anthropic/$OPUS_ID" --sonnet "anthropic/$SONNET_ID" --codex "$CODEX_ID"
+./hf modelle --denkstufe entwickler=medium --denkstufe tester=high
 ./hf rollen
 ./hf skills
 ./hf doctor
@@ -136,7 +139,21 @@ Alle erhalten [hf-basis](../00-Skills/hf-basis/SKILL.md). Dateiendungen ergänze
 
 Stelle `HF_ANTHROPIC_API_KEY` und für Codex `HF_OPENAI_API_KEY` über deine geschützte Umgebung bereit. Der Leitstand und der vertrauenswürdige Starter in neuen Herdr-Panes müssen die benötigten Variablen sehen. Richte sie deshalb vor dem Herdr-Start ein. Trage Geheimnisse niemals in Git, Aufträge, Prompts oder Befehlsargumente ein. `doctor` prüft die Konfiguration ohne Modellaufruf. Ob ein Anbieter das Modell freigibt, zeigt erst eine echte Anfrage.
 
-Die CLI erhält nur den Zugang zur lokalen Vermittlung ihrer eigenen Sitzung. Diese lässt genau den eingerichteten Modellweg zu. Direkter Netzwerkzugriff, GitHub und die Bedienung von Herdr bleiben den Modellprozessen versperrt. Die gewählte Modellanfrage kann Quelltext an den Anbieter übertragen und Kosten auslösen. Claude-Modelle laufen hier über OpenCode. Für die eigenständige Claude-Code-CLI gibt es keinen geschützten Starter. Bestehende persönliche Abos werden nicht übernommen.
+Die CLI erhält nur den Zugang zur lokalen Vermittlung ihrer eigenen Sitzung. Diese lässt genau den eingerichteten Modellweg zu. Direkter Netzwerkzugriff, GitHub und die Bedienung von Herdr bleiben den Modellprozessen versperrt. Die gewählte Modellanfrage kann Quelltext an den Anbieter übertragen und Kosten auslösen. Claude-Modelle laufen hier über OpenCode. Die eigenständige Claude-Code-CLI bedienst du für persönliche Fragen selbst.
+
+### Zugänge und Grenzen prüfen
+
+Für ein bereits registriertes Projekt namens Rechnung kannst du so ein Monatsbudget setzen und vor dem ersten Start die Zuteilung prüfen.
+
+```sh
+./hf zugang --projekt Rechnung --anfragen 120 --rolle entwickler=24 --ausgabe 4096 --bestaetigt
+./hf zugang --projekt Rechnung
+./hf doctor --projekt Rechnung
+./hf meta --startinfo
+./hf orchestrator Rechnung --startinfo
+```
+
+Die Zahlen sind ein Beispiel. Ohne eigene Vorgabe sind die lokalen Grenzen offen. Der Leitstand trennt gezählte API-Versuche, Ratenlimits und das unbekannte Anbieterguthaben. Im [Leitfaden zu Zugängen und Abrechnung](ZUGAENGE.md) findest du zwei getrennte Projekte, den lokalen Modus, persönliche Rückfragen, Abo-Guthaben und die Grenzen beim Anbieter.
 
 ## Vom Hauptordner aus steuern
 

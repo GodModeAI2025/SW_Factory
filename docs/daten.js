@@ -2,12 +2,12 @@
 const FACTORY = {
   repo: {
     "url": "https://github.com/GodModeAI2025/SW_Factory",
-    "revision": "b2d5c3513bf80fb1bc593c135904310665d85637"
+    "revision": "3e026b7467827f3e63e84839d8dd0a4cb76bd259"
   },
   viewer: {
     "start": 42,
-    "end": 238393,
-    "sha256": "ddfe1a60583ca779784bc743c63bc8995b3d921fa7b8bc1340bce3a1750eaee4"
+    "end": 238460,
+    "sha256": "251993a7f91c36db0e07d198119dadf49f53de82d9640f461c9bf461a4258bcd"
   },
   regeln: {
     "handoff_nach_minuten": 20,
@@ -19,6 +19,7 @@ const FACTORY = {
     "meta": {
       "cli": "opencode",
       "modell": "opus",
+      "denkstufe": "high",
       "modus": "plan",
       "skills": [
         "hf-meta"
@@ -27,6 +28,7 @@ const FACTORY = {
     "orchestrator": {
       "cli": "opencode",
       "modell": "opus",
+      "denkstufe": "high",
       "modus": "plan",
       "skills": [
         "hf-orchestrator"
@@ -35,6 +37,7 @@ const FACTORY = {
     "architekt": {
       "cli": "opencode",
       "modell": "opus",
+      "denkstufe": "high",
       "modus": "plan",
       "skills": [
         "hf-architektur"
@@ -43,6 +46,7 @@ const FACTORY = {
     "entwickler": {
       "cli": "opencode",
       "modell": "sonnet",
+      "denkstufe": "medium",
       "modus": "build",
       "skills": [
         "hf-entwicklung"
@@ -51,6 +55,7 @@ const FACTORY = {
     "tester": {
       "cli": "codex",
       "modell": null,
+      "denkstufe": "high",
       "modus": "test",
       "skills": [
         "hf-tests"
@@ -59,6 +64,7 @@ const FACTORY = {
     "reviewer": {
       "cli": "codex",
       "modell": null,
+      "denkstufe": "high",
       "modus": "review",
       "skills": [
         "hf-review"
@@ -95,10 +101,11 @@ const FACTORY = {
       "type": "frontend",
       "label": "Dein Terminal",
       "sublabel": "./hf im Hauptordner",
-      "explanation": "Du startest den Leitstand in Herdr und bestätigst den Start der Meta. Für einen vorgeschlagenen Schritt gibst du »ja CODE« oder »nein CODE« ein. Der Code gilt nur für diesen einen Vorschlag.",
+      "explanation": "Du siehst vor dem Start der Meta, welches Modell und welcher Zugang vorgesehen sind. Bei einem Vorschlag bestätigst du mit »ja CODE« genau den geprüften Schritt. Wenn sich der Modellzugang ändert, brauchst du eine neue Freigabe.",
       "sources": [
-        {"path": "hf", "line": 17, "end_line": 23, "label": "Start im Hauptordner"},
-        {"path": "src/proposals.py", "line": 117, "end_line": 135, "label": "Eine Freigabe prüfen"}
+        {"path": "hf", "line": 17, "end_line": 23, "label": "Startvorschau im Hauptordner"},
+        {"path": "src/proposals.py", "line": 152, "end_line": 172, "label": "Eine Freigabe prüfen"},
+        {"path": "src/budget.py", "line": 212, "end_line": 218, "label": "Modell und Denkstufe an die Freigabe binden"}
       ],
       "row": 0,
       "col": 1
@@ -108,11 +115,11 @@ const FACTORY = {
       "type": "backend",
       "label": "Orchestratoren",
       "sublabel": "Meta und Projektleitung",
-      "explanation": "Die Meta bekommt eine Übersicht der registrierten Projekte. Erst bei Bedarf kommt die Leitung eines Projekts hinzu. Sie arbeitet in dessen Ordner factory/. Beide schlagen Schritte vor. Der Leitstand prüft und führt sie nach deiner Freigabe aus.",
+      "explanation": "Die Meta sieht die für sie freigegebenen Projekte. Rein lokale Projekte meldet der Leitstand nur an eine lokale Meta. Die Projektleitung startet auf Wunsch im Ordner factory/ ihres Projekts. Beide Leitungen schlagen Schritte vor.",
       "sources": [
-        {"path": "src/control.py", "line": 134, "end_line": 160, "label": "Meta oder Projektleitung wählen"},
-        {"path": "src/control.py", "line": 162, "end_line": 183, "label": "Übersicht und Projektauftrag trennen"},
-        {"path": "src/proposals.py", "line": 90, "end_line": 115, "label": "Vorschläge im Leitstand sammeln"}
+        {"path": "src/control.py", "line": 145, "end_line": 166, "label": "Meta oder Projektleitung wählen"},
+        {"path": "src/control.py", "line": 167, "end_line": 193, "label": "Übersicht und Projektauftrag trennen"},
+        {"path": "src/proposals.py", "line": 114, "end_line": 145, "label": "Vorschläge im Leitstand sammeln"}
       ],
       "row": 0,
       "col": 0
@@ -122,11 +129,11 @@ const FACTORY = {
       "type": "backend",
       "label": "Leitstand",
       "sublabel": "Steuert Herdr",
-      "explanation": "Der Leitstand startet die Meta, zeigt dir Vorschläge und beobachtet Sitzungen. Bei einem knappen Limit oder nach Ablauf des Zeitfensters sichert er den Stand. Wenn die Sitzung antworten kann, fordert er zusätzlich eine fachliche Übergabe an.",
+      "explanation": "Der Leitstand zeigt dir Vorschläge und beobachtet die Sitzungen. Bei knappem Budget oder nach Ablauf des Zeitfensters sichert er den Stand. Solange noch eine Anfrage möglich ist, kann er den Arbeiter zusätzlich um eine fachliche Übergabe bitten.",
       "sources": [
-        {"path": "src/watch.py", "line": 192, "end_line": 226, "label": "Leitstand und Takt"},
-        {"path": "src/watch.py", "line": 20, "end_line": 46, "label": "Sitzung beobachten und Übergabe anfordern"},
-        {"path": "src/supervision.py", "line": 169, "end_line": 184, "label": "Zeit und bekannte Limits prüfen"}
+        {"path": "src/watch.py", "line": 201, "end_line": 235, "label": "Leitstand und Takt"},
+        {"path": "src/watch.py", "line": 21, "end_line": 48, "label": "Sitzung beobachten und Übergabe anfordern"},
+        {"path": "src/supervision.py", "line": 217, "end_line": 238, "label": "Zeit und bekannte Limits prüfen"}
       ],
       "row": 1,
       "col": 1
@@ -136,11 +143,11 @@ const FACTORY = {
       "type": "external",
       "label": "GitHub Issues",
       "sublabel": "Optional je Projekt",
-      "explanation": "Du kannst eine Frage mit einem Issue verknüpfen. Der Leitstand prüft das GitHub-Konto und liest passende Antworten. Bei einem Widerspruch bleibt die Frage offen. Die Arbeits-CLI erhält keinen GitHub-Zugang.",
+      "explanation": "Du kannst eine Frage mit einem Issue verknüpfen. Der Leitstand prüft das GitHub-Konto und liest passende Antworten. Bei einem Widerspruch bleibt die Frage offen. Persönliche Rückfragen sind vom Versand ausgeschlossen.",
       "sources": [
         {"path": "src/issue_ops.py", "line": 9, "end_line": 17, "label": "Projekt und GitHub-Konto abgleichen"},
-        {"path": "src/issue_ops.py", "line": 44, "end_line": 63, "label": "Antworten für verknüpfte Fragen lesen"},
-        {"path": "src/watch.py", "line": 131, "end_line": 145, "label": "Rückmeldungen zuordnen"}
+        {"path": "src/issue_ops.py", "line": 20, "end_line": 42, "label": "Versand und persönliche Fragen trennen"},
+        {"path": "src/issue_ops.py", "line": 45, "end_line": 64, "label": "Antworten für verknüpfte Fragen lesen"}
       ],
       "row": 0,
       "col": 2
@@ -150,11 +157,11 @@ const FACTORY = {
       "type": "security",
       "label": "Startprüfung",
       "sublabel": "Dateien, Last, Skills",
-      "explanation": "Die Factory vergleicht Dateien und gemeinsame Ressourcen mit laufenden Aufträgen. Sie prüft CPU-Last, RAM, freien Speicher und I/O. Fehlt ein Messwert oder ist eine Grenze erreicht, wartet der Auftrag. Die Rolle legt CLI, Modell und Skills fest.",
+      "explanation": "Die Factory vergleicht Dateien und gemeinsame Ressourcen mit laufenden Aufträgen. Sie prüft CPU-Last, RAM, freien Speicher und I/O. Die Rolle legt CLI, Modell, Denkstufe und Skills fest. Anschließend gelten die Zugangsregeln des Projekts.",
       "sources": [
         {"path": "src/board.py", "line": 120, "end_line": 152, "label": "Konflikte vor dem Start erkennen"},
         {"path": "src/capacity.py", "line": 114, "end_line": 132, "label": "Messwerte mit den Grenzen vergleichen"},
-        {"path": "src/skill_library.py", "line": 108, "end_line": 143, "label": "Rolle, Modell und Skills bestimmen"}
+        {"path": "src/skill_library.py", "line": 119, "end_line": 152, "label": "Rolle, Modell und Skills bestimmen"}
       ],
       "row": 2,
       "col": 0
@@ -166,9 +173,9 @@ const FACTORY = {
       "sublabel": "Pro Auftrag getrennt",
       "explanation": "Die Entwicklung arbeitet in einer eigenen Kopie mit dem Projektnamen. Architektur, Test und Review lesen separate Kopien. Jede Sitzung bekommt ein privates HOME und die ausgewählten Skills. Rückfragen gehen über Herdr an den Leitstand.",
       "sources": [
-        {"path": "src/workers.py", "line": 55, "end_line": 92, "label": "Arbeitsordner und Skills vorbereiten"},
-        {"path": "src/workers.py", "line": 105, "end_line": 145, "label": "Prüfen, sichern und Herdr beauftragen"},
-        {"path": "src/session_runner.py", "line": 181, "end_line": 207, "label": "Sitzung, HOME und Modellweg binden"}
+        {"path": "src/workers.py", "line": 70, "end_line": 105, "label": "Arbeitsordner und Skills vorbereiten"},
+        {"path": "src/workers.py", "line": 118, "end_line": 168, "label": "Prüfen, sichern und Herdr beauftragen"},
+        {"path": "src/session_runner.py", "line": 228, "end_line": 259, "label": "Sitzung, HOME und Modellweg binden"}
       ],
       "row": 2,
       "col": 1
@@ -178,11 +185,11 @@ const FACTORY = {
       "type": "cloud",
       "label": "Modellzugang",
       "sublabel": "API oder lokales Modell",
-      "explanation": "Ein lokaler Vermittler lässt nur die konfigurierte Modellverbindung zu. OpenCode kann Anthropic, OpenAI oder einen lokalen Endpunkt nutzen. Codex nutzt hier die OpenAI-API. Ein Wechsel setzt das Ende der bisherigen Sitzung und ein neues Profil voraus.",
+      "explanation": "Die Vermittlung erlaubt nur die ausgewählte Modellverbindung. OpenCode erreicht Anthropic, OpenAI oder einen lokalen Server. Codex nutzt die OpenAI-API. Jeder API-Versuch zählt gegen das Projekt- und das Rollenlimit. Persönliche Logins bleiben außen vor.",
       "sources": [
-        {"path": "src/model_bridge.py", "line": 17, "end_line": 40, "label": "Zugelassene Modellwege"},
-        {"path": "src/session_runner.py", "line": 193, "end_line": 207, "label": "Vermittler und Prozessschutz starten"},
-        {"path": "src/workers.py", "line": 55, "end_line": 74, "label": "Übernahme vorbereiten"}
+        {"path": "src/model_bridge.py", "line": 19, "end_line": 53, "label": "Zugelassene Modellwege"},
+        {"path": "src/model_bridge.py", "line": 158, "end_line": 181, "label": "Denkstufe und Ausgabe begrenzen"},
+        {"path": "src/budget.py", "line": 167, "end_line": 185, "label": "API-Versuch vor dem Versand reservieren"}
       ],
       "row": 2,
       "col": 2
@@ -192,11 +199,11 @@ const FACTORY = {
       "type": "database",
       "label": "Projektjournal",
       "sublabel": "factory/stand",
-      "explanation": "Der Leitstand hält Aufträge und Übergaben im jeweiligen Projekt fest. Du findest sie unter factory/. Git führt den Stand auf dem eigenen lokalen Zweig factory/stand. Der Codezweig bleibt unverändert. Das Journal enthält keine vollständige Arbeitskopie.",
+      "explanation": "Der Leitstand hält Aufträge und Übergaben im jeweiligen Projekt unter factory/ fest. Bei einem Modellwechsel stehen dort auch Grund und Freigabe. Git führt das Journal auf dem eigenen lokalen Zweig factory/stand. Der Codezweig bleibt unverändert.",
       "sources": [
-        {"path": "src/board.py", "line": 90, "end_line": 97, "label": "Stand dem richtigen Projekt zuordnen"},
-        {"path": "src/project_journal.py", "line": 237, "end_line": 254, "label": "Journal und lokalen Zweig aktualisieren"},
-        {"path": "src/journal_git.py", "line": 11, "end_line": 15, "label": "Zweig und erlaubte Dateien"}
+        {"path": "src/project_journal.py", "line": 218, "end_line": 255, "label": "Journal und lokalen Zweig aktualisieren"},
+        {"path": "src/journal_git.py", "line": 11, "end_line": 15, "label": "Zweig und erlaubte Dateien"},
+        {"path": "src/workers.py", "line": 122, "end_line": 144, "label": "Modellwechsel und Freigabe festhalten"}
       ],
       "row": 1,
       "col": 0
@@ -208,8 +215,8 @@ const FACTORY = {
       "sublabel": "Ein geprüfter Commit",
       "explanation": "Die Factory bindet Testergebnis und positives Review an denselben Commit. Du nimmst genau diesen Stand ab. Danach kann der Leitstand einen Patch schreiben. Ob du ihn übernimmst oder veröffentlichst, entscheidest du separat.",
       "sources": [
-        {"path": "src/board.py", "line": 168, "end_line": 192, "label": "Test an den Commit binden"},
-        {"path": "src/board.py", "line": 193, "end_line": 216, "label": "Review und lokale Abnahme bis zum Patch"}
+        {"path": "src/board.py", "line": 170, "end_line": 193, "label": "Test an den Commit binden"},
+        {"path": "src/board.py", "line": 195, "end_line": 218, "label": "Review und lokale Abnahme bis zum Patch"}
       ],
       "row": 1,
       "col": 2

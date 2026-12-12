@@ -4,6 +4,8 @@ Stand der Prüfung jeweils 12. Dezember 2026. Die Links führen zu den maßgebli
 
 ## Was lässt sich über Effizienz sagen?
 
+Die [Anbieterregeln für Abos, API-Zugänge und Ausgaben](ZUGAENGE.md#was-ein-abo-abdecken-kann) sind getrennt von den lokalen Anfragenbudgets dokumentiert. [Denkstufen](ZUGAENGE.md#denkstufen) und Modellwahl lassen sich pro Rolle prüfen. Keine externe Preistabelle ist im Programm hinterlegt.
+
 | Externer Befund | Konsequenz für die Factory | Wie man das nachprüft |
 |---|---|---|
 | Anthropic empfiehlt [einfache Abläufe und Parallelität bei unabhängigen Teilaufgaben](https://www.anthropic.com/engineering/building-effective-agents). | Nur die Meta wird initial beauftragt. Die Projektleitung entsteht bei Bedarf. Der Leitstand prüft überlappende Dateien und gemeinsame Ressourcen vor der Reservierung. | [Tests für Lanes und Auslastung](../tests/test_control.py) |

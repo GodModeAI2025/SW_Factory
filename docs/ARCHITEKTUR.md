@@ -13,9 +13,16 @@ Die Karte zeigt ausgewählte **Entscheidungen und Datenwege**. Die Pfeile bilden
 | Wenn du wissen willst … | Folge diesem Weg |
 |---|---|
 | Wer darf etwas starten? | [Orchestratoren](https://godmodeai2025.github.io/SW_Factory/#baustein-leitung) schlagen vor. [Dein Terminal](https://godmodeai2025.github.io/SW_Factory/#baustein-start) übermittelt die Freigabe an den [Leitstand](https://godmodeai2025.github.io/SW_Factory/#baustein-leitstand). |
+| Wer bezahlt Modellaufrufe? | [Zugangsregeln](ZUGAENGE.md) bestimmen API-Profil und Grenzen pro Projekt und Rolle. [Im Beispiel](https://godmodeai2025.github.io/SW_Factory/#zugang) kannst du das Rollenlimit erreichen und zwischen lokalem Modell und persönlicher Rückfrage wechseln. |
 | Wie bleibt ein Projekt getrennt? | Die [Startprüfung](https://godmodeai2025.github.io/SW_Factory/#baustein-pruefung) prüft Konflikte und Rechnerlast. Erst dann erhält der Auftrag seine [Arbeitskopie](https://godmodeai2025.github.io/SW_Factory/#baustein-arbeit). Die Sitzung nutzt den freigegebenen [Modellzugang](https://godmodeai2025.github.io/SW_Factory/#baustein-modell). |
 | Wo landen Antworten und Übergaben? | Der Leitstand ordnet Antworten aus [GitHub Issues](https://godmodeai2025.github.io/SW_Factory/#baustein-issues) zu und sichert den Stand im [Projektjournal](https://godmodeai2025.github.io/SW_Factory/#baustein-journal). |
 | Wann entsteht der Patch? | Erst nach Test, positivem Review und [deiner Abnahme](https://godmodeai2025.github.io/SW_Factory/#baustein-abnahme) desselben Commits. |
+
+### Was passiert beim Modellwechsel?
+
+1. [Die Aufsicht](../src/supervision.py#L217-L238) unterscheidet knappe Budgets von einem gesperrten Zugang. Grundlage sind [die lokalen Zähler](../src/budget.py#L167-L185) und [erkannte Abrechnungsfehler des Anbieters](../src/meter.py#L31-L48).
+2. Der Leitstand [ordnet den Stand dem Projekt zu](../src/board.py#L90-L97). Er prüft für die [Übernahme](../src/workers.py#L59-L67) die gesicherte Arbeitskopie und ermittelt den [zulässigen Zugang der Rolle](../src/budget.py#L140-L158).
+3. Für eine [persönliche Rückfrage](../src/supervision.py#L26-L46) erstellst du selbst eine Textvorlage. Die Factory startet dabei keine neue Modellsitzung.
 
 **Beispiel.** Zwei Aufträge betreffen `export.py` im selben Repository. Selbst wenn genug RAM frei ist, muss der zweite warten. Betreffen sie unterschiedliche Dateien, prüft die Factory zusätzlich gemeinsame Ressourcen, die Projektbasis, freie Arbeitsplätze und die Last. Der Quellverweis zur Startprüfung zeigt die tatsächlichen Bedingungen.
 

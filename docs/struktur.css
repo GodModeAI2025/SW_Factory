@@ -210,3 +210,82 @@ input[aria-invalid="true"] { border-color: #e89077 }
   .map-bottom, .map-bottom a { font-size: .7rem }
   #relations button { flex-wrap: wrap; column-gap: .33rem }
 }
+
+/* Access and monthly request example */
+.access-panel {
+  display: grid;
+  grid-template-columns: minmax(0, .87fr) minmax(0, 1.3fr);
+  border: 1px solid #2a3947;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.access-options, .access-example { padding: clamp(1.35rem, 3.1vw, 2.7rem) }
+.access-options { border-right: 1px solid var(--line); background: #0c151f }
+.access-options [role="group"] { display: grid; gap: .65rem; margin-block: 1.55rem 1.4rem }
+.access-options button {
+  text-align: left;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: .98rem 2.4rem .98rem 1.15rem;
+  position: relative;
+}
+.access-options button::after {
+  content: "";
+  width: .62rem;
+  height: .62rem;
+  border-radius: 100%;
+  border: 1px solid var(--soft);
+  position: absolute;
+  right: 1.12rem;
+  top: 1.36rem;
+}
+.access-options button:hover { border-color: var(--soft) }
+.access-options [aria-pressed="true"] { border-color: #3a957d; background: #11332f; color: var(--mint) }
+.access-options [aria-pressed="true"]::after { background: currentColor; border-color: currentColor }
+.access-options button span { display: block; color: var(--muted); font-size: .91rem; margin-top: .13rem }
+.access-options small { font-size: .88rem; display: block; max-width: 39ch }
+.access-example { background: radial-gradient(ellipse at 86% 0, #17444d55, transparent 62%) }
+.access-example h3 { margin: 1.35rem 0 .55rem; font-size: clamp(1.45rem, 2.1vw, 1.9rem); letter-spacing: -.03em }
+.access-example p { margin-bottom: 1.45rem; line-height: 1.55 }
+.access-example blockquote { margin: 0 0 1.5rem; border-left: 2px solid var(--lilac); padding-left: 1rem }
+.gauge { display: grid; grid-template-columns: 1fr auto; gap: .45rem .8rem; margin-top: 1.16rem }
+.gauge b { font: 520 .86rem/1.6 var(--mono); color: var(--mint) }
+.gauge label { font-size: .95rem; color: var(--ink) }
+progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  background: #293d4d;
+  border: 0;
+  height: 8px;
+  border-radius: 6px;
+  overflow: hidden;
+  appearance: none;
+}
+progress::-webkit-progress-bar { background: #293d4d }
+progress::-webkit-progress-value { background: var(--mint); border-radius: 6px }
+progress::-moz-progress-bar { background: var(--mint) }
+.gauge + .gauge { --mint: var(--lilac) }
+#budget-note { margin: 1.3rem 0; font-size: .96rem; min-height: 3.1em }
+.simulate { display: flex; flex-wrap: wrap; gap: .75rem }
+.simulate button { min-height: 44px; font-size: .9rem }
+.simulate :disabled { opacity: .63; cursor: default }
+@media (min-width: 781px) and (max-width: 1000px) {
+  .toc { gap: .85rem }
+  nav { gap: 1.2rem }
+  .toc a { font-size: .83rem }
+  .simulate button { padding-inline: .78rem }
+}
+@media (max-width: 780px) {
+  .access-panel { grid-template-columns: minmax(0, 1fr) }
+  .access-options { border: 0; border-bottom: 1px solid var(--line) }
+  .access-options [role="group"] { margin-block: 1rem }
+  .access-example h3 { margin-top: .85rem }
+  .access-panel small { max-width: none }
+}
+@media (max-width: 465px) {
+  .access-options, .access-example { padding: 1.1rem }
+  .gauge label, .gauge b { font-size: .8rem }
+  .simulate button { width: 100% }
+  .access-example .panel-top { gap: .65rem; flex-wrap: wrap }
+}

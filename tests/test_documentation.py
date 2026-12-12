@@ -34,6 +34,7 @@ class LandingPage(HTMLParser):
         self.links = []
         self.assets = []
         self.roles = set()
+        self.routes = []
         self.select = None
         self.feed(path.read_text(encoding="utf-8"))
 
@@ -49,6 +50,8 @@ class LandingPage(HTMLParser):
             self.select = data["id"]
         if tag == "option" and self.select == "role":
             self.roles.add(data["value"])
+        if "data-route" in data:
+            self.routes.append((tag, data["data-route"], data["aria-controls"], data["aria-pressed"]))
 
     def handle_endtag(self, tag):
         if tag == "select":
@@ -114,6 +117,18 @@ class Published(unittest.TestCase):
                 result = skill_library.select([] if leader else ["x" + ext], status, role)
                 self.assertEqual(result["skills"], expected)
                 self.assertEqual(result["kind"], info["cli"])
+                self.assertEqual(result["denkstufe"], info["denkstufe"])
+
+    def test_access_examples_and_effort_are_visible_and_locally_documented(self):
+        page = LandingPage(DOCS / "index.html")
+        routes = ["api-example", "local-example", "personal-example"]
+        self.assertEqual(page.routes, [("button", key, key, str(i == 0).lower()) for i, key in enumerate(routes)])
+        for key in routes + ["zugang", "effort", "example-effort", "project-meter", "role-meter", "consume", "restore"]:
+            self.assertIn(key, page.ids)
+        self.assertIn(archify.REPOSITORY + "/blob/main/docs/ZUGAENGE.md", page.links)
+        guide = (DOCS / "ZUGAENGE.md").read_text()
+        for item in ("./hf zugang", "./hf persoenlich", "./hf modelle --denkstufe", "HF_STUDIO_ANTHROPIC_API_KEY"):
+            self.assertIn(item, guide)
 
     def test_timing_and_consumption_defaults_follow_the_configuration(self):
         actual = archify.read(ROOT / "betrieb.json")

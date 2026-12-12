@@ -25,7 +25,7 @@ Die Demo simuliert die Modellarbeit. Git, Tests und die Prüfung des Patches lau
 [**Bausteine anklicken und Quellcode ansehen**](https://godmodeai2025.github.io/SW_Factory/#architektur) · [Zwei Projekte und sechs Rollen ausprobieren](https://godmodeai2025.github.io/SW_Factory/#ordner) · [Archify offline laden](https://godmodeai2025.github.io/SW_Factory/architektur/archify.zip)
 
 1. **Planen.** Die Meta behält den Überblick. Die Projektleitung koordiniert einen konkreten Auftrag. Im Leitstand bestätigst du einen Vorschlag mit `ja CODE` oder verwirfst ihn mit `nein CODE`.
-2. **Prüfen.** Vor dem Start prüft die Factory, ob sich Dateien oder Ressourcen überschneiden und ob CPU, Speicher und I/O ausreichen. Maximal zwei Aufträge laufen parallel.
+2. **Prüfen.** Vor dem Start prüft die Factory Dateien, Ressourcen, CPU, Speicher und I/O. Der Leitstand zeigt dir auch Modell, Denkstufe, Kostenstelle und Anfragenbudget. Maximal zwei Aufträge laufen parallel.
 3. **Arbeiten.** Jede Arbeits-CLI erhält eine isolierte Kopie, ein privates HOME und die ausgewählten Skills. Rückfragen und Übergaben bleiben im jeweiligen Projekt unter `factory/` auf dem lokalen Zweig `factory/stand`.
 4. **Abnehmen.** Test, unabhängiges Urteil und deine Abnahme müssen denselben Commit betreffen. Anschließend kannst du einen Patch erzeugen. Das Einspielen und Veröffentlichen bleiben eigene Schritte.
 
@@ -41,6 +41,14 @@ cd ../MeineProjekte
 Für eine geführte Einrichtung im Paket genügen `./hf einrichten` oder **Einrichten.command**. Der neue Hauptordner bekommt ein eigenes lokales Factory-Git. Darin kannst du Projekte mit verschiedenen Konten als direkte Unterordner verwalten.
 
 Geschützte Modellstarts brauchen **macOS**, einen funktionierenden Prozessschutz, Herdr, OpenCode, Codex und konfigurierte Modellzugänge. Cloud-APIs können Kosten verursachen. Opus und Sonnet laufen über OpenCode. Für GitHub Issues benötigst du zusätzlich `gh`. [Einrichtung, Modelle und erste Sitzung](docs/README.md)
+
+## Wer bezahlt den Auftrag?
+
+Du kannst pro Projekt einen eigenen API-Zugang wählen und die Zahl der Anfragen pro Monat und Rolle begrenzen. Die Meta hat ein eigenes Budget. Im lokalen Modellmodus laufen alle Rollen über deinen Modellserver. Die Cloud-Meta erhält dann keine Meldungen aus diesem Projekt.
+
+Für eine persönliche Rückfrage kannst du eine geprüfte Textvorlage selbst in Claude Code verwenden. Die Factory übernimmt keine persönlichen Logins. Manche Abos bieten separates API-Guthaben für eine verknüpfte Organisation. Kosten können darüber hinaus anfallen.
+
+**[Budget im Browser ausprobieren](https://godmodeai2025.github.io/SW_Factory/#zugang)** · [Zwei Projekte mit eigenen Zugängen einrichten](docs/ZUGAENGE.md) · [Abo und API unterscheiden](docs/ZUGAENGE.md#was-ein-abo-abdecken-kann)
 
 ## Wo finde ich was?
 

@@ -11,7 +11,7 @@ const reserved = new Set([
 ]);
 const jobs = ["HF-A1830F10", "HF-B2041E70"];
 const tasks = {
-  meta: "Sammelt Ziele und Entscheidungen. Sie erhält vom Leitstand eine Übersicht aller registrierten Projekte.",
+  meta: "Sammelt Ziele und Entscheidungen. Sie erhält vom Leitstand eine Übersicht der für sie freigegebenen Projekte.",
   orchestrator: "Koordiniert die Aufträge dieses Projekts und vermittelt bei offenen Fragen.",
   architekt: "Liest den Ausgangsstand und schlägt eine Aufteilung der Arbeit vor.",
   entwickler: "Bearbeitet die vereinbarten Dateien in der eigenen Arbeitskopie.",
@@ -55,6 +55,7 @@ function draw() {
   project.disabled = meta;
   byId("order").textContent = meta ? "Hauptordner" : lead ? "Projekt" : id;
   byId("agent").textContent = agent;
+  byId("effort").textContent = info.denkstufe;
   byId("task").textContent = tasks[who];
   byId("pwd").textContent = pwd;
   byId("home").textContent = profile + "home/";
@@ -108,3 +109,37 @@ document.querySelectorAll(".copy").forEach(button => button.addEventListener("cl
   setTimeout(() => { button.textContent = "Kopieren"; }, 2600);
 }));
 draw();
+
+const routes = [...document.querySelectorAll("[data-route]")];
+for (const choice of routes) {
+  choice.addEventListener("click", () => {
+    for (const option of routes) {
+      option.setAttribute("aria-pressed", String(option === choice));
+      byId(option.dataset.route).hidden = option !== choice;
+    }
+  });
+}
+const projectMeter = byId("project-meter");
+const roleMeter = byId("role-meter");
+const initialRole = roleMeter.value;
+const otherRoles = projectMeter.value - initialRole;
+byId("example-effort").textContent = FACTORY.rollen.entwickler.denkstufe;
+
+function showBalance(used) {
+  roleMeter.value = used;
+  projectMeter.value = used + otherRoles;
+  for (const [prefix, meter] of [["project", projectMeter], ["role", roleMeter]]) {
+    byId(prefix + "-value").textContent = meter.value + " / " + meter.max;
+    meter.textContent = meter.value + " von " + meter.max;
+  }
+  const left = Math.min(roleMeter.max - used, projectMeter.max - projectMeter.value);
+  byId("consume").disabled = left === 0;
+  byId("balance").textContent = left === 0 ? "Rollenlimit erreicht" :
+    "Noch " + (left === 1 ? "eine Anfrage" : left + " Anfragen") + " für die Entwicklung";
+  byId("budget-note").textContent = left === 0
+    ? "Die nächste API-Anfrage ist gesperrt. Der Leitstand sichert den Stand. Sechs Projektanfragen bleiben für andere Rollen verfügbar."
+    : "Das Rollenlimit greift zuerst. Probiere aus, was bei der letzten Anfrage passiert.";
+}
+byId("consume").addEventListener("click", () => showBalance(roleMeter.value + 1));
+byId("restore").addEventListener("click", () => showBalance(initialRole));
+showBalance(initialRole);

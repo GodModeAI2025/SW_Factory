@@ -9,7 +9,7 @@ Nach den Änderungen an Journal, Arbeitsordner, Modellzugang und Terminalausgabe
 SHA-256 von `KONZEPT.md`
 
 ```text
-eb7c89a38487e048d600a80a5bb151055248f4ce9f9f502f6710bd4ae11f650e
+c000f2a48946db5facdbe5dd3654621847c1638d020bf865d49006aa67d26dbc
 ```
 
 | Durchgang | Prüfweg | Ergebnis |
@@ -17,11 +17,11 @@ eb7c89a38487e048d600a80a5bb151055248f4ce9f9f502f6710bd4ae11f650e
 | 1 · Vom Start bis zur Abnahme | Meta im Hauptordner, Projektleitung im eigenen Journal, Auswahl der Skills, getrennte Arbeitskopien, Kapazität, Git-Autor, Modellzugang, Rückmeldung und Freigabe | Nur der Leitstand darf eine Beauftragung umsetzen. Der eingeschränkte Ordnerdialog setzt ein passendes Ziel voraus. Ein eigener Modellabschluss, ein Issue-Text oder eine Leitungsnachricht kann keine zusätzlichen Rechte vergeben. Der getestete und der abgenommene Commit müssen übereinstimmen. |
 | 2 · Vom Fehler zurück zum letzten gesicherten Stand | Belegter Ordner, geändertes Remote, Journalabweichung, parallele Lane, hohe I/O-Last, fremde Pane, abgeschnittene Meldung, widersprüchliche Antwort und ausfallendes Modell | Ein unklarer Zustand lässt die betreffende Freigabe offen. Die vorige Sitzung muss ihre Schreibmöglichkeit abgeben. Ein anderer Anbieter bekommt ein frisches Profil. Das Journal bleibt im Projekt. Die letzte technische Sicherung ist ohne weitere Modellantwort lesbar. |
 
-Die Prüfungen gelten für die in [ADR-0003](../01-ADRs/ADR-0003-projektjournal.md) und [ADR-0004](../01-ADRs/ADR-0004-prozessgrenze.md) festgelegten Grenzen. Die ersetzte ADR-0001 bleibt als Entscheidungsverlauf sichtbar.
+Die Prüfungen gelten für die in [ADR-0003](../01-ADRs/ADR-0003-projektjournal.md), [ADR-0004](../01-ADRs/ADR-0004-prozessgrenze.md) und [ADR-0005](../01-ADRs/ADR-0005-modellzugang.md) festgelegten Grenzen. Die ersetzte ADR-0001 bleibt als Entscheidungsverlauf sichtbar.
 
 ## Was wird ausgeführt?
 
-Die vollständige Suite umfasst 264 Tests in 32 Testmodulen. Für die Zählung sind die beiden optionalen Gruppen für native CLIs und macOS-Prozessschutz aktiviert.
+Die vollständige Suite umfasst 291 Tests in 35 Testmodulen. Für die Zählung sind die beiden optionalen Gruppen für native CLIs und macOS-Prozessschutz aktiviert.
 
 | Bereich | Tests | Beispiele |
 |---|---:|---|
@@ -31,9 +31,10 @@ Die vollständige Suite umfasst 264 Tests in 32 Testmodulen. Für die Zählung s
 | Skills und echte Modellprogramme | 29 | Rollenauswahl, Kopien der Skills, lokale Testantworten über vier Modellwege |
 | Prozessgrenze, Start, Netz und Ende | 20 | Nachbarordner, Links, privates HOME, gesperrtes Git, feste Modellroute, Abbruch, eigene Prozessgruppe |
 | GitHub-Schnittstelle | 23 | Login, Zeilenenden, Berechtigungen, Mehrdeutigkeit, Seitennavigation, ETags, Wartezeiten |
-| Statistik, Handoff und Effizienz | 16 | Messwerte, längere Verläufe, Wiederaufnahme, begrenzte Übersicht, keine zusätzliche Modellnachricht bei bloßer Zähleränderung |
-| Dokumentation | 12 | Links, Rollen, Takt, Modulliste, Quellbelege, Versionsbindung, Archify-Download und veraltete Ausgaben |
-| **Gesamt** | **264** | Die folgenden praktischen Kontrollen sind zusätzliche Nachweise. |
+| Statistik, Handoff und Effizienz | 17 | Messwerte, längere Verläufe, Wiederaufnahme, begrenzte Übersicht, keine zusätzliche Modellnachricht bei bloßer Zähleränderung |
+| Modellzugang und Budget | 25 | Projekt- und Rollengrenzen, parallele Anfragen, Denkstufe, Zugangswechsel, lokale Modelle und persönliche Übergabe |
+| Dokumentation | 13 | Links, Rollen, Takt, Modulliste, Quellbelege, Versionsbindung, Archify-Download und veraltete Ausgaben |
+| **Gesamt** | **291** | Die folgenden praktischen Kontrollen sind zusätzliche Nachweise. |
 
 Im Paketverzeichnis auf einem geeigneten Mac mit den installierten CLIs
 
@@ -58,6 +59,13 @@ Ohne die beiden Umgebungsvariablen werden native Gruppen ausgelassen. In einer �
 - In der nachgestellten Herdr-Steuerung startet anfangs nur die Meta. Die erste Delegation öffnet die richtige Projektleitung. Eine Überlast oder eine belegte Ressource blockiert die Beauftragung. Die Ersatzwege `codex`, `openai` und `lokal` erhalten die letzte Rolle. Für die Entwicklung bleibt derselbe Arbeitsklon verfügbar.
 - Eine lange Übersicht mit 35 synthetischen Aufträgen priorisiert offene Fragen. Die Leitung erhält die Fragekennung, die Optionen und nach der Entscheidung die zugehörige Antwort. Große ältere Texte dürfen die aktuelle Frage nicht verdrängen. Keine Wiederholung allein aufgrund neuer Tokenwerte.
 
+### Modellzugang und Budget
+
+- Bei 28 parallelen Versuchen ließ die Vermittlung genau sechs für die Entwicklung zu. Der Projektzähler erlaubte danach drei weitere für die Architektur. Frühere Anfragen zählten nach einer Regeländerung weiter. Ein alter Sitzungszugang blieb auch nach Rückkehr zur vorherigen Konfiguration ungültig.
+- In einer frischen Installation mit zwei verschiedenen API-Profilen meldete die Diagnose den fehlenden Schlüssel des zweiten Projekts. Das erste Profil blieb getrennt. Im Modus `lokal` funktionierte die Konfigurationsprüfung für alle Rollen ohne API-Schlüssel. Die Cloud-Meta erhielt keine vorgemerkte Meldung über ein inzwischen lokales Projekt.
+- Eine persönliche Frage erreichte in der Simulation weder die Meta noch GitHub. Eine Leitungsantwort blieb gesperrt. Nach der geprüften Entscheidung erschien im nächsten Arbeitsauftrag nur die Antwort.
+- Synthetische Abrechnungsfehler sperrten weitere Versuche der betroffenen Sitzung. Ein gewöhnliches Ratenlimit blieb getrennt. Die Übergabe gelang auch ohne eine weitere Modellantwort.
+
 ### Terminal und Modellzugang
 
 - **Echte Herdr-CLI an einer Testgegenstelle.** Das installierte Schema wurde geprüft. Die echte CLI las Text und erhielt eine Bestätigung für die richtige synthetische Pane über einen temporären lokalen Socket. Der Test benutzte keinen laufenden Herdr-Server und keine bestehende Benutzersitzung.
@@ -73,7 +81,7 @@ Der Live-Test verwendete ein einziges GitHub-Konto. Die Prüfung verschiedener A
 
 ### Oberfläche und Paket
 
-Die [interaktive Erklärung](https://godmodeai2025.github.io/SW_Factory/) wurde offline in Chromium bei 320, 390, 540, 781, 860, 1.024, 1.151 und 1.440 Pixeln Breite geprüft. Dazu gehörten alle neun Bausteine und ihre 25 Quellverweise, Pfeiltasten und Direktlinks, zwölf Kombinationen von Projekt und Rolle, umbenannte Ordner, ungeeignete Eingaben, der Text beim Kopieren und horizontale Überläufe. Die Prüfung kontrolliert den an die Zwischenablage übergebenen Text mit einer Testfunktion.
+Die [interaktive Erklärung](https://godmodeai2025.github.io/SW_Factory/) wurde offline in Chromium bei 19 Breiten von 320 bis 1.920 Pixeln geprüft. Dazu gehörten alle neun Bausteine und ihre 26 Quellverweise, Pfeiltasten und Direktlinks, zwölf Kombinationen von Projekt und Rolle mit Denkstufe, alle drei Zugangswege, das Erreichen und Zurücksetzen des Rollenlimits, umbenannte Ordner, ungeeignete Eingaben, der Text beim Kopieren und horizontale Überläufe. Die Prüfung kontrolliert den an die Zwischenablage übergebenen Text mit einer Testfunktion.
 
 Archify prüfte die Verweise auf den in der [Karte](architektur/factory.json) genannten Git-Stand sowie die Darstellung im Browser. Der lokale Webtest öffnete den deutschen Viewer aus dem Archiv, prüfte die Quelllinks am Leitstand und lud das Projektjournal über einen geteilten Direktlink. Die Dokumentationstests erkennen geänderte Module und Regeln, abweichende Erklärungen, fehlende oder ungültige Zeilen und eine veraltete Vorschau. Die inhaltliche Bewertung der Architektur bleibt Teil des Reviews. [Prüfung wiederholen](ARCHITEKTUR.md)
 
