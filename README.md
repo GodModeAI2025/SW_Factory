@@ -68,3 +68,9 @@ Für eine persönliche Rückfrage kannst du eine geprüfte Textvorlage selbst in
 Der Zweig `main` enthält die vollständige Factory mit beiden Startern, Programm, Skills, ADRs, Handbuch, Website, Archify-Export, Werkzeugen und Tests. [So prüfst und sicherst du den Stand](src/README.md#vollständiges-quellpaket).
 
 Deine Projekte behalten ihr eigenes Git. Veröffentliche aus einem Arbeitsbereich nur bewusst ausgewählte Zweige. Ein Push aller Zweige kann auch ein Projektjournal übertragen.
+
+## Lizenz
+
+Der eigene Quellcode und die Dokumentation der Herdr Factory stehen unter der [MIT-Lizenz](LICENSE). Die Projekte, die du mit der Factory verwaltest, behalten ihre eigenen Lizenzen.
+
+Für den [Archify-Viewer und die eingebettete Schrift](docs/ARCHITEKTUR.md#einbettung-und-lizenzen) sowie die [Filmmusik von Mixkit](https://mixkit.co/license/) gelten die jeweiligen Lizenzbedingungen.

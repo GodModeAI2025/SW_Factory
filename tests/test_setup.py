@@ -30,7 +30,7 @@ class InstallerTests(unittest.TestCase):
         for p in (
             SOURCE / "hf",
             SOURCE / "Einrichten.command",
-            *(SOURCE / n for n in (".gitignore", ".hf-root", "AGENTS.md", "betrieb.json")),
+            *(SOURCE / n for n in (".gitignore", ".hf-root", "AGENTS.md", "betrieb.json", "LICENSE")),
         ):
             shutil.copy2(p, self.package)
         shutil.copytree(SOURCE / "src", self.package / "src")
@@ -54,6 +54,7 @@ class InstallerTests(unittest.TestCase):
         self.cli("git", "-C", self.package, "init", "-q", "--template=", "-b", "main")
         visible = (
             "README.md",
+            "LICENSE",
             "Einrichten.command",
             "Demo starten.command",
             "src/modul.py",
@@ -68,6 +69,7 @@ class InstallerTests(unittest.TestCase):
         )
         private = (
             "Kunde A/src/modul.py",
+            "Kunde A/LICENSE",
             "Kunde A/factory/Handoffs/test.md",
             ".herdr-factory/zustand/test.json",
             "src/__pycache__/modul.pyc",
@@ -112,8 +114,11 @@ class InstallerTests(unittest.TestCase):
         self.assertTrue((app / "issue_bridge.py").is_file())
         self.assertFalse((app / "privat.py").exists())
         self.assertFalse((self.target / ".herdr-factory/person.json").exists())
-        for part in ("00-Skills/rollen.json", "00-Skills/hf-entwicklung/SKILL.md"):
+        for part in ("LICENSE", "00-Skills/rollen.json", "00-Skills/hf-entwicklung/SKILL.md"):
             self.assertEqual((self.target / part).read_bytes(), (self.package / part).read_bytes())
+        self.assertEqual(
+            self.cli("git", "-C", self.target, "show", "HEAD:LICENSE").stdout, (SOURCE / "LICENSE").read_text()
+        )
         self.assertTrue((self.target / ".herdr-factory/projekte").is_dir())
         self.assertTrue((self.target / ".herdr-factory/zustand").is_dir())
         self.cli(self.target / "hf", "liste")
@@ -122,7 +127,7 @@ class InstallerTests(unittest.TestCase):
         )
 
     def test_collision_and_git_root_fail_before_writing(self):
-        for name in ("hf", "00-Skills", ".herdr-factory", ".git"):
+        for name in ("hf", "LICENSE", "00-Skills", ".herdr-factory", ".git"):
             with self.subTest(name=name):
                 root = self.base / ("target-" + name)
                 root.mkdir()

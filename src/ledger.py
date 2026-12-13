@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 MARKER = "herdr-factory-v4"
-ROOT_FILES = ("hf", ".hf-root", ".gitignore", "AGENTS.md", "betrieb.json")
+ROOT_FILES = ("hf", ".hf-root", ".gitignore", "AGENTS.md", "betrieb.json", "LICENSE")
 
 
 def local_env():

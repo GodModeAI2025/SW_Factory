@@ -116,6 +116,8 @@ class Published(unittest.TestCase):
             self.assertEqual(len(page.ids), len(set(page.ids)))
             if file == DOCS / "index.html":
                 self.assertEqual(page.links.count(IMPRINT), 1)
+                self.assertEqual(page.links.count(archify.REPOSITORY + "/blob/main/LICENSE"), 1)
+                self.assertIn("[MIT-Lizenz](LICENSE)", (ROOT / "README.md").read_text())
             for asset in page.assets:
                 self.assertTrue((file.parent / asset).is_file(), asset)
             for href in page.links:
