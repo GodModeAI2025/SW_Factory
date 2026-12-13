@@ -14,7 +14,9 @@ MARK = ".hf-journal.json"
 AGENT = "AGENTS.md"
 TEAM = "Team.json"
 CONTROL = (MARK, AGENT, TEAM)
-ALLOWED = re.compile(rf"Auftraege/{ID}\.json|Handoffs/{ID}\.md")
+RECORD = re.compile(r"ADRs/ADR-[0-9]{4}-[a-z0-9-]+\.md|Pruefung/(?:entwurf|nein)-[0-9a-f]{16}\.json"
+                    r"|Recherche/[0-9a-f]{16}\.json")
+ALLOWED = re.compile(rf"Auftraege/{ID}\.json|Handoffs/{ID}\.md|{RECORD.pattern}")
 
 
 def check_repo(repo):

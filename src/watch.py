@@ -5,14 +5,17 @@ import json
 import re
 import time
 
+import adr_scan
 import budget
 import capacity
 import control
+import decisions
 import github_reads
 import herdr_link as link
 import issue_bridge
 import issue_ops
 import jobs as f
+import knowledge
 import ledger
 import proposals
 import supervision as sup
@@ -115,6 +118,7 @@ def inform(board, state, notices):
             with f.lock(board.home / "leitung.lock"):
                 current = control.read(control.location(board, leader["project"])[1])
                 f.require(current and current["name"] == name, "Leitung hat gewechselt.")
+                decisions.current(board, current)
                 control.guarded(board)
                 batch = []
                 for item in pending:
@@ -205,8 +209,11 @@ def tick(board, state, cfg, *, issues=True, deliver=False, request=False, query=
                     hinweis="Leitung " + status + " · Sitzungsdialog prüfen.",
                 )
             )
+    changes = list(knowledge.monitor(board))
     if deliver:
-        notices.extend(list(inform(board, state, notices)))
+        public = [adr_scan.deliver(row) for row in changes if not row["id"].startswith("regelstand-")]
+        notices.extend(list(inform(board, state, notices + public)))
+    notices.extend(changes)
     return notices
 
 
@@ -240,7 +247,7 @@ def desk(board, args):
             if rows != previous:
                 print(f.now(), "· Leitstand aktiv · Strg+C beendet nur die Aufsicht.", flush=True)
                 for row in rows:
-                    print(json.dumps(row, ensure_ascii=False), flush=True)
+                    print(knowledge.describe(row) if "vorlage" in row else json.dumps(row, ensure_ascii=False), flush=True)
                 if any("code" in row for row in rows):
                     print("Schritt bestätigen oder verwerfen · ja CODE oder nein CODE", flush=True)
                 previous = rows

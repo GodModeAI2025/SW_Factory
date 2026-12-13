@@ -6,8 +6,10 @@ import secrets
 from pathlib import Path
 
 import budget
+import adr_review
 import capacity
 import control
+import decision_log
 import decisions
 import herdr_link
 import jobs as f
@@ -34,6 +36,8 @@ def brief(t, role=None, extra=(), plan=None):
     )
     if t.get("tested"):
         details["kopf"] = t["tested"]["head"]
+    if t.get("adr_entwurf"):
+        details["adr_rueckmeldung"] = adr_review.feedback(library.DEFAULT.parent, t)
     if t.get("klaerung"):
         details["anforderungen"] = t["klaerung"]
     if plan.get("fachrolle"):
@@ -46,7 +50,7 @@ def brief(t, role=None, extra=(), plan=None):
         details["nacharbeit"] = t["nacharbeit"]
     if t.get("handoff"):
         details["uebergabe"] = t["handoff"]
-    rules = decisions.rules(library.DEFAULT.parent) if t.get("profile") else ""
+    rules = decisions.rules(library.DEFAULT.parent, t["profile"]["name"]) if t.get("profile") else ""
     prompt = f"Herdr Factory · {plan['role']} · {t['id']}\n" + plan["instructions"] + "\n" + rules
     available = 12000
     for target, items in [
@@ -68,10 +72,12 @@ def brief(t, role=None, extra=(), plan=None):
             available -= cost
     prompt += control.data_prompt(details)
     f.require(len(prompt.encode()) < 56000, "Brief zu lang. Ziel, Dateien oder Skills prüfen.")
-    return {k: v for k, v in plan.items() if k not in ("snapshot", "instructions")} | {"prompt": prompt}
+    public = {k: v for k, v in plan.items() if k not in ("snapshot", "instructions")}
+    return dict(public, prompt=prompt, adr_stand=decision_log.digest(rules))
 
 
 def plan_for(board, t, role=None, extra=(), replacement=None):
+    adr_review.feedback(board.main, t)
     if replacement:
         previous = supervision.require_previous(board, t)
         previous = t["sessions"][-1].get("fachrolle") or previous
@@ -136,7 +142,10 @@ def launch(board, t, role, extra, replacement=None, *, reason=None, approval=Non
         "\nArbeitsende ohne laufende Hintergrundarbeit als einzelne, unformatierte Zeile melden. "
         "Format HF_OUT KANAL ART TEXT HF_ENDE. Ersetze KANAL durch "
         + channel
-        + " und ART durch FRAGE, HANDOFF, WERKZEUG oder FERTIG. "
+        + " und ART durch FRAGE, HANDOFF, WERKZEUG, ADR oder FERTIG. "
+        "Bei einer nötigen neuen Architekturregel halte an. Melde ADR mit einem JSON-Array aus sieben Texten "
+        "[Titel,Anlass,Entscheidung,Alternativen,Folgen,Prüfregel,vorhandene Lösungen oder Begründung]. "
+        "Der Vorschlag geht zur QS an die Meta. Nicht vor der Freigabe umsetzen. "
         "Bei WERKZEUG nenne im TEXT einen Namen aus python, java, node, dotnet, eine Versionsnummer und "
         "einen kurzen Grund, etwa java 21 Build benötigt dieses JDK. Nichts installieren. "
         "Sonst enthält TEXT bis 1800 Zeichen mit Stand, Test, "
@@ -145,10 +154,12 @@ def launch(board, t, role, extra, replacement=None, *, reason=None, approval=Non
 
     def ready():
         control.guarded(board, t)
+        decisions.worker(board, t, task)
         f.require(f.head(board.checked(t)) == rev, "Commit beim Sitzungsstart geändert.")
 
     with f.lock(board.home / "slots.lock"):
         board.admit(t)
+        decisions.worker(board, t, task)
         f.require(f.head(board.checked(t)) == rev, "Commit beim Sitzungsstart geändert.")
         previous = (t.get("sessions") or [None])[-1]
         if previous and (replacement or any(previous.get(k) != plan[k] for k in ("resolved", "kind", "denkstufe"))):
@@ -208,6 +219,7 @@ def resume(board, t, text, expected=None):
     folder = board.workspace(t) / ("session-" + s["name"])
     f.require(Path(s["runner"]) == folder and folder.resolve() == folder, "Sitzungsort prüfen.")
     f.require(s.get("regelstand") == f.head(board.main), "Regelstand geändert. Neue Sitzung freigeben.")
+    decisions.worker(board, t, s)
     plan = teams.select(t, s.get("fachrolle") or s["role"], s["skills"])
     ledger.check_rules(board.main, plan)
     if s.get("replacement"):

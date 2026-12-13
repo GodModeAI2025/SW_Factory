@@ -38,7 +38,14 @@ def parser():
         cmd(action, desc, "key").add_argument("--bestaetigt", action="store_true", required=True)
     cmd("vorschlaege", "Anfragen aus den Leitungen prüfen")
     cmd("freigeben", "Einen aktuellen Vorschlag bestätigen. Modellkosten möglich", "code")
-    cmd("ablehnen", "Einen Vorschlag ohne weiteren Auftrag schließen", "code")
+    cmd("ablehnen", "Vorschlag schließen", "code").add_argument("--grund", help="Rückmeldung für einen ADR-Entwurf")
+    adr = cmd("adr", "ADR-Funde und Entscheidungen prüfen")
+    action = adr.add_mutually_exclusive_group()
+    action.add_argument("--aktiv", action="store_true", help="Verbindliche Regeln mit Geltungsbereich anzeigen")
+    action.add_argument("--einreichen", metavar="FUND", help="Gesichteten Fund in die QS geben")
+    action.add_argument("--aktualisieren", action="store_true", help="Leitungen mit veraltetem ADR-Stand anzeigen")
+    adr.add_argument("--bestaetigt", action="store_true", help="Veraltete Leitungen neu starten. Modellkosten möglich")
+    cmd("recherche", "Bestätigte Recherchen und Befunde anzeigen").add_argument("--projekt")
     stats = cmd("statistik", "Status der Factory-Sitzungen in Herdr")
     stats.add_argument("--projekt")
     stats.add_argument("--verlauf", action="store_true", help="Auch abgeschlossene Arbeitersitzungen anzeigen")
@@ -203,8 +210,12 @@ def show_role(task):
 
 
 def display(a, result):
-    if a.json or a.action == "zeige":
+    if a.json or a.action in ("zeige", "adr"):
         print(json.dumps(result, ensure_ascii=False, indent=2))
+    elif a.action == "recherche":
+        import prior_art
+
+        print(prior_art.report(result, a.projekt))
     elif getattr(a, "startinfo", False):
         print(result["start"])
     elif a.action == "zugang":
@@ -232,8 +243,10 @@ def display(a, result):
         print("Ersatzmodelle ", result["ersatz"])
         print("Denkstufen    ", result.get("ersatz_denkstufe", {}))
     elif a.action in ("statistik", "leitstand", "projekte", "vorschlaege"):
+        import knowledge
+
         for item in result:
-            print(" · ".join(f"{key}={value}" for key, value in item.items()))
+            print(knowledge.describe(item) if "vorlage" in item else " · ".join(f"{k}={v}" for k, v in item.items()))
         if not result:
             print("Keine Einträge.")
     elif isinstance(result, list):

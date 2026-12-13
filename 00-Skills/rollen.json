@@ -4,8 +4,8 @@
   "ersatz_denkstufe": {"codex": "rolle", "openai": "rolle", "lokal": "standard"},
   "standard": {"AKTIV": "entwickler", "GETESTET": "tester"},
   "rollen": {
-    "meta": {"cli": "opencode", "modell": "opus", "denkstufe": "high", "modus": "plan", "skills": ["hf-meta"]},
-    "orchestrator": {"cli": "opencode", "modell": "opus", "denkstufe": "high", "modus": "plan", "skills": ["hf-orchestrator"]},
+    "meta": {"cli": "opencode", "modell": "opus", "denkstufe": "high", "modus": "plan", "skills": ["hf-meta", "github-prior-art"]},
+    "orchestrator": {"cli": "opencode", "modell": "opus", "denkstufe": "high", "modus": "plan", "skills": ["hf-orchestrator", "github-prior-art"]},
     "architekt": {"cli": "opencode", "modell": "opus", "denkstufe": "high", "modus": "plan", "skills": ["hf-architektur"]},
     "entwickler": {"cli": "opencode", "modell": "sonnet", "denkstufe": "medium", "modus": "build", "skills": ["hf-entwicklung"]},
     "tester": {"cli": "codex", "modell": null, "denkstufe": "high", "modus": "test", "skills": ["hf-tests"]},

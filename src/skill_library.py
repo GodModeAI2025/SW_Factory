@@ -142,6 +142,8 @@ def select(files, status, role=None, extra=(), directory=None):
         "Grundregel oder Rollen-Skills fehlen.",
     )
     selected = cfg["immer"] + r["skills"]
+    require(("github-prior-art" in selected + list(extra)) == (role in LEADERS),
+            "github-prior-art gehört zur Meta und jeder Projektleitung.")
     endings = {Path(f).suffix.lower() for f in files}
     for name, extensions in cfg["dateitypen"].items():
         require(

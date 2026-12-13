@@ -50,6 +50,8 @@ jobs:
           python3 -B -m unittest discover -s tests -p test_meter.py -v
       - name: Links, Rollen und Beispiele prüfen
         run: python3 -B -m unittest discover -s tests -p test_documentation.py -v
+      - name: ADR-Freigaben, Projektgrenzen und Recherche ohne Netz prüfen
+        run: PYTHONPATH=tests python3 -B -m unittest -v test_adr test_prior_art
       - name: Auftragsablauf und lokale Paketierung prüfen
         run: |
           PYTHONPATH=tests python3 -B -m unittest -v test_journey test_clarification test_teams test_activity test_scheduling test_toolchain test_time_limit test_shutdown.ProcessGroup test_diff_view test_release

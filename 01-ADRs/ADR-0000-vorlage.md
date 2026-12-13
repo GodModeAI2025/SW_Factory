@@ -1,31 +1,31 @@
-# ADR-0000 · Titel der Entscheidung
+# ADR-0000 · <Kurzer Titel>
 
-Status · Vorlage
-Datum · JJJJ-MM-TT
-Geltung · Factory oder benanntes Projekt
-Verantwortlich · Rolle
-Ersetzt · optional
+Status · Entwurf
 
 ## Anlass
 
-Welche konkrete Entscheidung ist nötig? Welche Rahmenbedingungen gelten?
+<Welches konkrete Problem müssen wir lösen?>
 
 ## Entscheidung
 
-Welche Regel gilt, wo gilt sie und wer darf eine Ausnahme entscheiden?
+<Welche Regel soll gelten und welches Verhalten wird erwartet?>
 
 ## Gründe und Alternativen
 
-Welche Ansätze wurden betrachtet? Was war ausschlaggebend?
+<Welche andere Lösung gibt es und warum bevorzugen wir diese?>
 
 ## Folgen
 
-Welche Nachteile, Migrationen oder Risiken entstehen?
+<Welche Risiken, Kosten und Ausnahmen entstehen?>
 
 ## Prüfregel
 
-Welcher Befehl, Test oder Reviewpunkt belegt die Einhaltung?
+<Welcher Test oder Reviewpunkt weist die Einhaltung nach?>
 
-## Einführung
+## Vorhandene Lösungen
 
-Datei als ADR-0005-kurzer-name.md oder mit der nächsten freien vierstelligen Nummer kopieren. Status zunächst auf Entwurf setzen. Nach Entscheidung im Hauptordner die Zeile „Status · Angenommen“ eintragen. Titel, Datum und Geltung anpassen. Eine spätere Änderung erhält eine neue Entscheidung mit Bezug zur bisherigen. Die alte Fassung erhält den Status Ersetzt. Mit `./hf sichern` prüfen und im Factory-Git festhalten.
+<Quelle und Stand, Ergebnis der lokalen Prüfung oder begründeter Verzicht auf externe Recherche>
+
+<!-- Diese Datei kopieren. Pro Abschnitt einen Absatz schreiben und alle Platzhalter ersetzen. -->
+<!-- Der Fundort bestimmt den Geltungsbereich. Die Factory vergibt Nummer, Datum und Freigabenachweis. -->
+<!-- Mit ./hf adr den Fund prüfen und mit ./hf adr --einreichen FUND zur Prüfung übergeben. -->

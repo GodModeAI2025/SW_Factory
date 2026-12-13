@@ -12,7 +12,7 @@ def valid(line, channel):
         return False
     return bool(
         re.fullmatch(
-            rf"(?:HF_OUT {channel} (?:FRAGE|HANDOFF|WERKZEUG|FERTIG) .{{1,1800}}|HF_PLAN {channel} [1-9][0-9]{{0,7}} .{{1,2048}}) HF_ENDE",
+            rf"(?:HF_OUT {channel} (?:FRAGE|HANDOFF|WERKZEUG|ADR|FERTIG) .{{1,1800}}|HF_PLAN {channel} [1-9][0-9]{{0,7}} .{{1,2048}}) HF_ENDE",
             line,
         )
     )

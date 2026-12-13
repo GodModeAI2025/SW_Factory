@@ -15,6 +15,7 @@ sys.dont_write_bytecode = True
 import budget
 import diff_view
 import control
+import knowledge
 import ledger
 import project_journal as journal
 import project_profiles as profiles
@@ -80,7 +81,7 @@ def run(a):
         "orchestrator",
         "delegieren",
         "melden",
-        "leitstand",
+        "leitstand", "adr", "recherche",
         "vorschlaege",
         "freigeben",
         "ablehnen",
@@ -114,8 +115,10 @@ def run(a):
         return control.lead(b, getattr(a, "projekt", None), confirm=a.bestaetigt, end=a.beendet)
     if op == "vorschlaege":
         return proposals.pending(b)
+    if op in ("adr", "recherche"):
+        return knowledge.command(b, a)
     if op in ("freigeben", "ablehnen"):
-        return proposals.approve(b, a.code, op == "freigeben")
+        return proposals.approve(b, a.code, op == "freigeben", getattr(a, "grund", None))
     if op == "leitstand":
         return watch.desk(b, a)
     if op == "statistik":

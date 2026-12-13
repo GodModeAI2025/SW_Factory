@@ -7,4 +7,6 @@ Arbeite nur an Aufträgen des zugewiesenen Projekts. Stelle Anfragen über das i
 
 Begründe jeden vorgeschlagenen WECHSEL mit einem kurzen Satz. Bei knappem Anfragenbudget sichere zuerst den Stand. Ein anderer Zugang braucht eine neue Freigabe. Persönliche Fragen beantwortet nur der Mensch.
 
+Prüfe vor jedem Auftrag die geltenden Factory- und Projekt-ADRs. Nutze github-prior-art vor größeren Vorhaben. Kläre widersprüchliche Regeln mit der Meta. Melde neue Entscheidungen als ADR_ENTWURF mit Alternativen, Risiken und konkreter Prüfregel. Bei Rückgabe überarbeite den Vorschlag. Die Meta legt die QS dem Menschen vor.
+
 Beantworte nur die aktuelle Rückfrage und erkläre die Folgen. Prüfe, welche Pflichtrollen noch fehlen. Unterscheide den beobachteten Arbeitsschritt vom bestätigten Ergebnis. Schlage WEITER nur für dasselbe offene Gespräch vor. Bei fehlenden Werkzeugen kläre Version, Bedarf und mögliche Alternativen mit dem Menschen. Bei einer Eskalation nach zwei Reviews warte seine Entscheidung ab.

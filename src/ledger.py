@@ -163,6 +163,7 @@ def public(t):
             "events",
             "nacharbeit",
             "handoff",
+            "adr_entwurf",
         )
         if k in t
     }
@@ -185,6 +186,7 @@ def public(t):
                 "skills",
                 "digest",
                 "head",
+                "adr_stand",
                 "started",
                 "ended",
                 "submitted",
@@ -241,13 +243,15 @@ def save_rules(root, names):
     for name in names:
         resources, _ = skill_library.read_skill(root / "00-Skills", name)
         files.extend(str(Path("00-Skills") / name / path) for path in resources)
-    files.extend(p.relative_to(root) for p in (root / "01-ADRs").glob("ADR-*.md"))
+    files.extend(p.relative_to(root) for p in decisions.shipped(root))
     commit(root, files, "Regeln und Skills aktualisiert")
 
 
 def check_rules(root, plan):
+    import decisions
+
     files = ["AGENTS.md", "betrieb.json", "00-Skills/rollen.json"]
-    files.extend(str(p.relative_to(root)) for p in (root / "01-ADRs").glob("*.md"))
+    files.extend(str(p.relative_to(root)) for p in decisions.shipped(root))
     for name, resources in plan["snapshot"].items():
         for path, content in resources.items():
             rel = f"00-Skills/{name}/{path}"

@@ -122,16 +122,16 @@ class Native(unittest.TestCase):
                 plan = self.prepare(role, "test-model" if role in ("tester", "reviewer") else "local/fixture")
                 if self.kind == "opencode":
                     raw = self.cli("debug", "skill", "--pure")
-                    seen = {item["name"] for item in json.loads(raw) if item["name"].startswith("hf-")}
+                    seen = {item["name"] for item in json.loads(raw) if item["location"] != "<built-in>"}
                 else:
                     raw = self.cli("debug", "prompt-input", "-c", "skills.bundled.enabled=false")
-                    seen = {p.name for p in library.DEFAULT.glob("hf-*") if ("- " + p.name + ": ") in raw}
+                    seen = {p.name for p in library.DEFAULT.iterdir() if p.is_dir() and ("- " + p.name + ": ") in raw}
                 self.assertEqual(seen, set(plan["skills"]))
 
     def test_codex_developer_skills_in_private_home_only(self):
         plan = self.prepare("entwickler", "gpt-5.4", takeover=True)
         raw = self.cli("debug", "prompt-input", "-c", "skills.bundled.enabled=false")
-        seen = {p.name for p in library.DEFAULT.glob("hf-*") if ("- " + p.name + ": ") in raw}
+        seen = {p.name for p in library.DEFAULT.iterdir() if p.is_dir() and ("- " + p.name + ": ") in raw}
         self.assertEqual(seen, set(plan["skills"]))
         self.assertIn(str(self.home / ".agents/skills"), raw)
         self.assertFalse((self.cwd / ".agents").exists())

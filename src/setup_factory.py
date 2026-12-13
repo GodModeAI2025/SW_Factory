@@ -34,6 +34,11 @@ MODULES = (
     "project_journal",
     "capacity",
     "decisions",
+    "decision_log",
+    "adr_review",
+    "adr_scan",
+    "prior_art",
+    "knowledge",
     "control",
     "jobs",
     "board",
@@ -115,7 +120,7 @@ def install(target):
         for src in files:
             shutil.copyfile(src, app / src.name)
         (target / "01-ADRs").mkdir()
-        for rule in (ROOT / "01-ADRs").glob("ADR-*.md"):
+        for rule in decisions.shipped(ROOT):
             shutil.copyfile(rule, target / "01-ADRs" / rule.name)
         shutil.copytree(skills, target / "00-Skills", ignore=shutil.ignore_patterns(".DS_Store"))
         for name, source in root_files.items():
@@ -140,7 +145,9 @@ def package_paths(target, program=Path("src")):
         for p in (target / "00-Skills").rglob("*")
         if p.is_file() and p.name != ".DS_Store" and not p.name.startswith(".")
     ]
-    to_track += [p.relative_to(target) for p in (target / "01-ADRs").glob("ADR-*.md")]
+    import decisions
+
+    to_track += [p.relative_to(target) for p in decisions.shipped(target)]
     if program == Path("src"):
         to_track += [
             Path(name)
@@ -180,6 +187,7 @@ def package_paths(target, program=Path("src")):
                 "README.md",
                 "docs/KONZEPT.md",
                 "docs/ARBEITSABLAUF.md",
+                "docs/ENTSCHEIDUNGEN.md",
                 "docs/TRANSFER.md",
                 "docs/GITHUB.md",
                 "docs/PRUEFUNG.md",

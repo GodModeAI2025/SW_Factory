@@ -103,7 +103,7 @@ class Versioning(Managed):
         for role in ["meta", "orchestrator"]:
             plan = library.select([], "LEITUNG", role)
             self.assertEqual(plan["resolved"], "provider/opus")
-            self.assertCountEqual(plan["skills"], ["hf-basis", "hf-" + role])
+            self.assertCountEqual(plan["skills"], ["hf-basis", "hf-" + role, "github-prior-art"])
             with self.assertRaises(ValueError):
                 library.select([], "AKTIV", role)
         with self.assertRaises(ValueError):

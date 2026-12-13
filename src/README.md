@@ -10,6 +10,8 @@ Der Einstieg ist [`./hf`](../hf) im Hauptordner. Im Quellpaket startet er die Mo
 |---|---|
 | Start | [setup_factory](setup_factory.py) richtet das lokale Git und die Regeln ein. [interface](interface.py) definiert die Befehle. [factory](factory.py) verteilt sie. [demo](demo.py) zeigt den Ablauf mit Beispieldaten. |
 | Leitung | [watch](watch.py) betreibt den Leitstand. [control](control.py) unterscheidet Meta und Projektleitung. [proposals](proposals.py) bindet eine Entscheidung an den passenden Vorschlag. |
+| Architekturentscheidungen | [adr_scan](adr_scan.py) erkennt zusätzliche Dateien. [adr_review](adr_review.py) prüft Entwürfe. [knowledge](knowledge.py) trennt Vorschlag und Freigabe. [decision_log](decision_log.py) verknüpft die lokale Entscheidung mit dem Git-Stand. |
+| Vorhandene Lösungen | [prior_art](prior_art.py) recherchiert nach Bestätigung auf GitHub und hält Quellen und Bewertungen im richtigen Git fest. |
 | Auftrag | [workflow](workflow.py) stellt jeweils eine Frage, erfasst die Schwere der Befunde und rekonstruiert Entscheidungen nach einem Import. [teams](teams.py) legt die Fachrollen fest und prüft Pflichtbeiträge. |
 | Startbedingungen | [toolchain](toolchain.py) liest Versionsvorgaben aus dem Git-Baum und prüft angeforderte Laufzeiten. [runtime_files](runtime_files.py) kopiert freigegebene Pakete in die isolierte Sitzung. [scheduling](scheduling.py) prüft wartende Aufträge und erkennt unterbrochene Sitzungen. |
 | Freigabe | [board](board.py) prüft Reihenfolge und Arbeitsplätze. [jobs](jobs.py) vergleicht Dateien, Ressourcen und Git-Stände. [capacity](capacity.py) wertet Speicher, Last und I/O aus. |

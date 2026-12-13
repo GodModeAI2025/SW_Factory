@@ -7,10 +7,13 @@ import select
 import sys
 import time
 
+import adr_review
 import budget
 import control
+import decisions
 import herdr_link as link
 import jobs
+import knowledge
 import ledger
 import project_profiles
 import skill_library as library
@@ -18,7 +21,7 @@ import workers
 import teams
 from jobs import require
 
-GUIDE = """
+GUIDE = adr_review.GUIDE + """
 Du hast keinen direkten Zugriff auf hf oder Herdr. Schlage jeweils einen Schritt als einzelne Zeile vor.
 Format HF_PLAN KANAL NUMMER AKTION DATEN HF_ENDE. Verwende als KANAL den Sitzungscode unten und als NUMMER eine
 neue aufsteigende ganze Zahl ab 1. Kein Markdown. Nach der Zeile auf Rückmeldung warten. Keine Befehle vorschlagen.
@@ -54,6 +57,8 @@ def read(s):
 
 def parse(board, s, text):
     action, _, payload = text.partition(" ")
+    if action in knowledge.ACTIONS:
+        return knowledge.prepare(board, s, action, payload)
     if action == "NEU":
         spec = json.loads(payload)
         require(isinstance(spec, list) and len(spec) in (4, 5), "Auftragsdaten prüfen.")
@@ -126,6 +131,7 @@ def requests(board):
             row = read(session)
             if not row:
                 continue
+            decisions.current(board, session)
             counter, text = row
             name, args, scope = parse(board, session, text)
             require(budget.visible(board, session, name), "Dieses Projekt nur über lokale Leitung bearbeiten.")
@@ -136,6 +142,8 @@ def requests(board):
             value = [session["name"], counter, args, scope, jobs.head(board.main)]
             code = hashlib.sha256(ledger.text(value).encode()).hexdigest()[:12]
             data = dict(projekt=name, leitung=session["role"], vorschlag=text, code=code)
+            if args[0] in knowledge.ACTIONS:
+                data.update(knowledge.preview(args))
             if plan:
                 data["start"] = budget.describe(plan)
                 if plan["zugang"]["rest"] == 0:
@@ -158,7 +166,7 @@ def pending(board):
     return [item[-1] for item in requests(board)]
 
 
-def approve(board, code, accept):
+def approve(board, code, accept, reason=None):
     import factory
 
     require(re.fullmatch("[0-9a-f]{12}", code), "Den vollständigen Freigabecode verwenden.")
@@ -167,6 +175,12 @@ def approve(board, code, accept):
         require(len(found) == 1, "Vorschlag abgelaufen, unbekannt oder bereits entschieden.")
         leader, index, args, expected, _ = found[0]
         path = control.location(board, leader["project"])[1]
+        require(reason is None or (not accept and args[0] == "ADR_QS"), "Grund nur bei Ablehnung einer ADR-Freigabe.")
+        if args[0] in knowledge.ACTIONS:
+            result = knowledge.decide(board, leader, args, code, accept, reason)
+            leader["processed"] = index
+            ledger.write(path, ledger.text(leader))
+            return result
         leader["processed"] = index
         ledger.write(path, ledger.text(leader))
     if not accept:
@@ -193,13 +207,22 @@ def wait(board, seconds):
         if not text:
             time.sleep(max(0, deadline - time.monotonic()))
             return
-        match = re.fullmatch(r"(ja|nein) ([0-9a-f]{12})", text.strip())
+        match = re.fullmatch(r"(ja|nein) ([0-9a-f]{12})(?: (.{1,500}))?", text.strip())
+        if text.strip() == "aktualisieren ja":
+            try:
+                print(knowledge.refresh(board, True), flush=True)
+            except (ValueError, RuntimeError, OSError) as exc:
+                print("Angehalten ·", exc, flush=True)
+            return
         if not match:
             print("Freigaben im Leitstand mit ja CODE oder nein CODE.", flush=True)
             continue
         try:
-            approve(board, match[2], match[1] == "ja")
+            result = approve(board, match[2], match[1] == "ja", match[3])
             print("Entscheidung verarbeitet.", flush=True)
+            if isinstance(result, dict) and "angenommen" in result and "datei" in result:
+                print("ADR gespeichert ·", result["datei"], flush=True)
+                print("Veraltete Leitungen neu starten mit »aktualisieren ja«. Modellkosten möglich.", flush=True)
         except (ValueError, RuntimeError, OSError) as exc:
             print("Angehalten ·", exc, flush=True)
         return

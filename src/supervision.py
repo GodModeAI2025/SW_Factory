@@ -1,6 +1,7 @@
 """Sitzungsdaten, optionale Kontingentabfrage und technische Übergaben."""
 
 import hashlib
+import json
 import os
 import re
 from datetime import datetime, timezone
@@ -215,6 +216,13 @@ def finish(board, t, note, kind="MANUELL"):
     f.require(s, "Keine reservierte Sitzung.")
     if kind == "WERKZEUG":
         toolchain.parse(shareable(note))
+    if kind == "ADR":
+        import adr_review
+
+        origin = dict(auftrag=t["id"], rolle=s["role"], sitzung=s["name"])
+        item = adr_review.draft(board.profile(t)["name"], json.loads(note), origin)
+        t["adr_entwurf"] = adr_review.register(board.main, item)["entwurf"]
+        note = "ADR-Entwurf " + t["adr_entwurf"] + " gemeldet. Entscheidung am Leitstand beachten."
     session_runner.retire(s)
     if s.get("runner"):
         s.setdefault("messwerte", {}).update(usage.read(s, {}))

@@ -7,6 +7,7 @@ import shutil
 
 import activity
 import budget
+import decision_log
 import decisions
 import herdr_link as link
 import jobs as f
@@ -153,7 +154,7 @@ def guarded(board, t=None):
         return board.admit(t)
 
 
-def lead(board, project=None, *, confirm=False, end=False, t=None, expected=None):
+def lead(board, project=None, *, confirm=False, end=False, t=None, expected=None, replace=None):
     definition, path = location(board, project)
     role = "orchestrator" if project is not None else "meta"
     if t:
@@ -169,6 +170,7 @@ def lead(board, project=None, *, confirm=False, end=False, t=None, expected=None
             f.require(old["project"] == project and old["role"] == role, "Falsche Leitung.")
         if end:
             f.require(old, "Keine Leitung reserviert.")
+            f.require(not replace or old["name"] == replace, "Leitung hat gewechselt.")
             session_runner.retire(old)
             ledger.write(path, "null\n")
             return dict(abgemeldet=role, projekt=project)
@@ -200,6 +202,7 @@ def lead(board, project=None, *, confirm=False, end=False, t=None, expected=None
         if not project and not t:
             payload["projekte"] = sorted(allowed)
         if old:
+            decisions.current(board, old)
             link.follow(old, label + data_prompt(payload))
             return old
         ticket = budget.ticket(board, project, plan)
@@ -212,15 +215,9 @@ def lead(board, project=None, *, confirm=False, end=False, t=None, expected=None
         import proposals
 
         channel = secrets.token_hex(8)
-        prompt = (
-            definition.read_text(encoding="utf-8")
-            + "\n"
-            + plan["instructions"]
-            + "\n"
-            + decisions.rules(board.main)
-            + proposals.GUIDE
-            + channel
-        )
+        rules = decisions.leadership(board, dict(plan, project=project))
+        prompt = "\n".join((definition.read_text(encoding="utf-8"), plan["instructions"], rules,
+                            proposals.GUIDE + channel))
         if not t:
             payload["ausgelassen"] = len(rows) - len(payload["auftraege"])
             while payload["auftraege"] and len((prompt + data_prompt(payload)).encode()) >= 60000:
@@ -235,6 +232,7 @@ def lead(board, project=None, *, confirm=False, end=False, t=None, expected=None
         session = {k: v for k, v in plan.items() if k not in ("instructions", "snapshot")}
         session.update(
             name=name,
+            adr_stand=decision_log.digest(rules),
             project=project,
             started=f.now(),
             pane=None,
@@ -268,7 +266,7 @@ def lead(board, project=None, *, confirm=False, end=False, t=None, expected=None
             role=role,
             ticket=ticket,
             on_target=record,
-            before_prompt=lambda: guarded(board, assigned),
+            before_prompt=lambda: (decisions.current(board, session), guarded(board, assigned)),
         )
         session["submitted"] = True
         save()

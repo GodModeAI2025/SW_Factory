@@ -269,7 +269,7 @@ def report(s):
     found = re.findall(
         r"(?m)^[ \t│•●]*HF_OUT "
         + re.escape(s["channel"])
-        + r" (FRAGE|HANDOFF|WERKZEUG|FERTIG) ([^\r\n]{1,1800}?) HF_ENDE[ \t│]*$",
+        + r" (FRAGE|HANDOFF|WERKZEUG|ADR|FERTIG) ([^\r\n]{1,1800}?) HF_ENDE[ \t│]*$",
         text,
     )
     if len(found) > 1:

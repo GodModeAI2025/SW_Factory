@@ -9,6 +9,7 @@ from pathlib import Path
 
 import capacity
 import clone_guard
+import decisions
 import ledger
 import process_guard
 import runtime_files
@@ -177,6 +178,7 @@ class Board:
 
     def test(self, t, cmd):
         require(t["status"] == "AKTIV" and cmd, "Prüfbefehl nach -- und aktiver Auftrag erforderlich.")
+        rules = decisions.tested(self.main, t)
         teams.check(t, ("architekt", "entwickler"))
         with lock(self.home / "slots.lock"):
             self.admit(t)
@@ -201,13 +203,15 @@ class Board:
                 "Prüfbefehl änderte versionierte Dateien.",
             )
         verify(self, t, rev)
-        t.update(status="GETESTET", tested=dict(head=rev, cmd=cmd, at=now()))
+        require(rules == decisions.tested(self.main, t), "ADR-Stand während des Tests geändert.")
+        t.update(status="GETESTET", tested=dict(head=rev, cmd=cmd, at=now(), adr_stand=rules))
         return self.save(t, "Prüfbefehl erfolgreich")
 
     def review(self, t, sha, who, finding, ok, notes=None):
         require(t["status"] == "GETESTET" and t["tested"]["head"] == sha, "Passender Test fehlt.")
         verify(self, t, sha)
         if ok:
+            decisions.tested(self.main, t)
             teams.check(t, teams.ROLES, sha)
         workflow.review(t, sha, who, finding, ok, notes)
         return self.save(t, "Prüfurteil dokumentiert")
@@ -218,6 +222,7 @@ class Board:
             "Test und positives Urteil für genau diesen Commit erforderlich.",
         )
         verify(self, t, sha)
+        decisions.tested(self.main, t)
         t.update(status="ABGENOMMEN")
         return self.save(t, "Lokal abgenommen")
 

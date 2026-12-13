@@ -93,12 +93,14 @@ class NativeDiscovery(unittest.TestCase):
         ]
         self.assertEqual(len(blocks), 1)
         self.assertIn(str(self.project / ".agents/skills"), blocks[0])
-        return re.findall(r"^- (hf-[^:\s]+): ", blocks[0], re.MULTILINE)
+        choices = {p.name for p in self.library.DEFAULT.iterdir() if p.is_dir()}
+        return [s for s in re.findall(r"^- ([^:\s]+): ", blocks[0], re.MULTILINE) if s in choices]
 
     def check_inventory(self, role, role_skill, inspect, status="AKTIV"):
         plan = self.library.select([] if status == "LEITUNG" else ["example.py"], status, role=role)
         self.assertIn(role_skill, plan["skills"])
         self.assertIn("hf-basis", plan["skills"])
+        self.assertEqual("github-prior-art" in plan["skills"], status == "LEITUNG")
         self.assertEqual("hf-python" in plan["skills"], status != "LEITUNG")
         self.library.stage(plan, self.session if plan["kind"] == "opencode" else self.project)
         seen = inspect()
