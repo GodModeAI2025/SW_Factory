@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#090f17">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Koordiniere OpenCode und Codex in Herdr. Trenne Projekte, Git-Konten und Modellzugänge. Probiere aus, wie Rollen, Budgets und Übergaben zusammenarbeiten.">
+  <meta name="description" content="Steuere OpenCode und Codex in Herdr. Entdecke Projektrollen, GitHub-Recherche und die menschliche Freigabe von Architekturentscheidungen.">
   <title>Herdr Factory · Viele Projekte. Ein Leitstand.</title>
   <meta property="og:title" content="Herdr Factory · Viele Projekte. Ein Leitstand.">
   <meta property="og:type" content="website">
@@ -24,9 +24,8 @@
   <a class="brand" href="#oben"><img src="assets/logo.svg" width="34" height="34" alt="">Herdr Factory</a>
   <div class="toc" id="links">
     <a href="#architektur">Architektur</a>
-    <a href="#ordner">Arbeitsordner</a>
-    <a href="#zugang">Kosten</a>
-    <a href="#auftrag">Auftrag</a><a href="#start">Schnellstart</a>
+    <a href="#ordner">Ordner</a><a href="#zugang">Kosten</a>
+    <a href="#auftrag">Auftrag</a><a href="#adr">Regeln</a><a href="#start">Start</a>
     <a href="https://github.com/GodModeAI2025/SW_Factory/blob/main/docs/README.md">Handbuch <span aria-hidden="true">↗</span></a>
   </div>
   <a class="repo" href="https://github.com/GodModeAI2025/SW_Factory">
@@ -57,9 +56,7 @@
   </section>
   <section id="architektur" class="wrap chapter">
     <div class="section-head">
-      <div><p class="overline"><span>01</span> Architektur</p>
-        <h2>Wer steuert wen?</h2>
-      </div>
+      <div><p class="overline"><span>01</span> Architektur</p><h2>Wer steuert wen?</h2></div>
       <div class="context"><p>Wähle einen Baustein. Du siehst seine Aufgabe, die direkten Verbindungen und die passenden Stellen im Quellcode.</p></div>
     </div>
     <div class="map-panel">
@@ -161,7 +158,7 @@
       </div>
     </div>
     <div id="grenzen" class="note"><strong>Was bleibt im Projekt?</strong>
-      <p>Jedes Projekt hat sein eigenes Git und seinen eigenen Autor. Unter <code>Projekt/factory/</code> findest du Leitung, Aufträge und Übergaben auf dem lokalen Zweig <code>factory/stand</code>. Der Codezweig bleibt unverändert. Wer alle Zweige pusht, kann auch das Journal veröffentlichen.</p>
+      <p>Jedes Projekt hat sein eigenes Git und seinen eigenen Autor. Unter <code>Projekt/factory/</code> liegen Leitung, Aufträge, Übergaben, Recherchen und Projektregeln auf dem lokalen Zweig <code>factory/stand</code>. Der Codezweig bleibt unverändert. Wer alle Zweige pusht, kann auch das Journal veröffentlichen.</p>
       <a href="https://github.com/GodModeAI2025/SW_Factory/blob/main/01-ADRs/ADR-0003-projektjournal.md">Git-Regeln nachlesen ↗</a>
     </div>
   </section>
@@ -222,9 +219,16 @@
     <div id="rundgang"></div>
     <a class="ablauf-link" href="https://github.com/GodModeAI2025/SW_Factory/blob/main/docs/ARBEITSABLAUF.md">Alle Schritte und Befehle im Handbuch ↗</a>
   </section>
+  <section id="adr" class="wrap chapter" aria-labelledby="adr-title">
+    <div class="section-head">
+      <div><p class="overline"><span>05</span> ADR-Freigabe</p><h2 id="adr-title">Wann gilt eine Regel?</h2></div>
+      <div class="context"><p>Ein ADR hält eine Architekturentscheidung fest. Die Meta prüft den Vorschlag. Erst du machst ihn verbindlich. Probiere beide Wege aus.</p></div>
+    </div>
+    <div id="adr-demo"></div>
+    <a class="ablauf-link" href="https://github.com/GodModeAI2025/SW_Factory/blob/main/docs/ENTSCHEIDUNGEN.md">Recherche, ADR-Vorlage und Freigabe im Handbuch ↗</a>
+  </section>
   <section id="start" class="wrap chapter split">
-    <div>
-      <p class="overline"><span>05</span> Schnellstart</p>
+    <div><p class="overline"><span>06</span> Schnellstart</p>
       <h2>Probier es lokal aus.</h2>
       <p>Für die Demo brauchst du Git, Bash und Python ab 3.10. Die Factory legt temporäre Git-Projekte an und simuliert die Modellarbeit. Es entstehen keine API-Kosten.</p>
       <a class="textlink" href="https://github.com/GodModeAI2025/SW_Factory/blob/main/docs/README.md">Zum Handbuch ↗</a>
@@ -249,9 +253,7 @@ cd ../MeineProjekte
     </div>
   </section>
   <section id="fragen" class="wrap chapter split">
-    <div>
-      <p class="overline"><span>06</span> Betrieb</p>
-      <h2>Häufige Fragen</h2>
+    <div><p class="overline"><span>07</span> Betrieb</p><h2>Häufige Fragen</h2>
       <p>Die Standardeinstellungen der Factory findest du in <a href="https://github.com/GodModeAI2025/SW_Factory/blob/main/betrieb.json">betrieb.json</a>.</p>
     </div>
     <div class="faq">
@@ -268,8 +270,7 @@ cd ../MeineProjekte
         <p>Der Leitstand prüft verknüpfte Fragen normalerweise alle <span data-rule="issue_sekunden">120</span> Sekunden. Issue, Kennung, ursprüngliche Frage und zugelassener Login müssen passen. Widersprüche bleiben offen. Gewöhnliche Kommentare erscheinen als Feedback.</p>
         <a href="https://github.com/GodModeAI2025/SW_Factory/blob/main/docs/GITHUB.md">GitHub-Konten und Antworten ↗</a></details>
       <details><summary>Wer legt die Regeln für den Code fest?</summary>
-        <p>Die Architekturentscheidungen in <code>01-ADRs/</code> enthalten eine Vorlage und Regeln zu Git, Namen und Kommentaren. Neue oder geänderte Textdateien dürfen höchstens 300 Zeilen haben.</p>
-        <a href="https://github.com/GodModeAI2025/SW_Factory/tree/main/01-ADRs">Regeln und ADR-Vorlage öffnen ↗</a></details>
+        <p>Im laufenden Leitstand meldet die Factory auch separat angelegte ADRs. Mit <code>./hf adr --aktiv</code> siehst du die geltenden Regeln. <a href="https://github.com/GodModeAI2025/SW_Factory/blob/main/01-ADRs/ADR-0000-vorlage.md">ADR-Vorlage öffnen ↗</a></p></details>
       <details><summary>Was wurde praktisch geprüft?</summary>
         <p>Die Tests verwenden echte Git-Repositories, lokale Modellattrappen und die installierten CLIs. Ein öffentlicher Test mit synthetischen Daten belegt den Austausch über GitHub. Eine vollständige produktive Herdr-Sitzung mit kostenpflichtigem Modell steht noch aus.</p>
         <a href="https://github.com/GodModeAI2025/SW_Factory/blob/main/docs/PRUEFUNG.md">Prüfprotokoll ↗</a>
@@ -282,8 +283,7 @@ cd ../MeineProjekte
     <h2 id="filmtitel">Herdr Factory <small>1:04 · Full HD</small></h2>
     <button class="film-close" type="button" aria-label="Film schließen" autofocus>×</button>
   </div>
-  <video id="player" controls playsinline preload="none" width="1920" height="1080"
-    poster="assets/herdr-factory.jpg" src="assets/herdr-factory.mp4" aria-label="Herdr Factory im Überblick, Musik und deutsche Bildtexte"></video>
+  <video id="player" controls playsinline preload="none" width="1920" height="1080" poster="assets/herdr-factory.jpg" src="assets/herdr-factory.mp4" aria-label="Herdr Factory im Überblick, Musik und deutsche Bildtexte"></video>
   <a class="film-save" href="assets/herdr-factory.mp4" download="Herdr-Factory-Featurefilm.mp4">MP4 laden · 43 MB ↓</a>
   <details><summary>Kapitel und Text</summary><ol id="kapitel"></ol>
     <p>Musik „Hazy After Hours“ von Alejandro Magaña (A. M.), Mixkit.</p></details>

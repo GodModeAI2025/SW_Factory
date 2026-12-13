@@ -33,6 +33,14 @@ Die Demo simuliert die Modellarbeit. Git, Tests und die Prüfung des Patches lau
 
 Der Leitstand klärt neue Aufträge der Leitung mit vier einzelnen Fragen. Er zeigt fehlende Pflichtrollen, wartet auf freie Arbeitsplätze und meldet den beobachteten Arbeitsschritt. Du kannst eine Laufzeit freigeben, ein Zeitlimit setzen und Änderungen vor der Abnahme nebeneinander prüfen. Offene Muss- oder Soll-Befunde gehen zur Nacharbeit. Nach zwei Rückgaben entscheidest du, wie es weitergeht.
 
+## Wie aus einem Vorschlag eine Regel wird
+
+Meta und Projektleitung vergleichen mit [github-prior-art](00-Skills/github-prior-art/SKILL.md) zuerst vorhandene Lösungen. Eine öffentliche GitHub-Recherche braucht deine Bestätigung. Sie läuft im Leitstand. Die Modellprozesse behalten ihre Zugriffsgrenzen.
+
+Meldet die Entwicklung eine neue Architekturentscheidung, prüft die Meta Alternativen, Folgen und Nachweise. Du kannst sie freigeben oder mit Begründung zurückgeben. Der laufende Leitstand meldet auch separat angelegte ADR-Dateien. Mit `./hf adr --aktiv` siehst du die geltenden Regeln für die Factory und jedes Projekt.
+
+[**Beide Entscheidungen ausprobieren**](https://godmodeai2025.github.io/SW_Factory/#adr) · [Vorlage](01-ADRs/ADR-0000-vorlage.md) · [Ablauf, Recherche und Befehle](docs/ENTSCHEIDUNGEN.md)
+
 ## Für eigene Projekte einrichten
 
 ```sh

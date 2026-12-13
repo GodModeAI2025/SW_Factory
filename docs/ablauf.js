@@ -119,4 +119,71 @@
   });
   select(0);
   box.append(sidebar, card);
+
+  const demo = document.getElementById("adr-demo");
+  const origin = element("div", "adr-weg");
+  origin.append(element("p", "mono", "Beispiel · Rechnung"));
+  const list = element("ol", "");
+  const checkpoints = [
+    ["Entwicklung", "Im Export weichen Summen um einen Cent ab. Das Team schlägt eine einheitliche Regel vor."],
+    ["Projektleitung", "Der Skill github-prior-art prüft zuerst vorhandene Lösungen. Ganze Cent reichen hier aus. Eine Suche auf GitHub müsstest du separat bestätigen."],
+    ["Meta", "Sie prüft die Projektregeln, vergleicht Alternativen und legt dir einen konkreten Test vor."]
+  ];
+  for (const [label, body] of checkpoints) {
+    const item = element("li", "");
+    item.append(element("strong", "", label), element("p", "", body));
+    list.append(item);
+  }
+  origin.append(list);
+  const panelAdr = element("article", "adr-feld");
+  const decision = element("div", "adr-inhalt");
+  decision.setAttribute("aria-live", "polite");
+  decision.setAttribute("aria-atomic", "true");
+  const badge = element("p", "mono adr-status");
+  const rule = element("h3", "");
+  const detailAdr = element("p", "");
+  const evidence = element("p", "adr-probe");
+  const location = element("code", "adr-befehl");
+  decision.append(badge, rule, detailAdr, evidence, location);
+  const actions = element("div", "adr-aktionen");
+  const yes = button("btn main", "Freigeben", () => show("active"));
+  const no = button("btn", "Zurückgeben", () => show("returned"));
+  const reset = button("btn", "Erneut entscheiden ↺", () => show("pending"));
+  actions.append(yes, no, reset);
+  const hint = element("p", "adr-hinweis", "Simulation ohne Git- oder Modellzugriff");
+  panelAdr.append(decision, actions, hint);
+  demo.append(origin, panelAdr);
+  const outcomes = {
+    pending: [
+      "Geprüft · Entscheidung offen", "Eurobeträge in Cent speichern",
+      "Vorschlag für Rechnung. Eine ganze Zahl vermeidet Rundungsfehler beim Addieren. Vorhandene Beträge müssen einmalig umgerechnet werden.",
+      "Prüfregel der Meta · Zehn Positionen zu je 0,10 € ergeben im Export genau 1,00 €.",
+      "./hf vorschlaege"
+    ],
+    active: [
+      "Freigegeben · Nur für Rechnung", "Die Regel gilt für dieses Projekt.",
+      "Der Leitstand speichert die Entscheidung mit dem geprüften Inhalt im Projektjournal. Der Codezweig und das zweite Projekt bleiben unverändert.",
+      "Beim nächsten Start erhalten die Meta, die zuständige Leitung und die Arbeiter die Regel. Ältere Leitungen müssen zuerst neu starten.",
+      "Rechnung/factory/ADRs/ADR-5000-eurobetraege-in-cent-speichern.md"
+    ],
+    returned: [
+      "Zurückgegeben · Regel inaktiv", "Wie behandeln wir Gutschriften?",
+      "Dein Hinweis geht an die Meta und die Projektleitung. Das Team ergänzt einen Test für negative Beträge.",
+      "Die neue Fassung durchläuft die Prüfung erneut. Der frühere Freigabecode gilt dafür nicht. Beide Projekte arbeiten mit ihren bisherigen Regeln.",
+      "./hf adr"
+    ]
+  };
+  function show(stage, focus = true) {
+    const [label, heading, explanation, outcome, path] = outcomes[stage];
+    demo.dataset.stage = stage;
+    badge.textContent = label;
+    rule.textContent = heading;
+    detailAdr.textContent = explanation;
+    evidence.textContent = outcome;
+    location.textContent = path;
+    yes.hidden = no.hidden = stage !== "pending";
+    reset.hidden = !yes.hidden;
+    if (focus) (yes.hidden ? reset : yes).focus({preventScroll: true});
+  }
+  show("pending", false);
 })();

@@ -19,6 +19,7 @@ Hauptordner/
     rollen.json
     hf-meta/SKILL.md
     hf-orchestrator/SKILL.md
+    github-prior-art/SKILL.md
     hf-architektur/SKILL.md
     hf-entwicklung/SKILL.md
     hf-tests/SKILL.md
@@ -33,6 +34,9 @@ Hauptordner/
     factory/           lokale Ansicht von factory/stand
       AGENTS.md        Projektleitung
       Team.json        optionale Fachrollen des Projekts
+      ADRs/            Entscheidungen dieses Projekts
+      Pruefung/        eingereichte Entwürfe und Rückgaben
+      Recherche/       geprüfte Suchaufträge, Quellen und Empfehlungen
       Auftraege/       je Auftrag ein fachlicher Stand mit Prüfverlauf
       Handoffs/        je begonnener Arbeitersitzung aktualisierte Übergabe
   App-B/               eigene, gleich aufgebaute Ablage
@@ -58,7 +62,7 @@ Neue Issue-Aktivität ist ein Hinweis für die Leitung. Nur eine passende, expli
 
 Der Name eines direkten, nicht verlinkten Git-Projektordners bestimmt sein Profil. Ein Projekt kann registriert oder ausdrücklich als neuer lokaler Ordner mit eigenem Git-Repository und initialem Commit angelegt werden. Eine entfernte Git-Quelle wird durch die Einrichtung weder erzeugt noch geklont. Ein vorhandenes origin wird geprüft und gebunden. Ohne origin ist eine ausdrückliche lokale Registrierung möglich. Roh-URLs mit Zugangsdaten sind unzulässig.
 
-Ein Profil bindet Ordner, Git-Autorname, E-Mail und Remote-Ziel. Bei GitHub kann das Profil zusätzlich einen eigenen Login für `gh` binden. Repository-Inhaber, Login und Autor sind unabhängig. Du kannst für Projekt A den Login Alice und für Projekt B den Login Bob wählen, auch wenn beide Repositories verschiedenen Inhabern gehören. GitHub wird nur für eindeutig zuordenbare github.com-Ziele und gebundenen Login freigeschaltet. Andere Remotes bleiben für lokale Arbeit möglich. SSH-Schlüssel, Aliase und spätere manuelle Pushes bleiben beim Benutzer.
+Ein Profil bindet Ordner, Git-Autorname, E-Mail und Remote-Ziel. Bei GitHub kann das Profil zusätzlich einen eigenen Login für `gh` binden. Repository-Inhaber, Login und Autor sind unabhängig. Du kannst für Projekt A den Login Alice und für Projekt B den Login Bob wählen, auch wenn beide Repositories verschiedenen Inhabern gehören. Die Issue-Anbindung erfordert ein eindeutig zugeordnetes github.com-Ziel und einen gebundenen Login. Die getrennte öffentliche Recherche verwendet keine Projektkonten. Andere Remotes bleiben für lokale Arbeit möglich. SSH-Schlüssel, Aliase und spätere manuelle Pushes bleiben beim Benutzer.
 
 Die Factory wechselt den ausgecheckten Code-Zweig des Projekts nicht. Der Arbeitsklon bekommt eine eigene lokale Git-Identität und einen eigenen Auftragszweig ohne Remote. Die Entwicklungsrolle erhält die Identitätswerte im eigenen Prozess. Nur der Leitstand übernimmt geprüfte Dateien in einen lokalen Arbeitscommit. Die Factory prüft die Projektbindung vor Nutzung und betrachtet die Identität als Vorgabe, nicht als kryptografischen Herkunftsnachweis. Änderungen am lokalen Profil oder Remote dürfen einen Auftrag nicht auf ein neues Konto umleiten. Vor GitHub-Aktionen wird das benannte Konto gesondert abgefragt und der effektive Login geprüft. Keine Tokens in Profil, Auftragsdatei, Befehlsargumenten oder Logs. Die Werte werden nur an den jeweiligen gh-Prozess gereicht.
 
@@ -148,7 +152,15 @@ Erst nach eindeutigem Abschluss oder geprüfter manueller Abmeldung der vorherig
 
 ## Verbindliche Git- und Entwicklungsregeln
 
-Der Hauptordner enthält 01-ADRs mit einer Vorlage und den angenommenen Entscheidungen. Sie beschreiben die Git-Identitäten, Branches, den Umgang mit Worktrees, Namen, Kommentare und Dateigrößen. Die angenommenen Entscheidungen werden den Sitzungen mitgegeben. Pro Projekt gelten zusätzlich dessen eigene Regeln. Unvereinbare Vorgaben müssen vor Weiterarbeit geklärt werden. Eine Vorlage ist keine geltende Entscheidung.
+Die gemeinsamen Regeln belegen den unteren Nummernbereich bis ADR-4999. Jedes Projekt kann eigene Entscheidungen von ADR-5000 bis ADR-9999 führen. Im Leitstand gehören Projekt und Nummer zusammen.
+
+Der Hauptordner enthält die Vorlage und die verbindlichen Grundregeln für Git, Namen, Kommentare, Dateigrößen, Isolation und Modellzugänge. Die Meta erhält zusätzlich die freigegebenen Regeln ihrer sichtbaren Projekte. Projektleitung und Arbeitsrollen erhalten nur die gemeinsamen und die für ihr Projekt geltenden ADRs. Der Leitstand bindet jede Sitzung an diesen Stand.
+
+Der [Entscheidungsweg](ENTSCHEIDUNGEN.md) beginnt mit einem Vorschlag aus der Entwicklung, einer Leitung oder einer separat gefundenen Datei. Die laufende Aufsicht sucht je Durchlauf in den vorgesehenen Ordnern. Fremde Dateien bleiben bis zur gesonderten Einreichung lokale Funde. Nur die Meta kann einen geprüften Entwurf zur Freigabe vorlegen. Erst die Bestätigung durch den Menschen aktiviert den vorgelegten Wortlaut. Die Rückgabe hält den Grund fest. Ein geänderter Vorschlag durchläuft die QS erneut. Widersprüche sind vor der Freigabe zu klären. Die fachliche Bewertung bleibt Aufgabe von Meta und Mensch.
+
+Ein Wechsel erfordert das Ende der betroffenen Arbeitssitzungen. Der Leitstand blockiert veraltete Leitungen bis zum Neustart. Bei geändertem Regelstand muss ein laufender Auftrag vor der Abnahme erneut getestet werden. Die lokale Bindung an Git und Inhalt verhindert, dass eine fremde Journalhistorie oder eine Statuszeile neue Regeln in Kraft setzt.
+
+Meta und Projektleitung nutzen den zentralen Skill github-prior-art für größere Vorhaben und Architekturfragen. Zuerst vergleichen sie das lokal verfügbare Material. Für eine öffentliche Suche zeigt der Leitstand die Suchwörter vor der Freigabe an. Nur er fragt GitHub lesend und ohne Anmeldung ab. Der Abruf einer bestimmten Version und ihres Lizenzbelegs sowie die Bewertung sind getrennte Entscheidungen. Im lokalen Modellmodus entfällt die externe Recherche. Eine Übernahme von Code oder Abhängigkeiten erfordert eine eigene Entscheidung.
 
 Die Factory startet einen isolierten Auftragsklon auf ticket/HF-XXXXXXXX vom unveränderten Projekt-HEAD. Sie erzeugt keine geteilten Worktrees und bindet keine bereits vorhandenen verknüpften Worktrees als eigenständige Projekte ein. In jedem Arbeitsklon gelten der Autor und die E-Mail des Projektprofils. Bestehende Hauptzweige, weitere Worktrees, Remote-Ziele und globale Git-Einstellungen bleiben unverändert. Im Hauptordner lassen sich registrierte Projekte mit ihren getrennten Profilen anzeigen. Ein Identitätswechsel darf laufende Aufträge nicht umwidmen.
 

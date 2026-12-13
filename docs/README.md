@@ -63,6 +63,7 @@ MeineProjekte/
 ├── betrieb.json                Lastgrenzen und Intervalle
 ├── 00-Skills/
 │   ├── rollen.json             Rolle → CLI → Modell → Skills
+│   ├── github-prior-art/SKILL.md
 │   ├── hf-entwicklung/SKILL.md
 │   └── …
 ├── 01-ADRs/                    Entscheidungen und Vorlage
@@ -76,6 +77,9 @@ MeineProjekte/
     │   └── herdr-factory/      private Klone und Sitzungen von Kalender
     ├── factory/                Ansicht des lokalen Zweigs factory/stand
     │   ├── AGENTS.md           Projekt-Orchestrator von Kalender
+    │   ├── ADRs/               Entscheidungen dieses Projekts
+    │   ├── Pruefung/           Entwürfe und Rückgaben
+    │   ├── Recherche/          Quellen und Bewertungen
     │   ├── Auftraege/          Entscheidungen und Prüfverlauf
     │   └── Handoffs/           gesicherter Stand pro Auftrag
     └── …                       Originalcode von Kalender
@@ -117,8 +121,8 @@ Die zentrale [Rollenmatrix](../00-Skills/rollen.json) und die [Meta-Anweisung](.
 
 | Rolle | Standardprogramm | Modell | Rollenskill |
 |---|---|---|---|
-| Meta | OpenCode · plan | Opus | [hf-meta](../00-Skills/hf-meta/SKILL.md) |
-| Projektleitung | OpenCode · plan | Opus | [hf-orchestrator](../00-Skills/hf-orchestrator/SKILL.md) |
+| Meta | OpenCode · plan | Opus | [hf-meta](../00-Skills/hf-meta/SKILL.md) und [github-prior-art](../00-Skills/github-prior-art/SKILL.md) |
+| Projektleitung | OpenCode · plan | Opus | [hf-orchestrator](../00-Skills/hf-orchestrator/SKILL.md) und [github-prior-art](../00-Skills/github-prior-art/SKILL.md) |
 | Architektur | OpenCode · plan | Opus | [hf-architektur](../00-Skills/hf-architektur/SKILL.md) |
 | Entwicklung | OpenCode · build | Sonnet | [hf-entwicklung](../00-Skills/hf-entwicklung/SKILL.md) |
 | Test | Codex · read-only | gewählte Modell-ID | [hf-tests](../00-Skills/hf-tests/SKILL.md) |
@@ -250,4 +254,10 @@ Ein Journal ersetzt kein Backup der Arbeitsklone. Übertrage laufende Arbeit bew
 - [Entscheidungsvorlage](../01-ADRs/ADR-0000-vorlage.md), [Projektjournal und Git](../01-ADRs/ADR-0003-projektjournal.md), [Prozessgrenze](../01-ADRs/ADR-0004-prozessgrenze.md) und [Namensregeln, Kommentare, 300 Zeilen](../01-ADRs/ADR-0002-qualitaet.md)
 - [Technische Quellen und Effizienzvergleich](QUELLEN.md) sowie [reproduzierbare lokale Messung](../tests/measure.py)
 
-Für eine neue Architekturentscheidung kopierst du die Vorlage unter der nächsten freien Nummer nach `01-ADRs/`. Erst `Status · Angenommen` macht die Regel für den Sitzungsbrief verbindlich. Nach deiner Prüfung versioniert `./hf sichern` die zentralen Änderungen. Für maschinenlesbare Ausgaben nutze etwa `./hf --json liste`. Alle Befehle findest du mit `./hf --help`.
+## Architekturentscheidungen und Recherche
+
+[Vorhandene Lösungen prüfen, Entwurf einreichen und entscheiden](ENTSCHEIDUNGEN.md) · [Beispiel ausprobieren](https://godmodeai2025.github.io/SW_Factory/#adr)
+
+Der laufende Leitstand meldet auch extern angelegte ADRs. `./hf adr` zeigt die Funde. Nach der QS durch die Meta entscheidest du über die konkrete Fassung. Eine Statuszeile oder `./hf sichern` ersetzt deine Freigabe nicht. Mit `./hf adr --aktiv` prüfst du den wirksamen Stand. Mit `./hf recherche --projekt Rechnung` siehst du Quellen und Bewertungen im Beispielprojekt.
+
+Für maschinenlesbare Ausgaben nutze etwa `./hf --json liste`. Alle Befehle findest du mit `./hf --help`.

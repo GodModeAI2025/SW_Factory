@@ -1,6 +1,6 @@
 # Rückfragen über GitHub
 
-Die lokale Demo läuft ohne Konto. Für GitHub brauchst du die GitHub CLI mit einer gespeicherten Anmeldung für das jeweilige Projekt. Alle folgenden Beispiele laufen im Hauptordner. Ersetze die fiktiven Projekt-, Konto- und Auftragsdaten vor der Ausführung.
+Die lokale Demo läuft ohne Konto. Für GitHub-Issues brauchst du die GitHub CLI mit einer gespeicherten Anmeldung für das jeweilige Projekt. Die [öffentliche Recherche](ENTSCHEIDUNGEN.md#vorhandene-lösungen-vergleichen) ist ein eigener, anonymer Lesezugriff nach deiner Bestätigung. Sie veröffentlicht keine Kommentare und gibt keine ADRs frei. Alle folgenden Beispiele laufen im Hauptordner. Ersetze die fiktiven Projekt-, Konto- und Auftragsdaten vor der Ausführung.
 
 ## Projekt und Konto verbinden
 

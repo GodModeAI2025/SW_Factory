@@ -19,7 +19,7 @@
 <path d="M490 127 V212" stroke="#6af1cb" stroke-width="2" fill="none" marker-end="url(#emphasis)"/>
 <text x="490" y="176" fill="#6af1cb" stroke="#0b141e" stroke-width="7" paint-order="stroke" font-size="14">Freigabe</text>
 <path d="M829 127 V160 Q829 171 818 171 H539 Q528 171 528 182 V212" stroke="#c2b9ff" stroke-width="2" fill="none" marker-end="url(#dashed)" stroke-dasharray="6 5"/>
-<text x="682" y="160" fill="#c2b9ff" stroke="#0b141e" stroke-width="7" paint-order="stroke" font-size="14">Antwort</text>
+<text x="682" y="160" fill="#c2b9ff" stroke="#0b141e" stroke-width="7" paint-order="stroke" font-size="14">Hinweise</text>
 <path d="M490 307 V339 Q490 350 479 350 H162 Q151 350 151 361 V392" stroke="#6af1cb" stroke-width="2" fill="none" marker-end="url(#emphasis)"/>
 <text x="316" y="338" fill="#6af1cb" stroke="#0b141e" stroke-width="7" paint-order="stroke" font-size="14">Auftrag</text>
 <path d="M267 440 H373" stroke="#6af1cb" stroke-width="2" fill="none" marker-end="url(#emphasis)"/>
@@ -47,8 +47,8 @@
 </g>
 <g id="issues" transform="translate(829 80)">
 <rect x="-116" y="-47" width="232" height="94" rx="13" fill="#111f2b" stroke="#354c60" stroke-width="2"/>
-<text y="-4" font-size="21" font-weight="bold" fill="#f2f9ff">GitHub Issues</text>
-<text y="23" font-size="16" fill="#c1d5e6">Optional je Projekt</text>
+<text y="-4" font-size="21" font-weight="bold" fill="#f2f9ff">GitHub</text>
+<text y="23" font-size="16" fill="#c1d5e6">Issues und Recherche</text>
 </g>
 <g id="pruefung" transform="translate(151 440)">
 <rect x="-116" y="-47" width="232" height="94" rx="13" fill="#111f2b" stroke="#354c60" stroke-width="2"/>

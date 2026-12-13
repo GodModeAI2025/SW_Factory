@@ -11,8 +11,8 @@ const reserved = new Set([
 ]);
 const jobs = ["HF-A1830F10", "HF-B2041E70"];
 const tasks = {
-  meta: "Sammelt Ziele und Entscheidungen. Sie erhält vom Leitstand eine Übersicht der für sie freigegebenen Projekte.",
-  orchestrator: "Koordiniert die Aufträge dieses Projekts und vermittelt bei offenen Fragen.",
+  meta: "Koordiniert freigegebene Projekte, vergleicht vorhandene Lösungen und legt dir neue Regeln zur Entscheidung vor.",
+  orchestrator: "Koordiniert ein Projekt, prüft seine Regeln und schlägt bei Bedarf eine GitHub-Recherche vor.",
   architekt: "Liest den Ausgangsstand und schlägt eine Aufteilung der Arbeit vor.",
   entwickler: "Bearbeitet die vereinbarten Dateien in der eigenen Arbeitskopie.",
   tester: "Untersucht den Arbeitscommit in einer eigenen Lesekopie. Den Testbefehl startet der Leitstand separat.",

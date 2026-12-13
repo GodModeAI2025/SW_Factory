@@ -1,15 +1,15 @@
 # Prüfprotokoll der Herdr Factory
 
-Stand 12. Dezember 2026 · Lokale macOS-Prüfung mit synthetischen Projekten. Prüfziel sind eine benutzbare Factory, getrennte Verantwortungsbereiche und ein nachvollziehbarer Patch. Eine produktive Herdr-Sitzung mit kostenpflichtigem Modell ist als eigene Abnahme offen.
+Stand 13. Dezember 2026 · Lokale macOS-Prüfung mit synthetischen Projekten. Prüfziel sind eine benutzbare Factory, getrennte Verantwortungsbereiche und ein nachvollziehbarer Patch. Eine produktive Herdr-Sitzung mit kostenpflichtigem Modell ist als eigene Abnahme offen.
 
 ## Zwei aufeinanderfolgende Konzeptprüfungen
 
-Nach den Änderungen an Auftragsklärung, Team, Sitzungssteuerung, Laufzeiten und Abnahme wurde dieselbe Fassung des [Betriebskonzepts](KONZEPT.md) in zwei getrennten Durchgängen geprüft. Beide Durchgänge blieben ohne weiteren festgestellten Widerspruch. Es handelt sich um zwei Eigenprüfungen desselben Bearbeiters.
+Nach den Änderungen an ADR-Freigabe und Recherche wurde dieselbe Fassung des [Betriebskonzepts](KONZEPT.md) in zwei getrennten Durchgängen geprüft. Beide Durchgänge blieben ohne weiteren festgestellten Widerspruch. Es handelt sich um zwei Eigenprüfungen desselben Bearbeiters.
 
 SHA-256 von `KONZEPT.md`
 
 ```text
-106768e1e2688888a20cada425c684b1b8ed0576edf4bddf49abd82f441d3526
+79cb95eb631e490620f1305ef1113ad85ed508e7773068e82c8ddb35f00496b8
 ```
 
 | Durchgang | Prüfweg | Ergebnis |
@@ -21,7 +21,7 @@ Die Prüfungen gelten für die in [ADR-0003](../01-ADRs/ADR-0003-projektjournal.
 
 ## Was wird ausgeführt?
 
-Die vollständige Suite umfasst 343 Tests in 44 Testmodulen. Für die Zählung sind die beiden optionalen Gruppen für native CLIs und macOS-Prozessschutz aktiviert.
+Die vollständige Suite umfasst 360 Tests in 46 Testmodulen. Für die Zählung sind die beiden optionalen Gruppen für native CLIs und macOS-Prozessschutz aktiviert.
 
 | Bereich | Tests | Beispiele |
 |---|---:|---|
@@ -33,11 +33,12 @@ Die vollständige Suite umfasst 343 Tests in 44 Testmodulen. Für die Zählung s
 | GitHub-Schnittstelle | 23 | Login, Zeilenenden, Berechtigungen, Mehrdeutigkeit, Seitennavigation, ETags, Wartezeiten |
 | Statistik, Handoff und Effizienz | 17 | Messwerte, längere Verläufe, Wiederaufnahme, begrenzte Übersicht, keine zusätzliche Modellnachricht bei bloßer Zähleränderung |
 | Modellzugang und Budget | 29 | Budgetnamen aus bestehenden Profilen, Projekt- und Rollengrenzen, parallele Anfragen, Denkstufe, Zugangswechsel, lokale Modelle und persönliche Übergabe |
-| Dokumentation | 15 | Links, Film, Rollen, Takt, Modulliste, Quellbelege, Versionsbindung, Archify-Download und veraltete Ausgaben |
+| Architekturentscheidungen und Recherche | 16 | QS, Freigabe und Rückgabe, Projektgrenzen, Funde und Änderungen, Abruf und Lizenzbeleg, getrennte Berichte |
+| Dokumentation | 16 | Links, Film, Rollen, ADR-Beispiel, Takt, Modulliste, Quellbelege, Versionsbindung, Archify-Download und veraltete Ausgaben |
 | Auftragsklärung, Team, Vergleich und kompletter Beispielauftrag | 14 | Vier Entscheidungen, Pflichtrollen, Nacharbeit am neuen Commit, lokaler Vergleich und prüfbarer Patch |
 | Warteschlange, Fortschritt und Zeitlimit | 19 | Wartende Aufträge, unterbrochene Prozesse, Aufgabenschritte und gemeinsame Zeitgrenze |
 | Laufzeitprüfung und Paketierung | 11 | Geprüfte Programmversionen, private Kopien und Versionspakete |
-| **Gesamt** | **343** | Die folgenden praktischen Kontrollen sind zusätzliche Nachweise. |
+| **Gesamt** | **360** | Die folgenden praktischen Kontrollen sind zusätzliche Nachweise. |
 
 Im Paketverzeichnis auf einem geeigneten Mac mit den installierten CLIs
 
@@ -84,6 +85,12 @@ Ein separates, selbst erstelltes Versionsprogramm prüft das Lesen und Ausführe
 
 - **Gleichzeitiger Start und Stopp.** Bei der Prüfung blieb zunächst vereinzelt ein gerade gestarteter Unterprozess übrig. Die Factory blockierte die Freigabe. Sie wiederholt das Stoppsignal jetzt kurz, solange die Kennung der eigenen Gruppe reserviert ist. Nach der Freigabe der Kennung prüft sie ausschließlich, ob die Gruppe verschwunden ist. In einer gesonderten Serie endeten 250 von 250 lokalen Testgruppen vollständig. Bei unklarem Ende bleibt die Sperre bestehen.
 
+### Architekturentscheidungen und Recherche
+
+- [Mit zwei getrennten Testprojekten](../tests/test_adr.py) wurden der Weg vom Arbeiter über die Meta zum Menschen, eine Rückgabe mit anschließender Neuvorlage und die Verteilung an die passenden Rollen geprüft. Ein Statuswechsel per Hand, eine fremde Projektleitung, ein veränderter Fund und ein übernommenes Journal erteilen keine Freigabe. Die Tests verwenden echte Git-Repositories und nachgestellte Herdr-Antworten.
+- [Die Recherchetests](../tests/test_prior_art.py) prüfen Freigabe vor der Anfrage, Verzicht auf Anmeldedaten und Weiterleitungen, Projekttrennung, fehlende Lizenzen und Abweichungen zwischen Datei und Git-Kennung. Der zusätzliche öffentliche Lesetest fand sechs Treffer für „herdr factory“. Der Einzelabruf lieferte den [damaligen Stand der Factory](https://github.com/GodModeAI2025/SW_Factory/commit/37ec6dcd00cac00733ab27410efb8ddcae647ced) mit passender MIT-Datei. Der Lesetest bewertet keine fremden Codebestände.
+- Das [ADR-Beispiel](https://godmodeai2025.github.io/SW_Factory/#adr) wurde in elf Browserbreiten von 320 bis 1440 Pixeln auf beide Entscheidungen, Zurücksetzen, Tastaturbedienung und zusätzliche Netzaufrufe geprüft.
+
 ### GitHub
 
 Im [öffentlichen synthetischen Issue](https://github.com/GodModeAI2025/SW_Factory/issues/1) wurde eine fiktive Farbreihenfolge erfragt und mit einer autorisierten Antwort geklärt. Der lokale Auftrag wechselte von `WARTET` zu `BEREIT`. Ein weiterer Durchlauf erzeugte keine zweite Entscheidung. Bei unveränderten Daten bestätigte GitHub die drei bedingten Abrufe für Identität, Issue und Kommentare mit Status 304. Die Prüfung hinterließ genau eine Rückfrage und eine Antwort. Das Issue wurde geschlossen.
@@ -94,9 +101,9 @@ Der Live-Test verwendete ein einziges GitHub-Konto. Die Prüfung verschiedener A
 
 Für den [Film](https://godmodeai2025.github.io/SW_Factory/#film) prüfte Chrome die Wiedergabe mit Bild und Tonspur, alle neun Kapitelsprünge und das Schließen per Taste oder Klick. Beim ersten Seitenaufruf blieb die MP4-Datei ungeladen. Der Direktlink öffnete den Player ohne automatischen Start. Die Tests für kleine Bildschirme liefen in simulierten Browserfenstern.
 
-Die [interaktive Erklärung](https://godmodeai2025.github.io/SW_Factory/) wurde offline in Chromium bei 25 Breiten von 320 bis 1.920 Pixeln geprüft. Dazu gehörten alle neun Bausteine und ihre 40 Quellverweise, Pfeiltasten und Direktlinks, zwölf Kombinationen von Projekt und Rolle mit Denkstufe, alle drei Zugangswege, die sieben Stationen des Auftrags mit Vor-, Zurück- und Pfeiltasten, das Erreichen und Zurücksetzen des Rollenlimits, umbenannte Ordner, ungeeignete Eingaben, der Text beim Kopieren und horizontale Überläufe. Die Prüfung kontrolliert den an die Zwischenablage übergebenen Text mit einer Testfunktion.
+Die [interaktive Erklärung](https://godmodeai2025.github.io/SW_Factory/) wurde offline in Chromium bei 25 Breiten von 320 bis 1.920 Pixeln geprüft. Dazu gehörten alle neun Bausteine und ihre 47 Quellverweise, Pfeiltasten und Direktlinks, zwölf Kombinationen von Projekt und Rolle mit Denkstufe, alle drei Zugangswege, die sieben Stationen des Auftrags mit Vor-, Zurück- und Pfeiltasten, das Erreichen und Zurücksetzen des Rollenlimits, umbenannte Ordner, ungeeignete Eingaben, der Text beim Kopieren und horizontale Überläufe. Die Prüfung kontrolliert den an die Zwischenablage übergebenen Text mit einer Testfunktion.
 
-Archify prüfte 27 Quellstellen. Das Erzeugungsprogramm der Website ermittelte 13 weitere aus den Python-Funktionen. Die Prüfung kontrolliert die Verweise auf den in der [Karte](architektur/factory.json) genannten Git-Stand sowie die Darstellung im Browser. Der lokale Webtest öffnete den deutschen Viewer aus dem Archiv, prüfte die Quelllinks am Leitstand und lud das Projektjournal über einen geteilten Direktlink. Die Dokumentationstests erkennen geänderte Module und Regeln, abweichende Erklärungen, fehlende oder ungültige Zeilen und eine veraltete Vorschau. Die inhaltliche Bewertung der Architektur bleibt Teil des Reviews. [Prüfung wiederholen](ARCHITEKTUR.md)
+Archify prüfte 27 Quellstellen. Das Erzeugungsprogramm der Website ermittelte 20 weitere aus den Python-Funktionen. Die Prüfung kontrolliert die Verweise auf den in der [Karte](architektur/factory.json) genannten Git-Stand sowie die Darstellung im Browser. Der lokale Webtest öffnete den deutschen Viewer aus dem Archiv, prüfte die Quelllinks am Leitstand und lud das Projektjournal über einen geteilten Direktlink. Die Dokumentationstests erkennen geänderte Module und Regeln, abweichende Erklärungen, fehlende oder ungültige Zeilen und eine veraltete Vorschau. Die inhaltliche Bewertung der Architektur bleibt Teil des Reviews. [Prüfung wiederholen](ARCHITEKTUR.md)
 
 Für die Auslieferung werden die versionierten Pfade aller Commits geprüft. Der ZIP-Inhalt samt Ausführungsrechten wird byteweise mit dem Git-Stand verglichen. Die lokale Einrichtung im entpackten Paket muss denselben Git-Baum ergeben und darf kein Remote anlegen. Das Bundle wird mit `git bundle verify` geprüft, neu geklont und mit `git fsck --full` kontrolliert. Beide Demo-Entscheidungen und die vollständige Testsuite laufen auch aus der entpackten Fassung. Alle versionierten Textdateien im Git-Baum bleiben bei höchstens 300 Zeilen. Das separate Archify-Archiv enthält die unveränderten, maschinell erzeugten HTML- und SVG-Exporte des Drittwerkzeugs samt Lizenztexten.
 

@@ -1,4 +1,53 @@
 /* Ein einzelner, lokaler Beispieldurchlauf */
+#adr-demo {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.adr-weg, .adr-feld { padding: clamp(24px, 3vw, 46px); min-width: 0 }
+.adr-weg { background: linear-gradient(147deg,#10292e,#0c151f 72%); border-right: 1px solid var(--line) }
+.adr-weg .mono, .adr-status { color: var(--mint); font-size: .83rem; letter-spacing: .025em }
+.adr-weg ol { list-style: none; padding: 0; margin: 1.8rem 0 0 .4rem }
+.adr-weg li { position: relative; padding: 0 0 1.6rem 1.6rem }
+.adr-weg li:not(:last-child)::after {
+  content: ""; position: absolute; left: 0; width: 1px;
+  top: 1.3rem; bottom: .1rem; background: #355660;
+}
+.adr-weg li::before {
+  content: ""; width: .56rem; height: .56rem;
+  position: absolute; left: -.28rem; top: .48rem;
+  background: var(--mint); border-radius: 50%; box-shadow: 0 0 0 4px #78f3cd13;
+}
+.adr-weg li:last-child { padding-bottom: 0 }
+.adr-weg li p { margin-top: .3rem; font-size: .97rem; overflow-wrap: anywhere }
+.adr-feld { display: flex; flex-direction: column; align-items: flex-start }
+.adr-inhalt { width: 100%; display: grid; gap: 1rem; margin-bottom: 1.35rem }
+.adr-inhalt h3 { line-height: 1.2 }
+.adr-status { color: var(--lilac) }
+#adr-demo[data-stage=active] .adr-status { color: var(--mint) }
+#adr-demo[data-stage=returned] .adr-status { color: #ffc687 }
+.adr-probe { color: var(--ink); font-size: .96rem }
+.adr-befehl {
+  font-size: .84rem; background: #09121b; color: var(--mint);
+  border-radius: .65rem; padding: .83rem 1rem; overflow-wrap: anywhere;
+}
+.adr-aktionen { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: auto }
+.adr-aktionen .btn { padding-inline: 1.15rem }
+.adr-hinweis { color: var(--soft); margin-top: .75rem; font-size: .82rem }
+@media (max-width: 780px) {
+  #adr-demo { grid-template-columns: minmax(0, 1fr) }
+  .adr-weg { border-right: 0; border-bottom: 1px solid var(--line) }
+}
+@media (max-width: 460px) {
+  .adr-weg, .adr-feld { padding: 20px }
+  .adr-aktionen { width: 100% }
+  .adr-aktionen .btn { flex: 1 1 auto; padding-inline: .5rem; min-width: 0 }
+  .adr-befehl { font-size: .76rem }
+}
+
 #rundgang {
   display: grid;
   grid-template-columns: minmax(237px, 30%) minmax(0, 1fr);

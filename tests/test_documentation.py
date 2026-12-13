@@ -167,6 +167,22 @@ class Published(unittest.TestCase):
                 self.assertEqual(result["kind"], info["cli"])
                 self.assertEqual(result["denkstufe"], info["denkstufe"])
 
+    def test_decision_demo_links_to_the_template_and_the_actual_control_commands(self):
+        page = LandingPage(DOCS / "index.html")
+        self.assertIn("adr-demo", page.ids)
+        self.assertIn("#adr", page.links)
+        script = (DOCS / "ablauf.js").read_text()
+        self.assertIn("github-prior-art", script)
+        for field in ("active", "returned", "pending"):
+            self.assertIn(field + ": [", script)
+        for path in ("01-ADRs/ADR-0000-vorlage.md", "docs/ENTSCHEIDUNGEN.md"):
+            self.assertIn(archify.REPOSITORY + "/blob/main/" + path, page.links)
+        parser = interface.parser()
+        commands = re.findall(r"^\./hf (.+)$", (DOCS / "ENTSCHEIDUNGEN.md").read_text(), re.M)
+        self.assertGreaterEqual(len(commands), 10)
+        for command in commands:
+            parser.parse_args(shlex.split(command))
+
     def test_access_examples_and_effort_are_visible_and_locally_documented(self):
         page = LandingPage(DOCS / "index.html")
         routes = ["api-example", "local-example", "personal-example"]

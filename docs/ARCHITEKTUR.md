@@ -15,6 +15,7 @@ Die Karte zeigt ausgewählte **Entscheidungen und Datenwege**. Die Pfeile bilden
 | Wenn du wissen willst … | Folge diesem Weg |
 |---|---|
 | Wer darf etwas starten? | [Orchestratoren](https://godmodeai2025.github.io/SW_Factory/#baustein-leitung) schlagen vor. [Dein Terminal](https://godmodeai2025.github.io/SW_Factory/#baustein-start) übermittelt die Freigabe an den [Leitstand](https://godmodeai2025.github.io/SW_Factory/#baustein-leitstand). |
+| Wie wird eine Regel verbindlich? | [Von der Recherche zur Entscheidung](ENTSCHEIDUNGEN.md) führt der Weg über den zuständigen Orchestrator, die QS der Meta und deine Freigabe. [Das interaktive Beispiel](https://godmodeai2025.github.io/SW_Factory/#adr) zeigt auch die Rückgabe. |
 | Wer bezahlt Modellaufrufe? | [Zugangsregeln](ZUGAENGE.md) bestimmen API-Profil und Grenzen pro Projekt und Rolle. [Im Beispiel](https://godmodeai2025.github.io/SW_Factory/#zugang) kannst du das Rollenlimit erreichen und zwischen lokalem Modell und persönlicher Rückfrage wechseln. |
 | Wie bleibt ein Projekt getrennt? | Die [Startprüfung](https://godmodeai2025.github.io/SW_Factory/#baustein-pruefung) prüft Konflikte und Rechnerlast. Erst dann erhält der Auftrag seine [Arbeitskopie](https://godmodeai2025.github.io/SW_Factory/#baustein-arbeit). Die Sitzung nutzt den freigegebenen [Modellzugang](https://godmodeai2025.github.io/SW_Factory/#baustein-modell). |
 | Wo landen Antworten und Übergaben? | Der Leitstand ordnet Antworten aus [GitHub Issues](https://godmodeai2025.github.io/SW_Factory/#baustein-issues) zu und sichert den Stand im [Projektjournal](https://godmodeai2025.github.io/SW_Factory/#baustein-journal). |
@@ -22,9 +23,9 @@ Die Karte zeigt ausgewählte **Entscheidungen und Datenwege**. Die Pfeile bilden
 
 ### Was passiert beim Modellwechsel?
 
-1. [Die Aufsicht](../src/supervision.py#L217-L238) unterscheidet knappe Budgets von einem gesperrten Zugang. Grundlage sind [die lokalen Zähler](../src/budget.py#L167-L185) und [erkannte Abrechnungsfehler des Anbieters](../src/meter.py#L31-L52).
-2. Der Leitstand [ordnet den Stand dem Projekt zu](../src/board.py#L90-L97). Er prüft für die [Übernahme](../src/workers.py#L59-L67) die gesicherte Arbeitskopie und ermittelt den [zulässigen Zugang der Rolle](../src/budget.py#L140-L158).
-3. Für eine [persönliche Rückfrage](../src/supervision.py#L26-L46) erstellst du selbst eine Textvorlage. Die Factory startet dabei keine neue Modellsitzung.
+1. [Die Aufsicht](../src/supervision.py#L246-L269) unterscheidet knappe Budgets von einem gesperrten Zugang. Grundlage sind [die lokalen Zähler](../src/budget.py#L181-L200) und [erkannte Abrechnungsfehler des Anbieters](../src/meter.py#L31-L52).
+2. Der Leitstand [ordnet den Stand dem Projekt zu](../src/board.py#L90-L97). Er prüft für die [Übernahme](../src/supervision.py#L177-L186) die gesicherte Arbeitskopie und ermittelt den [zulässigen Zugang der Rolle](../src/budget.py#L154-L172).
+3. Für eine [persönliche Rückfrage](../src/supervision.py#L30-L54) erstellst du selbst eine Textvorlage. Die Factory startet dabei keine neue Modellsitzung.
 
 **Beispiel.** Zwei Aufträge betreffen `export.py` im selben Repository. Selbst wenn genug RAM frei ist, muss der zweite warten. Betreffen sie unterschiedliche Dateien, prüft die Factory zusätzlich gemeinsame Ressourcen, die Projektbasis, freie Arbeitsplätze und die Last. Der Quellverweis zur Startprüfung zeigt die tatsächlichen Bedingungen.
 
@@ -32,7 +33,7 @@ In Archify öffnet ein Klick auf den Baustein die Quellen. **Erklären** zeigt d
 
 ## Was automatisch aktuell gehalten wird
 
-Die Website zeigt 40 Quellstellen. Archify übernimmt drei je Baustein, insgesamt 27. Für 13 weitere Stellen liest `tools/docs.py` die Start- und Endzeilen der zugehörigen Python-Funktionen aus dem Syntaxbaum. Fehlende oder mehrdeutige Zuordnungen stoppen die Prüfung. Alle Links führen zum selben Git-Stand.
+Die Website zeigt 47 Quellstellen. Archify übernimmt drei je Baustein, insgesamt 27. Für 20 weitere Stellen liest `tools/docs.py` die Start- und Endzeilen der zugehörigen Python-Funktionen aus dem Syntaxbaum. Fehlende oder mehrdeutige Zuordnungen stoppen die Prüfung. Alle Links führen zum selben Git-Stand.
 
 Die gepflegte Quelle ist [factory.json](architektur/factory.json). Sie enthält Bausteine, Erklärungen, Verbindungen und Quellverweise auf einen festen Git-Commit. Die Daten für den Ordner-Simulator stammen aus [rollen.json](../00-Skills/rollen.json). Die Zeit- und Limitwerte kommen aus [betrieb.json](../betrieb.json).
 

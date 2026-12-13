@@ -129,6 +129,13 @@ def references(spec):
     extra = (
         ("start", "workflow", "clarify", "answer", "Den Auftrag in vier Fragen klären"),
         ("leitung", "teams", "configure", None, "Zentrale und lokale Fachrollen einrichten"),
+        ("leitung", "decisions", "rules", "current", "Regeln pro Projekt an die Leitung binden"),
+        ("leitung", "adr_review", "review", None, "QS der Meta und Geltung prüfen"),
+        ("leitstand", "adr_scan", "found", None, "Separat angelegte ADRs entdecken"),
+        ("leitstand", "knowledge", "decide", None, "Bestätigung im Leitstand auswerten"),
+        ("issues", "prior_art", "search", "evidence", "Öffentlich suchen und Lizenzbeleg prüfen"),
+        ("journal", "decision_log", "append", None, "Nachweis ins zuständige Git schreiben"),
+        ("abnahme", "adr_review", "decide", None, "Entwurf freigeben oder zurückgeben"),
         ("leitstand", "activity", "save", None, "Fortschritt ohne Werkzeugtexte festhalten"),
         ("leitstand", "time_limit", "status", "warning", "Arbeitszeit je Auftrag begrenzen"),
         ("pruefung", "scheduling", "queue", None, "Warteschlange vor jeder Vergabe neu prüfen"),
